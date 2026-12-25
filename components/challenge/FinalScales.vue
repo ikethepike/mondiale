@@ -77,7 +77,7 @@
         <span class="unit map-caption">▪ = {{ waffle.unitDisplay }}</span>
       </div>
     </template>
-    <template v-else>
+    <template v-else-if="!revealed">
       <div class="pans">
         <div class="pan-card target">
           <span class="map-caption side-label">Their side</span>
@@ -105,18 +105,10 @@ import ButtonLine from '~/components/button/ButtonLine.vue'
 import { COUNTRIES } from '~~/data/countries.gen'
 import { countryName } from '~~/lib/country'
 import { formatAmount, clamp } from '~~/lib/number'
+import { weighScalesPicks } from '~~/lib/challenges/final-challenge'
 import { getValueByAccessorID } from '~~/lib/values'
 import type { ScalesChallenge } from '~~/types/challenges/final-challenge.type'
 import type { ISOCountryCode } from '~~/types/geography.types'
-
-export interface ScalesResult {
-  /** combined / target — drives the tilt. */
-  ratio: number
-  offBy: number
-  balanced: boolean
-  targetDisplay: string
-  combinedDisplay: string
-}
 
 /**
  * The balance HUD. Blind while picking — no live tilt or numbers, or the
@@ -126,7 +118,7 @@ export interface ScalesResult {
 const props = defineProps<{
   challenge: ScalesChallenge
   picks: ISOCountryCode[]
-  result?: ScalesResult
+  revealed: boolean
 }>()
 
 defineEmits<{ weigh: []; clear: [] }>()
@@ -135,6 +127,21 @@ const targetName = computed(() => countryName(COUNTRIES[props.challenge.target])
 const pickNames = computed(() =>
   props.picks.map(isoCode => countryName(COUNTRIES[isoCode])).join(' + ')
 )
+
+const result = computed(() => {
+  const weighed = props.revealed ? weighScalesPicks(props.challenge, props.picks) : undefined
+  if (!weighed) return undefined
+  const ratio = weighed.combined / weighed.target.amount
+  return {
+    ratio,
+    offBy: Math.round(Math.abs(ratio - 1) * 100),
+    balanced: weighed.balanced,
+    targetDisplay: formatAmount(weighed.target),
+    combinedDisplay: props.picks.length
+      ? formatAmount({ ...weighed.target, amount: weighed.combined })
+      : 'Nothing',
+  }
+})
 
 // Waffle palette, validated against the parchment surface (dataviz six
 // checks); pick colors follow pick order, never rank
@@ -150,7 +157,7 @@ const niceUnit = (raw: number): number => {
 // One square = one unit of the stat, unit sized so the heavier side stays
 // around two dozen squares
 const waffle = computed(() => {
-  if (!props.result) return undefined
+  if (!result.value || !props.picks.length) return undefined
   const target = getValueByAccessorID(props.challenge.target, props.challenge.accessorId)
   if (!target) return undefined
 
@@ -178,10 +185,10 @@ const waffle = computed(() => {
 // heavier side dips: your side is the right pan.
 const angle = ref(0)
 watch(
-  () => props.result,
-  result => {
-    if (!result) return (angle.value = 0)
-    const strain = (result.ratio - 1) / props.challenge.tolerance
+  result,
+  weighed => {
+    if (!weighed) return (angle.value = 0)
+    const strain = (weighed.ratio - 1) / props.challenge.tolerance
     requestAnimationFrame(() => {
       angle.value = clamp(strain, -1.6, 1.6) * 8
     })

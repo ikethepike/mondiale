@@ -5,7 +5,7 @@
   <section class="ranked-bars endonym-reveal" tabindex="0" aria-label="Endonym answers">
     <span class="header">
       <span class="headline">
-        You knew {{ hitCount }} of {{ rows.length }} — {{ challenge.quota }} were needed
+        You knew {{ hitCount }} of {{ playedCount }} asked — {{ challenge.quota }} were needed
       </span>
     </span>
     <span class="rows">
@@ -13,7 +13,7 @@
         v-for="(row, index) in rows"
         :key="row.isoCode"
         class="row"
-        :class="{ missed: !row.hit }"
+        :class="{ missed: !row.hit, unplayed: !row.played }"
         :style="{ '--i': index }"
       >
         <span class="marker" aria-hidden="true">{{ row.hit ? '●' : '○' }}</span>
@@ -61,11 +61,13 @@ const rows = computed(() =>
     endonym: countryEndonym(isoCode),
     exonym: countryName(isoCode),
     etymology: NAME_FACTS[isoCode]?.etymology,
+    played: beat < props.picks.length,
     hit: props.picks[beat] === isoCode,
   }))
 )
 
 const hitCount = computed(() => rows.value.filter(row => row.hit).length)
+const playedCount = computed(() => rows.value.filter(row => row.played).length)
 
 const sources = computed(() =>
   dedupeAttributions([...datasetAttribution('name-facts'), ...datasetAttribution('countries')])
@@ -142,6 +144,10 @@ const sources = computed(() =>
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
+  }
+
+  &.unplayed {
+    opacity: 0.38;
   }
 
   &.missed {

@@ -336,7 +336,7 @@ export const finalVerdict = async (
 }
 
 /** The gauntlet verdict's hold ends: the next question, the knockout, or the win. */
-const resolveFinalVerdict = (game: Game, seat: Player) => {
+export const resolveFinalVerdict = (game: Game, seat: Player, cause: SeatCause) => {
   const verdict = seat.cursor.verdict
   const gauntlet = seat.moves[0]?.challenge
   if (verdict?.kind !== 'final' || gauntlet?._type !== 'final-challenge') return
@@ -350,7 +350,7 @@ const resolveFinalVerdict = (game: Game, seat: Player) => {
       game,
       seat,
       { step: 'settled', subject: seatSubject.settled(roundIndexOf(game)) },
-      'timer:verdict-hold'
+      cause
     )
     return
   }
@@ -358,12 +358,7 @@ const resolveFinalVerdict = (game: Game, seat: Player) => {
   gauntlet.turn = (gauntlet.turn ?? 0) + 1
   if (verdict.won) {
     seat.completedAtRound = game.rounds.length
-    advanceSeat(
-      game,
-      seat,
-      { step: 'victory', subject: seatSubject.victory() },
-      'timer:verdict-hold'
-    )
+    advanceSeat(game, seat, { step: 'victory', subject: seatSubject.victory() }, cause)
     return
   }
   advanceSeat(
@@ -374,7 +369,7 @@ const resolveFinalVerdict = (game: Game, seat: Player) => {
       subject: seatSubject.final(seat.cursor.walk, gauntlet.turn),
       deadline: finalQuestionDeadline(gauntlet.challenges[0], game.difficulty, Date.now(), false),
     },
-    'timer:verdict-hold'
+    cause
   )
 }
 
@@ -422,7 +417,7 @@ export const SEAT_TIMER_EXITS: Record<SeatTimerKind, (exit: SeatExit) => Promise
     const question = gauntlet?._type === 'final-challenge' ? gauntlet.challenges[0] : undefined
     const { isCorrectFinalAnswer, recordedFinalAnswer } =
       await import('~~/lib/challenges/final-challenge')
-    const submittedAnswer = question && recordedFinalAnswer(question, seat.cursor.lit)
+    const submittedAnswer = question && recordedFinalAnswer(question, seat.cursor)
     const correct =
       !!question &&
       !!submittedAnswer &&
@@ -452,7 +447,7 @@ export const SEAT_TIMER_EXITS: Record<SeatTimerKind, (exit: SeatExit) => Promise
         resolveGateVerdict(game, seat, 'timer:verdict-hold')
         break
       case 'final-verdict':
-        resolveFinalVerdict(game, seat)
+        resolveFinalVerdict(game, seat, 'timer:verdict-hold')
         break
       default:
         return

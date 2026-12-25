@@ -218,6 +218,8 @@ const actFor = async (game: Game, seat: Player): Promise<ClientEventData> => {
     }
     case 'gate-verdict':
       return { event: 'gate-reveal-done', ...echo }
+    case 'final-verdict':
+      return { event: 'final-reveal-done', ...echo }
     case 'final': {
       const question = head?._type === 'final-challenge' ? head.challenges[0] : undefined
       const submittedAnswer = question && (await finalAnswerFor(question, Math.random(), game))

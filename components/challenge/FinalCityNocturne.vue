@@ -11,6 +11,7 @@
         :quota="challenge.quota"
         :seconds-left="secondsLeft"
         :duration-seconds="challenge.durationSeconds"
+        :feedback="feedback"
       >
         <input
           ref="field"
@@ -23,8 +24,8 @@
           spellcheck="false"
           enterkeyhint="go"
           :disabled="paused || finished"
-          @input="onEntry"
-          @keydown.enter.prevent="onEntry"
+          @input="tryEntry"
+          @keydown.enter.prevent="onEnter"
         />
         <!-- The prompt as an inert twin, never the placeholder attribute —
              its words ("cities…") put Safari's AutoFill Contact over the
@@ -45,6 +46,7 @@ import { useClientEvents } from '~~/lib/events/client-side'
 import { useFinalStageClock } from '~~/lib/use-final-stage-clock'
 import { useFooterBerth } from '~~/lib/use-footer-berth'
 import { useNocturne } from '~~/lib/use-nocturne'
+import { useFlash } from '~~/lib/use-flash'
 import { useFinalLight } from '~~/lib/use-seat-record'
 import { nocturneCities } from '~~/lib/challenges/final-challenge'
 import { useIsCoarsePointer } from '~~/lib/use-viewport'
@@ -62,16 +64,20 @@ import type { CityNocturneChallenge } from '~~/types/challenges/final-challenge.
  * Each lit name travels as it lands (`final-light`); the server counts that
  * record, so only the canonical names it kept in time are graded.
  */
-const props = defineProps<{ challenge: CityNocturneChallenge; paused: boolean }>()
+const props = defineProps<{
+  challenge: CityNocturneChallenge
+  paused: boolean
+  revealed: boolean
+}>()
 
 const emit = defineEmits<{ finished: [namedCities: string[]] }>()
 
-const { gameStore } = useClientEvents()
+const { gameStore, seatCursor } = useClientEvents()
 const { light, refused } = useFinalLight()
 
 const field = ref<HTMLInputElement>()
 const entry = ref('')
-const named = ref(new Set<string>())
+const named = ref(new Set<string>(seatCursor.value?.lit))
 const finished = ref(false)
 
 // The framed country stays visible above the console (and the keyboard)
@@ -115,10 +121,14 @@ const lights = computed<NightLight[]>(() => {
     })
 })
 
-const finish = () => {
-  if (finished.value) return
+const settle = () => {
+  if (finished.value) return false
   finished.value = true
   stop()
+  return true
+}
+const finish = () => {
+  if (!settle()) return
   emit('finished', [...named.value])
 }
 watch(expired, ran => {
@@ -137,26 +147,53 @@ watch(running, live => {
   if (live && !isCoarsePointer.value) field.value?.focus()
 })
 
-const onEntry = () => {
-  const typed = normalizeCountryName(entry.value)
-  if (!typed) return
-  const hit = cities.find(
-    city =>
-      !named.value.has(city.name) &&
-      [city.name, ...city.alt].some(variant => normalizeCountryName(variant) === typed)
+const cityFor = (typed: string) =>
+  cities.find(city =>
+    [city.name, ...city.alt].some(variant => normalizeCountryName(variant) === typed)
   )
-  if (!hit) return
+
+const { feedback, flash } = useFlash()
+
+const onEnter = () => {
+  const typed = entry.value.trim()
+  if (!typed || tryEntry()) return
+  const lit = cityFor(normalizeCountryName(typed))
+  flash(
+    lit
+      ? `${lit.name} is already lit.`
+      : `“${typed}” isn't one of the ${props.challenge.cityCount} biggest.`
+  )
+  entry.value = ''
+}
+
+const tryEntry = (): boolean => {
+  const hit = cityFor(normalizeCountryName(entry.value))
+  if (!hit || named.value.has(hit.name)) return false
 
   named.value.add(hit.name)
   light(hit.name)
   entry.value = ''
-  if (named.value.size === cities.length) finish()
+  if (named.value.size >= props.challenge.quota) finish()
+  return true
 }
 
 watch(
   () => props.paused,
   paused => {
     if (!paused) start()
+  },
+  { immediate: true }
+)
+watch(
+  () => seatCursor.value?.lit,
+  lit => {
+    for (const name of lit ?? []) named.value.add(name)
+  }
+)
+watch(
+  () => props.revealed,
+  revealed => {
+    if (revealed) settle()
   },
   { immediate: true }
 )

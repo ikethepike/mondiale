@@ -31,7 +31,8 @@
     </span>
     <span v-if="urbanization" class="urban" :style="{ '--i': rows.length }">
       <span class="urban-copy"
-        >{{ urbanization.amount }}% of {{ countryName(country) }}'s people live in cities</span
+        >{{ Math.round(urbanization.amount) }}% of {{ countryName(country) }}'s people live in
+        cities</span
       >
       <span class="bar">
         <span class="fill" :style="{ width: `${urbanization.amount}%` }" />

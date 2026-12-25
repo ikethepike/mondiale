@@ -134,9 +134,10 @@ export type ClientEventData =
       hint: string
     })
   | (SeatEcho & {
-      /** An option-board round's pick, sent before the view judges it. Recorded
-       *  on the cursor, once per option — the attempt price counts that record,
-       *  so a reload cannot restore the guesses. */
+      /** An option-board round's pick, or a multi-pick gauntlet question's
+       *  (`finalPick`), sent before the view judges it. Recorded on the cursor,
+       *  once each — the grade counts that record, so a reload cannot restore
+       *  the guesses. */
       event: 'spend-pick'
       pick: string
     })
@@ -357,6 +358,11 @@ export type ClientEventData =
        *  verdict hold now instead of waiting out the browse cap. */
       event: 'round-reveal-done'
     })
+  | (SeatEcho & {
+      /** A gauntlet verdict's explicit exit: on to the next question, the
+       *  board, or the win, without waiting out the hold. */
+      event: 'final-reveal-done'
+    })
   | {
       /** A viewer finished rendering a seat's cursor: the view mounted and its
        *  transition ended. Feeds the journal and the stale-render audit;
@@ -449,6 +455,7 @@ export const CRITICAL_CLIENT_EVENTS = [
   'enter-movement-phase',
   'round-play',
   'round-reveal-done',
+  'final-reveal-done',
   'submit-group-challenge-answers',
   'submit-individual-challenge-answer',
   'buy-hint',

@@ -81,7 +81,13 @@ import { isMapClickEvent } from '~~/types/events.types'
  * column at both sizes, a square frame over the middle of the screen with no
  * way to move it, which on a phone left no map to tap and no way to answer.
  */
-const props = defineProps<{ challenge: ChangeChallenge; paused: boolean }>()
+const props = defineProps<{
+  challenge: ChangeChallenge
+  paused: boolean
+  revealed: boolean
+  /** The clock ran out: a tapped country commits with the dial as it stands. */
+  timeUp: boolean
+}>()
 
 const emit = defineEmits<{ finished: [answer: { isoCode: ISOCountryCode; decade: number }] }>()
 
@@ -96,7 +102,8 @@ const DIAL_MAX = CHANGE_DIAL_BOUNDS.max
 const dialed = computed(() => props.challenge.decadeTolerance !== undefined)
 
 const isPhone = useIsPhone()
-const committed = ref(false)
+const sent = ref(false)
+const committed = computed(() => sent.value || props.revealed)
 const tapped = ref<ISOCountryCode>()
 const dialDecade = ref(Math.round((DIAL_MIN + DIAL_MAX) / 2 / 10) * 10)
 const consoleFooter = ref<HTMLElement>()
@@ -113,7 +120,7 @@ const shownDecade = computed(() => Math.round(dialDecade.value / 10) * 10)
 
 const commit = () => {
   if (committed.value || !tapped.value) return
-  committed.value = true
+  sent.value = true
   emit('finished', { isoCode: tapped.value, decade: shownDecade.value })
 }
 
@@ -132,6 +139,20 @@ const onMapClick = (event: Event) => {
   tapped.value = isoCode
   framesExpanded.value = false
 }
+
+watch(
+  () => props.timeUp,
+  up => {
+    if (up) commit()
+  }
+)
+watch(
+  () => props.revealed,
+  revealed => {
+    if (revealed) framesExpanded.value = false
+  },
+  { immediate: true }
+)
 
 onBeforeMount(() => document.addEventListener('mapClick', onMapClick))
 onBeforeUnmount(() => document.removeEventListener('mapClick', onMapClick))

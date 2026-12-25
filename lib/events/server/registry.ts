@@ -9,6 +9,7 @@ import { roundPlayHandler } from './round-play.handler'
 import { buyHintHandler } from './buy-hint.handler'
 import { spendPickHandler } from './spend-pick.handler'
 import { finalLightHandler } from './final-light.handler'
+import { finalRevealDoneHandler } from './final-reveal-done.handler'
 import { roundRevealDoneHandler } from './round-reveal-done.handler'
 import { joinEventHandler } from './join.event'
 import { setColorHandler } from './set-color.handler'
@@ -220,6 +221,9 @@ export const SERVER_SIDE_EVENT_HANDLERS: {
   },
   'round-reveal-done': {
     handler: roundRevealDoneHandler,
+  },
+  'final-reveal-done': {
+    handler: finalRevealDoneHandler,
   },
   // Answered at the dispatch, outside the game queue: a render ack writes a
   // side key and a clock probe only needs its ack.

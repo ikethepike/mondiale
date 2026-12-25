@@ -4,10 +4,18 @@
          with empty moves and no latch, and the intro read "0 questions,
          0 lives" for the rest of the beat. -->
     <GauntletIntro
-      v-if="showInterstitial && gauntlet"
+      v-if="opening === 'intro' && gauntlet"
       :questions="totalChallengeCount"
       :lives="livesRemaining"
-      @done="showInterstitial = false"
+      @done="opening = 'card'"
+    />
+    <FinalQuestionCard
+      v-if="opening === 'card' && currentFinalChallenge"
+      :key="questionSubject"
+      :challenge="currentFinalChallenge"
+      :kicker="cardKicker"
+      :ends-at="openingEndsAt"
+      @done="opening = undefined"
     />
     <ChallengePrompt :attributions="promptSources">
       <!-- Lives share the corner row with the provenance ⓘ, on the counter's
@@ -15,8 +23,14 @@
            part of the verdict's story. Spends are optimistic (the payload
            holds pre-answer lives through the reveal), matching livesLine. -->
       <template #corner>
+        <ChallengeTimerRadial
+          v-if="showsAnswerClock"
+          class="corner-clock"
+          :value="answerSecondsLeft"
+          :total="answerSeconds"
+        />
         <span
-          v-if="initialLives && !showInterstitial"
+          v-if="initialLives && !opening"
           class="hearts map-caption"
           :aria-label="`${displayedLives} of ${initialLives} lives left`"
         >
@@ -30,7 +44,7 @@
         </span>
       </template>
       <Transition name="caption" mode="out-in">
-        <div :key="questionSubject" class="prompt" :class="{ dimmed: status }">
+        <div v-if="!opening" :key="questionSubject" class="prompt" :class="{ dimmed: status }">
           <span class="counter map-caption"
             >{{ currentChallengeCount }}/{{ totalChallengeCount }}</span
           >
@@ -57,6 +71,9 @@
               :definition="subjectDefinition.definition"
             />
           </h2>
+          <span v-if="progressLine" class="progress map-caption" aria-live="polite">{{
+            progressLine
+          }}</span>
           <!-- The live beat's endonym rides the top of a staggered card deck —
                the fanned cards behind it are the endonyms still to come -->
           <Transition name="caption" mode="out-in">
@@ -96,20 +113,22 @@
       </Transition>
     </ChallengePrompt>
     <FinalScales
-      v-if="currentFinalChallenge?._type === 'scales-challenge' && !showInterstitial"
+      v-if="currentFinalChallenge?._type === 'scales-challenge' && !opening"
       :challenge="currentFinalChallenge"
-      :picks="scalesPicks"
-      :result="scalesResult"
+      :picks="shownScalesPicks"
+      :revealed="!!status"
       @clear="clearScalesPicks"
       @weigh="submitScales"
     />
     <!-- The easel stays up through the reveal — the true border draws itself
          in over the attempt before the next question sweeps both away -->
     <FinalBoundary
-      v-if="currentFinalChallenge?._type === 'boundary-challenge' && !showInterstitial"
+      v-if="currentFinalChallenge?._type === 'boundary-challenge' && !opening"
       :key="questionSubject"
       :challenge="currentFinalChallenge"
       :revealed="!!status"
+      :time-up="timeUp"
+      :judged="answer?._type === 'boundary-challenge' ? answer.drawn : undefined"
       @finished="onBoundaryFinished"
     />
     <!-- The night survives the reveal — lit countries glow in the dark while
@@ -119,7 +138,8 @@
         v-if="currentFinalChallenge?._type === 'sunset-blitz-challenge'"
         :key="questionSubject"
         :challenge="currentFinalChallenge"
-        :paused="showInterstitial"
+        :paused="!!opening"
+        :revealed="!!status"
         @finished="onSunsetFinished"
       />
     </Transition>
@@ -130,7 +150,8 @@
         v-if="currentFinalChallenge?._type === 'city-nocturne-challenge'"
         :key="questionSubject"
         :challenge="currentFinalChallenge"
-        :paused="showInterstitial"
+        :paused="!!opening"
+        :revealed="!!status"
         @finished="onNocturneFinished"
       />
     </Transition>
@@ -140,14 +161,17 @@
       v-if="currentFinalChallenge?._type === 'yearbook-challenge'"
       :key="questionSubject"
       :challenge="currentFinalChallenge"
-      :paused="showInterstitial"
+      :paused="!!opening"
+      :revealed="!!status"
       @finished="onYearbookFinished"
     />
     <FinalChangeStage
       v-if="currentFinalChallenge?._type === 'change-challenge'"
       :key="questionSubject"
       :challenge="currentFinalChallenge"
-      :paused="showInterstitial"
+      :paused="!!opening"
+      :revealed="!!status"
+      :time-up="timeUp"
       @finished="onChangeFinished"
     />
     <!-- Born In: picks wear their independence year as they land; the reveal
@@ -169,6 +193,7 @@
       :correct-message="
         currentFinalChallenge?._type === 'city-nocturne-challenge' ? 'Success!' : undefined
       "
+      :incorrect-message="verdict?.timedOut ? 'Time’s up.' : undefined"
       class="result"
     >
       <!-- Which card this item gets, and with which props, is declared in
@@ -179,6 +204,9 @@
       <!-- Stakes, not a fact: it rides the card's body so it keeps the cream
            scrim's contrast. -->
       <span v-if="livesLine" class="lives-line">{{ livesLine }}</span>
+      <div v-if="verdict && !gameStore.watching" class="verdict-exit">
+        <FinalContinue :key="questionSubject" :subject="questionSubject" />
+      </div>
     </ChallengeResult>
 
     <!-- The lit set, made readable: 54 highlighted countries are a wall at
@@ -193,7 +221,7 @@
          transform and the tween that owns it are the composable's, so nothing
          out here can slide the sheet without being fought for the element. -->
     <MembershipSheet
-      v-if="oddOneOutSubject && !showInterstitial"
+      v-if="oddOneOutSubject && !opening"
       :key="membershipCountries.join()"
       :countries="membershipCountries"
       :subject="oddOneOutSubject"
@@ -207,7 +235,9 @@
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import FinalBoundary from '~/components/challenge/FinalBoundary.vue'
 import FinalCityNocturne from '~/components/challenge/FinalCityNocturne.vue'
-import FinalScales, { type ScalesResult } from '~/components/challenge/FinalScales.vue'
+import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
+import FinalContinue from '~/components/challenge/FinalContinue.vue'
+import FinalScales from '~/components/challenge/FinalScales.vue'
 import FinalSunsetBlitz from '~/components/challenge/FinalSunsetBlitz.vue'
 import { finalPromptSources, finalRevealFor } from '~/components/view/final/reveals'
 import FinalChangeStage from '~/components/challenge/FinalChangeStage.vue'
@@ -217,6 +247,7 @@ import TreatySeal from '~/components/challenge/TreatySeal.vue'
 import MembershipSheet from '~/components/challenge/MembershipSheet.vue'
 import OrganizationLogo from '~/components/challenge/OrganizationLogo.vue'
 import ChallengeResult from '~/components/feedback/ChallengeResult.vue'
+import FinalQuestionCard from '~/components/feedback/FinalQuestionCard.vue'
 import GauntletIntro from '~/components/feedback/GauntletIntro.vue'
 import SourceInfo from '~/components/feedback/SourceInfo.vue'
 import { BORDERS } from '~~/data/borders.gen'
@@ -229,33 +260,44 @@ import {
   bornAfter,
   boundaryStory,
   changeAccepted,
+  changeDecade,
+  countsAsFinalPick,
+  finalPick,
+  finalPickBeats,
+  finalPickHits,
+  finalPicksDecided,
+  isMultiPick,
   madeAcceptedCountries,
   GAUNTLET_LIVES,
   getFinalChallengeDetails,
   isCorrectFinalAnswer,
   languageSpeakers,
   regionOfMapCode,
-  weighScalesPicks,
+  spentFinalPicks,
   yearbookYear,
 } from '~~/lib/challenges/final-challenge'
 import { countryEndonym, countryName, getCountry } from '~~/lib/country'
 import { formatEventYear } from '~~/lib/timeline'
 import { seatVerdictOn } from '~~/lib/seat-view'
-import { finalInterstitialEndsAt, finalQuestionNumber } from '~~/lib/final-timing'
+import {
+  finalOpeningEndsAt,
+  finalQuestionNumber,
+  finalQuestionSeconds,
+  finalStageSeconds,
+} from '~~/lib/final-timing'
+import { FINAL_CARD_TOTAL_MS } from '~~/lib/round-beats'
+import { useDeadlineClock } from '~~/lib/use-deadline-clock'
+import { useSeatRecord } from '~~/lib/use-seat-record'
 import { useSeatClockStart } from '~~/lib/use-seat-clock'
 import { readServerNow } from '~~/lib/use-server-now'
 import { createRedeliver, useClientEvents } from '~~/lib/events/client-side'
 import { playableCountries } from '~~/lib/game-rules'
 import { organizationSize, treatyPartyCount } from '~~/lib/odd-one-out'
 import { listJoin } from '~~/lib/strings'
-import { formatAmount, formatCompact } from '~~/lib/number'
+import { formatCompact } from '~~/lib/number'
 import { REGION_LABELS } from '~~/lib/variant'
 import { finalAnswerOnHand } from '~~/lib/wire-view'
-import {
-  oddOneOut,
-  type ChangeChallenge,
-  type FinalChallengeAnswer,
-} from '~~/types/challenges/final-challenge.type'
+import { oddOneOut, type FinalChallengeAnswer } from '~~/types/challenges/final-challenge.type'
 import { isMapClickEvent } from '~~/types/events.types'
 import { type ISOCountryCode, isValidISOCode } from '~~/types/geography.types'
 
@@ -296,53 +338,92 @@ const gauntlet = computed(() =>
 
 const knockedOut = computed(() => !!verdict.value?.knockedOut)
 
-/** Lit and framed, never `map.reveal`: the card already carries the answer. Focus is
- *  re-aimed, never cleared — clearing queues a rest-view tween that stomps the reveal camera. */
-const markAnswer = (landed: NonNullable<typeof verdict.value>) => {
-  const challenge = currentFinalChallenge.value
-  const picked =
-    landed.submittedAnswer && 'isoCode' in landed.submittedAnswer
-      ? landed.submittedAnswer.isoCode
+/** What this tab sent, until the server's verdict carries the answer it graded. */
+const sent = ref<{ subject: string; answer: FinalChallengeAnswer }>()
+const answer = computed(() =>
+  verdict.value
+    ? verdict.value.submittedAnswer
+    : sent.value?.subject === questionSubject.value
+      ? sent.value.answer
       : undefined
-  switch (challenge?._type) {
+)
+
+/** Lit and framed, never `map.reveal`, where the card already carries the answer. Focus is
+ *  re-aimed, never cleared — clearing queues a rest-view tween that stomps the reveal camera. */
+const drawReveal = () => {
+  const challenge = currentFinalChallenge.value
+  if (!status.value || !challenge) return
+  const { map } = gameStore
+  switch (challenge._type) {
+    case 'region-challenge':
+      map.reveal = challenge.country
+      return
     case 'min-challenge':
     case 'max-challenge': {
       // Stat ties share the podium — mark the country the player actually got
       // right, not the dealt extreme it happens to equal.
-      const shown = landed.correct && picked ? picked : challenge.country
-      gameStore.map.focus = [shown]
-      gameStore.map.highlighted.add(shown)
+      const shown =
+        status.value === 'correct' ? (pickedCountry.value ?? challenge.country) : challenge.country
+      map.focus = [shown]
+      map.highlighted.add(shown)
       return
     }
     case 'membership-challenge':
     case 'treaty-challenge': {
       const odd = oddOneOut(challenge)
-      gameStore.map.highlighted.clear()
-      gameStore.map.focus = [odd]
-      gameStore.map.highlighted.add(odd)
+      map.highlighted.clear()
+      map.focus = [odd]
+      map.highlighted.add(odd)
+      return
+    }
+    case 'language-challenge':
+      for (const speaker of languageSpeakers(challenge.language)) map.highlighted.add(speaker)
+      return
+    case 'made-challenge':
+      for (const exporter of madeAcceptedCountries(challenge.commodity)) {
+        map.highlighted.add(exporter)
+      }
+      return
+    case 'born-challenge':
+      for (const { isoCode } of Object.values(COUNTRIES)) {
+        if (bornAfter(isoCode, challenge.year)) map.highlighted.add(isoCode)
+      }
+      return
+    case 'change-challenge': {
+      for (const accepted of changeAccepted(challenge)) map.highlighted.add(accepted)
+      const story = CHANGES[challenge.slug]
+      if (story) map.pinAnswer = story.coordinates
+      return
+    }
+    case 'endonym-challenge':
+      for (const isoCode of challenge.countries) map.tints[isoCode] ??= 'inefficient'
+      return
+    case 'diaspora-challenge': {
+      const { origins, accepted } = challenge
+      for (const [leading] of accepted) map.tints[leading] ??= 'inefficient'
+      for (const origin of origins) map.tints[origin] ??= 'endpoint'
+      // arcForPair bows a directed key, so the corridors read as travel
+      // rather than as borders.
+      map.landRoutes = origins.map((origin, beat) => `${origin}>${accepted[beat][0]}`)
+      map.focus = [...origins, ...accepted.map(([leading]) => leading)]
     }
   }
 }
 
-// The verdict paints the map wash for everyone watching this seat, the booth
-// included, whether or not this tab answered — and brings any answer the wire
-// withheld until now.
-let markedOn: string | undefined
-watch(
-  verdict,
-  landed => {
-    if (!landed) return
-    previewVerdict(landed.correct ? 'correct' : 'incorrect', landed.subject)
-    if (markedOn === landed.subject) return
-    markedOn = landed.subject
-    markAnswer(landed)
-  },
-  { immediate: true }
-)
+/** The multi-pick taps as they land — a rejoin and the booth paint them too. */
+const paintPicks = () => {
+  const challenge = currentFinalChallenge.value
+  if (!isMultiPick(challenge)) return
+  picks.value.forEach((isoCode, beat) => {
+    const hit = finalPickHits(challenge, picks.value.slice(0, beat + 1))
+    const landed = hit > finalPickHits(challenge, picks.value.slice(0, beat))
+    if (landed && challenge._type === 'born-challenge') gameStore.map.highlighted.add(isoCode)
+    else gameStore.map.tints[isoCode] = landed ? 'optimal' : 'stray'
+  })
+}
 
 /** Graded, or sent for the verdict that brings a withheld answer. */
-const answeredOn = ref<string>()
-const answered = computed(() => !!status.value || answeredOn.value === questionSubject.value)
+const answered = computed(() => !!status.value || !!answer.value)
 
 // ONE exit for every answer: the redeliver loop keeps it alive past socket
 // blips, and the subject echo — captured at answer time — pins it to the
@@ -351,17 +432,16 @@ const answered = computed(() => !!status.value || answeredOn.value === questionS
 const finalRedeliver = createRedeliver('final answer')
 onBeforeUnmount(() => finalRedeliver.dispose())
 const submitFinalAnswer = (submittedAnswer: FinalChallengeAnswer) => {
+  // The booth mounts this stage read-only, and the auto-finishing modes'
+  // clocks call here with no user input: a watcher must neither preview an
+  // answer the runner never gave nor arm a minute of doomed redelivery.
+  if (gameStore.watching) return
   const subject = questionSubject.value
   const challenge = currentFinalChallenge.value
-  answeredOn.value = subject
+  sent.value = { subject, answer: submittedAnswer }
   if (challenge && finalAnswerOnHand(challenge)) {
     previewVerdict(checkAnswer(submittedAnswer) ? 'correct' : 'incorrect', subject)
   }
-  // The booth mounts this stage read-only, and the auto-finishing modes'
-  // clocks call here with no user input: a watcher must not arm a minute of
-  // doomed redelivery against the write gate (same guard as submitOnce and
-  // the gate shell).
-  if (gameStore.watching) return
   const echo = seatEcho(subject)
   return finalRedeliver.deliver(() =>
     update({ event: 'submit-final-challenge-answer', submittedAnswer, ...echo })
@@ -393,56 +473,58 @@ const currentChallengeCount = computed(() =>
  *  save, so the player and every watcher break it on the same frame. */
 const displayedLives = computed(() => (knockedOut.value ? 0 : livesRemaining.value))
 
-/**
- * The teachable moment. Wrong answers get the fact they missed AND the fact
- * they picked (so the mistake itself teaches); correct answers get the fact
- * restated with its number to reinforce it.
- */
-const lastGuess = ref<ISOCountryCode | undefined>(undefined)
+/** Scales picks stay local until they are weighed: every one can be taken back. */
 const scalesPicks = ref<ISOCountryCode[]>([])
-const scalesResult = ref<ScalesResult | undefined>(undefined)
-const sunsetResult = ref<ISOCountryCode[] | undefined>(undefined)
-const nocturneResult = ref<string[] | undefined>(undefined)
-const yearbookDialed = ref<number | undefined>(undefined)
-// The made-in reveal waits a beat so the lit map registers before the card
-const madeRevealReady = ref(false)
-let madeRevealTimeout: ReturnType<typeof setTimeout> | undefined
+const shownScalesPicks = computed(() =>
+  answer.value?._type === 'scales-challenge' ? answer.value.isoCodes : scalesPicks.value
+)
 
-// Born In: picks made so far (multi-pick quota; a wrong click ends the round)
-const bornPicks = ref<ISOCountryCode[]>([])
+/** Multi-pick taps this tab made, ahead of the record that keeps them (`spend-pick`). */
+const localPicks = ref<ISOCountryCode[]>([])
+const { spendPick } = useSeatRecord()
+const picks = computed<ISOCountryCode[]>(() => {
+  if (!isMultiPick(currentFinalChallenge.value)) return []
+  if (answer.value && 'isoCodes' in answer.value) return answer.value.isoCodes
+  const held = spentFinalPicks(seatCursor.value?.spent)
+  return localPicks.value.length > held.length ? localPicks.value : held
+})
 
-// Endonym: one pick per answered beat — the current beat is the array length
-const endonymPicks = ref<ISOCountryCode[]>([])
+const progressLine = computed(() => {
+  const challenge = currentFinalChallenge.value
+  if (!isMultiPick(challenge) || status.value) return undefined
+  const hits = finalPickHits(challenge, picks.value)
+  const beats = finalPickBeats(challenge)
+  if (beats === undefined)
+    return challenge.quota > 1 ? `${hits} of ${challenge.quota} found` : undefined
+  return `${Math.min(picks.value.length + 1, beats)} of ${beats} · ${hits} right · ${challenge.quota} to pass`
+})
 
 const currentEndonym = computed(() => {
   const challenge = currentFinalChallenge.value
   if (challenge?._type !== 'endonym-challenge' || status.value) return undefined
-  const isoCode = challenge.countries[endonymPicks.value.length]
+  const isoCode = challenge.countries[picks.value.length]
   return isoCode ? countryEndonym(isoCode) : undefined
 })
-
-// Diaspora: one pick per answered beat — the current beat is the array length
-const diasporaPicks = ref<ISOCountryCode[]>([])
 
 /** The country of birth the live beat is asking about. */
 const currentDiasporaOrigin = computed(() => {
   const challenge = currentFinalChallenge.value
   if (challenge?._type !== 'diaspora-challenge' || status.value) return undefined
-  return challenge.origins[diasporaPicks.value.length]
+  return challenge.origins[picks.value.length]
 })
 
 // The origins still to come, counted by the deck's ghost cards
 const diasporaCardsBehind = computed(() => {
   const challenge = currentFinalChallenge.value
   if (challenge?._type !== 'diaspora-challenge') return 0
-  return Math.max(0, challenge.origins.length - diasporaPicks.value.length - 1)
+  return Math.max(0, challenge.origins.length - picks.value.length - 1)
 })
 
 // The fanned cards behind the live one — the endonyms still to come
 const endonymCardsBehind = computed(() => {
   const challenge = currentFinalChallenge.value
   if (challenge?._type !== 'endonym-challenge') return 0
-  return Math.max(0, challenge.countries.length - endonymPicks.value.length - 1)
+  return Math.max(0, challenge.countries.length - picks.value.length - 1)
 })
 
 // Endonym chips: during the hunt only hit beats wear the country's own name;
@@ -452,7 +534,7 @@ const endonymLabelEntries = computed(() => {
   if (challenge?._type !== 'endonym-challenge') return []
   const revealAll = !!status.value
   return challenge.countries
-    .filter((isoCode, beat) => revealAll || endonymPicks.value[beat] === isoCode)
+    .filter((isoCode, beat) => revealAll || picks.value[beat] === isoCode)
     .map(isoCode => ({ isoCode, label: countryEndonym(isoCode)! }))
 })
 
@@ -467,7 +549,7 @@ const bornYearEntries = computed(() => {
     .filter(
       country =>
         bornAfter(country.isoCode, challenge.year) &&
-        (revealAll || bornPicks.value.includes(country.isoCode))
+        (revealAll || picks.value.includes(country.isoCode))
     )
     .sort((a, b) => (b.people.population?.amount ?? 0) - (a.people.population?.amount ?? 0))
     .map(country => ({
@@ -517,21 +599,19 @@ const lesson = computed(() => {
       const qualifying = Object.values(COUNTRIES).filter(country =>
         bornAfter(country.isoCode, challenge.year)
       ).length
-      const pickedYear =
-        lastGuess.value && COUNTRIES[lastGuess.value].government.independence?.amount
-      const pickedLine =
-        status.value === 'incorrect' && lastGuess.value && pickedYear
-          ? ` Your pick, ${countryName(COUNTRIES[lastGuess.value])}: ${pickedYear}.`
-          : ''
-      return `${qualifying} countries became independent after ${challenge.year} — they stay lit on the map.${pickedLine}`
+      const stray = picks.value.find(isoCode => !bornAfter(isoCode, challenge.year))
+      const strayYear = stray && COUNTRIES[stray].government.independence?.amount
+      const strayLine =
+        stray && strayYear ? ` Your pick, ${countryName(COUNTRIES[stray])}: ${strayYear}.` : ''
+      return `${qualifying} countries became independent after ${challenge.year}, all lit on the map.${strayLine}`
     }
     case 'made-challenge':
-      // A beat of lit countries on the map, then MadeReveal's ranked card
+      // MadeReveal carries the ranked card
       return undefined
     case 'scales-challenge': {
       // The beam shows the numbers — the lesson recaps the coalition
-      if (!scalesPicks.value.length) return undefined
-      return `Your side: ${scalesPicks.value.map(isoCode => countryName(COUNTRIES[isoCode])).join(' + ')}.`
+      if (!shownScalesPicks.value.length) return undefined
+      return `Your side: ${shownScalesPicks.value.map(isoCode => countryName(COUNTRIES[isoCode])).join(' + ')}.`
     }
     case 'sunset-blitz-challenge':
       // SunsetReveal carries the whole scorecard
@@ -561,14 +641,20 @@ const lesson = computed(() => {
       // Four countries hold Lake Chad, so this is a list, not a pair:
       // "Chad, Niger, Nigeria and Cameroon" rather than three ands.
       const names = story.countries.filter(isValidISOCode).map(iso => countryName(COUNTRIES[iso]))
-      return `${story.name}, ${listJoin(names)} — ${story.description}`
+      const decade = challenge.decadeTolerance === undefined ? undefined : changeDecade(challenge)
+      const dialed = answer.value?._type === 'change-challenge' ? answer.value.decade : undefined
+      const dialedLine =
+        dialed !== undefined && dialed !== decade ? `; you dialed the ${dialed}s` : ''
+      const decadeLine =
+        decade === undefined ? '' : ` The change began in the ${decade}s${dialedLine}.`
+      return `${story.name}, ${listJoin(names)} — ${story.description}${decadeLine}`
     }
     case 'yearbook-challenge': {
       // The stamped page carries the stories — this line lands the
       // simultaneity: everything up there shares one year
       const year = yearbookYear(challenge)
       if (year === undefined) return undefined
-      const dialed = yearbookDialed.value
+      const dialed = answer.value?._type === 'yearbook-challenge' ? answer.value.year : undefined
       const dialedLine =
         dialed !== undefined && dialed !== year ? ` — you dialed ${formatEventYear(dialed)}.` : '.'
       return `All of it happened in ${formatEventYear(year)}${dialedLine}`
@@ -580,9 +666,12 @@ const lesson = computed(() => {
 
 const livesLine = computed(() => {
   if (!verdict.value || verdict.value.correct) return undefined
-  return knockedOut.value
-    ? 'Out of lives — back to the board race.'
-    : `A life is spent — ${livesRemaining.value} left.`
+  if (knockedOut.value) return 'Out of lives — back to the board race.'
+  const spent = livesRemaining.value
+    ? `A life is spent — ${livesRemaining.value} left.`
+    : 'Your last spare life is spent — one more miss sends you back to the board.'
+  const mustRepeat = (gauntlet.value?.turn ?? 0) + 1 >= totalChallengeCount.value
+  return mustRepeat ? `${spent} The last question has to be won, so you get another.` : spent
 })
 
 /** Where the current gate's question comes from, by challenge kind. The
@@ -597,36 +686,23 @@ const promptSources = computed<Attribution[] | undefined>(() =>
  * table, a per-round tally) has not landed yet — either way the shell falls
  * through to its lesson line.
  */
-/**
- * The country this seat picked. A player's own tap sets `lastGuess`; a
- * watcher never taps, so the verdict's answer stands in — which is what lets
- * the single-subject reveal cards (min/max, membership, region…)
- * render in the booth exactly as they do for the runner. Multi-pick modes
- * carry no single subject and fall through to the lesson line, as designed.
- */
-const pickedCountry = computed(() => {
-  if (lastGuess.value) return lastGuess.value
-  const answer = verdict.value?.submittedAnswer
-  return answer && 'isoCode' in answer ? answer.isoCode : undefined
-})
+/** The single country the graded answer names, the runner's and the booth's alike. */
+const pickedCountry = computed(() =>
+  answer.value && 'isoCode' in answer.value ? answer.value.isoCode : undefined
+)
 
 const finalReveal = computed(() => {
   const challenge = currentFinalChallenge.value
   if (!challenge) return undefined
-  // The lit stages are graded on the server's record of names taken in time.
-  const recorded = verdict.value?.submittedAnswer
+  const graded = answer.value
   return finalRevealFor({
     challenge,
     picked: pickedCountry.value,
     regions: game.value?.regions,
     pool: challengePool.value,
-    sunset:
-      recorded?._type === 'sunset-blitz-challenge' ? recorded.namedCountries : sunsetResult.value,
-    nocturneCities:
-      recorded?._type === 'city-nocturne-challenge' ? recorded.namedCities : nocturneResult.value,
-    endonymPicks: endonymPicks.value,
-    diasporaPicks: diasporaPicks.value,
-    madeReady: madeRevealReady.value,
+    sunset: graded?._type === 'sunset-blitz-challenge' ? graded.namedCountries : undefined,
+    nocturneCities: graded?._type === 'city-nocturne-challenge' ? graded.namedCities : undefined,
+    picks: picks.value,
   })
 })
 
@@ -721,20 +797,23 @@ watch(questionSubject, () => {
   gameStore.map.frame = undefined
   gameStore.map.framePad = undefined
   gameStore.map.spotlight = []
-  lastGuess.value = undefined
   membershipCountries.value = []
   scalesPicks.value = []
-  scalesResult.value = undefined
-  sunsetResult.value = undefined
-  nocturneResult.value = undefined
-  yearbookDialed.value = undefined
-  bornPicks.value = []
-  endonymPicks.value = []
-  diasporaPicks.value = []
-  madeRevealReady.value = false
-  if (madeRevealTimeout) clearTimeout(madeRevealTimeout)
+  localPicks.value = []
+  opening.value = openingFor()
 
   triggerMembershipChallenge()
+})
+
+// The verdict washes the map for everyone watching this seat, the booth
+// included — and brings any answer the wire withheld until now.
+watch(verdict, landed => {
+  if (landed) previewVerdict(landed.correct ? 'correct' : 'incorrect', landed.subject)
+})
+watch(picks, paintPicks)
+watch([status, answer], () => {
+  paintPicks()
+  drawReveal()
 })
 
 // The heart that just emptied — only a LIVE drop breaks one, so a remount
@@ -747,24 +826,69 @@ watch(displayedLives, (now, before) => {
   if (now < before) lostHeart.value = before
 })
 
-// The run's opening card plays once, on its first question; a remount later in
-// the run or once the first clock is running (a refresh) and the booth go
-// straight to the question.
-const openedOn = seatCursor.value
-const showInterstitial = ref(
-  !gameStore.watching &&
-    openedOn?.step === 'final' &&
-    (gauntlet.value?.turn ?? 0) === 0 &&
-    readServerNow() <
-      finalInterstitialEndsAt(
+const difficulty = computed(() => game.value?.difficulty ?? 'normal')
+const onFirstQuestion = computed(() => (gauntlet.value?.turn ?? 0) === 0)
+const openingEndsAt = computed(() =>
+  seatCursor.value
+    ? finalOpeningEndsAt(
         currentFinalChallenge.value,
-        game.value?.difficulty ?? 'normal',
-        openedOn
+        difficulty.value,
+        seatCursor.value,
+        onFirstQuestion.value
       )
+    : 0
 )
+
+/** The cards this question still owes: none for the booth, a verdict, or a
+ *  remount once its clock is running. */
+const openingFor = (): 'intro' | 'card' | undefined => {
+  if (gameStore.watching || seatCursor.value?.step !== 'final') return undefined
+  const left = openingEndsAt.value - readServerNow()
+  if (left <= 0) return undefined
+  return onFirstQuestion.value && left > FINAL_CARD_TOTAL_MS ? 'intro' : 'card'
+}
+const opening = ref(openingFor())
+const cardKicker = computed(() =>
+  (gauntlet.value?.turn ?? 0) >= totalChallengeCount.value
+    ? 'One more last question'
+    : `Question ${currentChallengeCount.value} of ${totalChallengeCount.value}`
+)
+
 const startSeatClock = useSeatClockStart()
-watch(showInterstitial, shown => {
-  if (!shown) startSeatClock(questionSubject.value)
+watch(opening, card => {
+  if (!card) startSeatClock(questionSubject.value)
+})
+// The server's clock starts whether or not the card's own timeline got there.
+const { secondsOnClock: openingSecondsLeft } = useDeadlineClock(openingEndsAt)
+watch(openingSecondsLeft, left => {
+  if (!left) opening.value = undefined
+})
+
+const { secondsOnClock } = useDeadlineClock(() =>
+  seatCursor.value?.step === 'final' ? seatCursor.value.deadline : undefined
+)
+const answerSeconds = computed(() =>
+  currentFinalChallenge.value
+    ? (finalQuestionSeconds(currentFinalChallenge.value, difficulty.value) ?? 0)
+    : 0
+)
+const answerSecondsLeft = computed(() => Math.min(secondsOnClock.value, answerSeconds.value))
+const timeUp = computed(
+  () =>
+    seatCursor.value?.step === 'final' &&
+    seatCursor.value.deadline !== undefined &&
+    secondsOnClock.value === 0
+)
+const showsAnswerClock = computed(
+  () =>
+    !!currentFinalChallenge.value &&
+    finalStageSeconds(currentFinalChallenge.value, difficulty.value) === undefined &&
+    answerSeconds.value > 0 &&
+    !opening.value &&
+    !answered.value
+)
+watch(timeUp, up => {
+  if (up && !answered.value) submitScales()
 })
 
 const clearScalesPicks = () => {
@@ -789,10 +913,6 @@ const submitMembership = (isoCode: ISOCountryCode) => {
   if (!membershipCountries.value.includes(isoCode)) return
   if (challenge?._type !== 'membership-challenge' && challenge?._type !== 'treaty-challenge') return
 
-  // Both entry points record the pick here, not just the map tap: a sheet row
-  // is the only way to answer on a phone, and without this the reveal's
-  // "your pick" line vanished for exactly those players.
-  lastGuess.value = isoCode
   submitFinalAnswer({ _type: challenge._type, isoCode })
 }
 
@@ -800,33 +920,15 @@ const submitScales = () => {
   const challenge = currentFinalChallenge.value
   if (challenge?._type !== 'scales-challenge' || !scalesPicks.value.length) return
 
-  const weighed = weighScalesPicks(challenge, scalesPicks.value)
-  if (weighed) {
-    const ratio = weighed.combined / weighed.target.amount
-    scalesResult.value = {
-      ratio,
-      offBy: Math.round(Math.abs(ratio - 1) * 100),
-      balanced: weighed.balanced,
-      targetDisplay: formatAmount(weighed.target),
-      combinedDisplay: formatAmount({ ...weighed.target, amount: weighed.combined }),
-    }
-  }
-
-  const submittedAnswer: FinalChallengeAnswer = {
-    _type: 'scales-challenge',
-    isoCodes: [...scalesPicks.value],
-  }
   // No map.reveal here — the beam card carries the verdict; the country
   // dossier would just shout the target's population over it
-
-  submitFinalAnswer(submittedAnswer)
+  submitFinalAnswer({ _type: 'scales-challenge', isoCodes: [...scalesPicks.value] })
 }
 
 const onNocturneFinished = (namedCities: string[]) => {
   const challenge = currentFinalChallenge.value
   if (challenge?._type !== 'city-nocturne-challenge') return
 
-  nocturneResult.value = namedCities
   const submittedAnswer = { _type: 'city-nocturne-challenge', namedCities } as const
 
   submitFinalAnswer(submittedAnswer)
@@ -848,23 +950,13 @@ const onChangeFinished = ({ isoCode, decade }: { isoCode: ISOCountryCode; decade
   if (challenge?._type !== 'change-challenge') return
 
   const submittedAnswer = { _type: 'change-challenge', isoCode, decade } as const
-  revealChange(challenge, isoCode)
   submitFinalAnswer(submittedAnswer)
-}
-
-/** Light every accepted country and drop the truth pin on the subject. */
-const revealChange = (challenge: ChangeChallenge, isoCode: ISOCountryCode) => {
-  for (const accepted of changeAccepted(challenge)) gameStore.map.highlighted.add(accepted)
-  const story = CHANGES[challenge.slug]
-  if (story) gameStore.map.pinAnswer = story.coordinates
-  lastGuess.value = isoCode
 }
 
 const onYearbookFinished = (year: number) => {
   const challenge = currentFinalChallenge.value
   if (challenge?._type !== 'yearbook-challenge') return
 
-  yearbookDialed.value = year
   const submittedAnswer = { _type: 'yearbook-challenge', year } as const
 
   submitFinalAnswer(submittedAnswer)
@@ -874,7 +966,6 @@ const onSunsetFinished = (named: ISOCountryCode[]) => {
   const challenge = currentFinalChallenge.value
   if (challenge?._type !== 'sunset-blitz-challenge') return
 
-  sunsetResult.value = named
   const submittedAnswer = { _type: 'sunset-blitz-challenge', namedCountries: named } as const
 
   submitFinalAnswer(submittedAnswer)
@@ -882,13 +973,12 @@ const onSunsetFinished = (named: ISOCountryCode[]) => {
 
 const onMapClick = (event: Event) => {
   if (!isMapClickEvent(event)) return
-  if (showInterstitial.value) return
+  if (opening.value) return
   // Answer revealed — ignore clicks so the result can't be re-submitted or
   // the zoomed-in highlight repainted while the server settles the outcome
   if (answered.value) return
   if (!currentFinalChallenge.value) return
   const { isoCode } = event.detail
-  if (isValidISOCode(isoCode)) lastGuess.value = isoCode
 
   switch (currentFinalChallenge.value._type) {
     case 'region-challenge':
@@ -899,8 +989,6 @@ const onMapClick = (event: Event) => {
         }
 
         const submittedAnswer = { _type: 'region-challenge', region: selectedRegion } as const
-
-        gameStore.map.reveal = currentFinalChallenge.value.country
 
         submitFinalAnswer(submittedAnswer)
       }
@@ -918,111 +1006,24 @@ const onMapClick = (event: Event) => {
           return console.error(`Unsupported country: ${isoCode}`)
         }
 
-        for (const speaker of languageSpeakers(currentFinalChallenge.value.language)) {
-          gameStore.map.highlighted.add(speaker)
-        }
-
         const submittedAnswer = { _type: 'language-challenge', isoCode } as const
 
         submitFinalAnswer(submittedAnswer)
       }
       break
     case 'born-challenge':
-      {
-        if (!isValidISOCode(isoCode)) {
-          return console.error(`Unsupported country: ${isoCode}`)
-        }
-        const { year, quota } = currentFinalChallenge.value
-        if (bornPicks.value.includes(isoCode)) return
-
-        // A qualifying pick lights up with its year and the hunt continues;
-        // a wrong one ends the round on the spot
-        if (bornAfter(isoCode, year)) {
-          bornPicks.value.push(isoCode)
-          gameStore.map.highlighted.add(isoCode)
-          if (bornPicks.value.length < quota) return
-        }
-
-        for (const country of Object.values(COUNTRIES)) {
-          if (bornAfter(country.isoCode, year)) {
-            gameStore.map.highlighted.add(country.isoCode)
-          }
-        }
-        const submittedAnswer: FinalChallengeAnswer = {
-          _type: 'born-challenge',
-          isoCodes: [...bornPicks.value],
-        }
-        submitFinalAnswer(submittedAnswer)
-      }
-      break
     case 'diaspora-challenge':
-      {
-        if (!isValidISOCode(isoCode)) {
-          return console.error(`Unsupported country: ${isoCode}`)
-        }
-        const { origins, accepted, quota } = currentFinalChallenge.value
-        const beat = diasporaPicks.value.length
-        if (beat >= origins.length) return
-        // Tapping the country of birth itself is a misread of the question,
-        // not an answer — let it pass without burning the beat
-        if (isoCode === origins[beat]) return
-
-        diasporaPicks.value.push(isoCode)
-        gameStore.map.tints[isoCode] = accepted[beat].includes(isoCode) ? 'optimal' : 'stray'
-
-        const hits = accepted.filter((options, index) =>
-          options.includes(diasporaPicks.value[index])
-        ).length
-        const remaining = origins.length - diasporaPicks.value.length
-        // The verdict is still open — the next country of birth takes the stage
-        if (hits < quota && hits + remaining >= quota) return
-
-        // Decided: surface the destinations the player never found, and the
-        // origins themselves so the reveal's arcs have both ends on the map
-        for (const [leading] of accepted) gameStore.map.tints[leading] ??= 'inefficient'
-        for (const origin of origins) gameStore.map.tints[origin] ??= 'endpoint'
-        // Every journey drawn at once — arcForPair bows a directed key, so the
-        // corridors read as travel rather than as borders
-        gameStore.map.landRoutes = origins.map((origin, index) => `${origin}>${accepted[index][0]}`)
-        gameStore.map.focus = [...origins, ...accepted.map(([leading]) => leading)]
-        const submittedAnswer: FinalChallengeAnswer = {
-          _type: 'diaspora-challenge',
-          isoCodes: [...diasporaPicks.value],
-        }
-        submitFinalAnswer(submittedAnswer)
-      }
-      break
     case 'endonym-challenge':
       {
-        if (!isValidISOCode(isoCode)) {
-          return console.error(`Unsupported country: ${isoCode}`)
+        const challenge = currentFinalChallenge.value
+        if (!isValidISOCode(isoCode) || !countsAsFinalPick(challenge, picks.value, isoCode)) return
+        const beat = picks.value.length
+        localPicks.value = [...picks.value, isoCode]
+        if (finalPicksDecided(challenge, localPicks.value)) {
+          submitFinalAnswer({ _type: challenge._type, isoCodes: localPicks.value })
+        } else {
+          void spendPick(questionSubject.value, finalPick(beat, isoCode))
         }
-        const { countries, quota } = currentFinalChallenge.value
-        const beat = endonymPicks.value.length
-        if (beat >= countries.length) return
-        // A tap on an already-hit country is a misclick, not an answer
-        if (countries.some((iso, index) => endonymPicks.value[index] === iso && iso === isoCode)) {
-          return
-        }
-
-        endonymPicks.value.push(isoCode)
-        // A later hit may overwrite an earlier stray on the same country
-        gameStore.map.tints[isoCode] = isoCode === countries[beat] ? 'optimal' : 'stray'
-
-        const hits = countries.filter((iso, index) => endonymPicks.value[index] === iso).length
-        const remaining = countries.length - endonymPicks.value.length
-        // The verdict is still open — the next endonym takes the stage
-        if (hits < quota && hits + remaining >= quota) return
-
-        // Decided: surface the dealt countries the player never found
-        for (const iso of countries) {
-          gameStore.map.tints[iso] ??= 'inefficient'
-        }
-        const submittedAnswer: FinalChallengeAnswer = {
-          _type: 'endonym-challenge',
-          isoCodes: [...endonymPicks.value],
-        }
-        submitFinalAnswer(submittedAnswer)
       }
       break
     case 'change-challenge':
@@ -1034,7 +1035,6 @@ const onMapClick = (event: Event) => {
           return console.error(`Unsupported country: ${isoCode}`)
         }
         const submittedAnswer = { _type: 'change-challenge', isoCode } as const
-        revealChange(currentFinalChallenge.value, isoCode)
 
         submitFinalAnswer(submittedAnswer)
       }
@@ -1044,14 +1044,7 @@ const onMapClick = (event: Event) => {
         if (!isValidISOCode(isoCode)) {
           return console.error(`Unsupported country: ${isoCode}`)
         }
-        const { commodity } = currentFinalChallenge.value
-
-        for (const accepted of madeAcceptedCountries(commodity)) {
-          gameStore.map.highlighted.add(accepted)
-        }
-
         const submittedAnswer = { _type: 'made-challenge', isoCode } as const
-        madeRevealTimeout = setTimeout(() => (madeRevealReady.value = true), 1200)
 
         submitFinalAnswer(submittedAnswer)
       }
@@ -1092,11 +1085,15 @@ onBeforeMount(() => {
   // Clear out our global state
   clearBoard()
   triggerMembershipChallenge()
+  if (verdict.value) {
+    previewVerdict(verdict.value.correct ? 'correct' : 'incorrect', verdict.value.subject)
+  }
+  paintPicks()
+  drawReveal()
   document.addEventListener('mapClick', onMapClick)
 })
 onBeforeUnmount(() => {
   clearBoard()
-  if (madeRevealTimeout) clearTimeout(madeRevealTimeout)
   document.removeEventListener('mapClick', onMapClick)
 })
 </script>
@@ -1137,7 +1134,8 @@ header .prompt {
     vertical-align: baseline;
   }
 
-  .counter {
+  .counter,
+  .progress {
     padding: 0.4rem 1.4rem;
   }
 
@@ -1189,6 +1187,13 @@ header .prompt {
       }
     }
   }
+}
+
+.corner-clock {
+  --clock-size: 4.4rem;
+  --clock-seconds-size: 1.5rem;
+
+  margin: -0.8rem 0;
 }
 
 // Lives ride the prompt's corner row — the counter pill's own recipe (same
@@ -1263,7 +1268,14 @@ header .prompt {
   }
 }
 
+.verdict-exit {
+  display: flex;
+  margin-top: 1.2rem;
+  justify-content: center;
+}
+
 .sunset-fade-leave-active {
+  pointer-events: none;
   transition: opacity 0.9s var(--ease-smooth);
 }
 

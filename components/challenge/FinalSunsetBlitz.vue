@@ -60,6 +60,7 @@ import { sweepBounds } from '~~/lib/sunset-veil'
 import { sunsetDuskCoordinate, sunsetSweep } from '~~/lib/sunset-window'
 import { sunsetDarkCount, sunsetOutcome, sunsetQuota, sunsetSchedule } from '~~/lib/sunset-pace'
 import { useFinalLight } from '~~/lib/use-seat-record'
+import { useFlash } from '~~/lib/use-flash'
 import { useFooterBerth } from '~~/lib/use-footer-berth'
 import { useFinalStageClock } from '~~/lib/use-final-stage-clock'
 import { finalQuestionSeconds } from '~~/lib/final-timing'
@@ -73,13 +74,17 @@ import { isValidISOCode, type Country, type ISOCountryCode } from '~~/types/geog
  * turn of the schedule, and a correctly typed country "holds the light". The
  * run ends the moment it is decided — quota lit, or out of reach.
  */
-const props = defineProps<{ challenge: SunsetBlitzChallenge; paused: boolean }>()
+const props = defineProps<{
+  challenge: SunsetBlitzChallenge
+  paused: boolean
+  revealed: boolean
+}>()
 
 const emit = defineEmits<{
   finished: [named: ISOCountryCode[]]
 }>()
 
-const { gameStore, game } = useClientEvents()
+const { gameStore, game, seatCursor } = useClientEvents()
 const { light, refused } = useFinalLight()
 
 const field = computed(() => props.challenge.countries)
@@ -98,10 +103,10 @@ const WINDOW_FRAME_PAD = { scale: 0.06, floor: 12 }
 const LOST_NAMES_SHOWN = 3
 
 const guessInput = ref<InstanceType<typeof CountryGuessInput>>()
-const named = ref(new Set<ISOCountryCode>())
+const named = ref(new Set((seatCursor.value?.lit ?? []).filter(isValidISOCode)))
 const litList = computed(() => [...named.value])
 const finished = ref(false)
-const feedback = ref('')
+const { feedback, flash } = useFlash()
 const { toScreenPercent } = useMapViewBox()
 
 // The dealt window stays visible above the console (and the keyboard); the
@@ -196,8 +201,8 @@ watch(startsAt, () => {
 /** When this stage's scene opened, in server time — the camera's settle clock. */
 let sceneOpenedAt: number | undefined
 
-const finish = () => {
-  if (finished.value) return
+const settle = () => {
+  if (finished.value) return false
   finished.value = true
   stop()
   // The standard highlight is the post-round "stayed lit" state on the base
@@ -207,6 +212,10 @@ const finish = () => {
   // Only now: mid-sweep the body abutting the browser chrome is still day —
   // the rolling night is the veil's plane, never the bar
   setChromeTint(NIGHT_CHROME)
+  return true
+}
+const finish = () => {
+  if (!settle()) return
   emit('finished', [...named.value])
 }
 
@@ -250,13 +259,6 @@ watch(refused, names => {
   }
 })
 
-let feedbackTimeout: ReturnType<typeof setTimeout> | undefined
-const flash = (message: string) => {
-  feedback.value = message
-  if (feedbackTimeout) clearTimeout(feedbackTimeout)
-  feedbackTimeout = setTimeout(() => (feedback.value = ''), 1800)
-}
-
 const onGuess = (country: Country) => {
   const { isoCode } = country
   if (!fieldSet.value.has(isoCode)) {
@@ -281,9 +283,21 @@ watch(
   },
   { immediate: true }
 )
+watch(
+  () => seatCursor.value?.lit,
+  lit => {
+    for (const isoCode of (lit ?? []).filter(isValidISOCode)) named.value.add(isoCode)
+  }
+)
+watch(
+  () => props.revealed,
+  revealed => {
+    if (revealed) settle()
+  },
+  { immediate: true }
+)
 
 onBeforeUnmount(() => {
-  if (feedbackTimeout) clearTimeout(feedbackTimeout)
   document.body.classList.remove('sunset-blitz')
   document.body.classList.remove('sunset-settled')
   setChromeTint()

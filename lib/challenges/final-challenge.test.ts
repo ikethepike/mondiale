@@ -12,6 +12,7 @@ import { playableCountries } from '~~/lib/game-rules'
 import { isHeadlineLanguage, speakerRow, speaksLanguage } from '~~/lib/language-rounds'
 import { type OutlinePoint, resampleOpen } from '~~/lib/outline'
 import type {
+  BornChallenge,
   BoundaryChallenge,
   ChangeChallenge,
   DiasporaChallenge,
@@ -52,11 +53,13 @@ import {
   COLOR_CODED_REGIONS,
   changeAccepted,
   changeDecade,
+  countsAsFinalPick,
   dealFinalChallenge,
   dealReplacementChallenge,
   decisiveOrigins,
   eligibleFinalTypes,
   exportsCommodity,
+  finalPicksDecided,
   GAUNTLET_LIVES,
   hasObviousDestination,
   getFinalChallengeDetails,
@@ -71,6 +74,8 @@ import {
   languageSpeakers,
   MINMAX_REVEAL_ROWS,
   regionOfMapCode,
+  YEARBOOK_DIAL_BOUNDS,
+  YEARBOOK_DIAL_START,
   YEARBOOK_TUNING,
   yearbookLeaksYear,
   yearbookYear,
@@ -499,6 +504,43 @@ describe('sunset blitz challenge', () => {
     expect(getFinalChallengeDetails({ challenge }).question).toContain(
       `name ${sunsetQuota(challenge)} of these ${challenge.countries.length}`
     )
+  })
+})
+
+describe('the multi-pick questions', () => {
+  const ENDONYM = {
+    _type: 'endonym-challenge',
+    countries: ['FI', 'DE', 'GR', 'HU', 'AL'],
+    quota: 3,
+  } as unknown as EndonymChallenge
+  const BORN = { _type: 'born-challenge', year: 1990, quota: 3 } as unknown as BornChallenge
+
+  it('are decided once the quota is met or out of reach', () => {
+    expect(finalPicksDecided(ENDONYM, ['FI', 'SE', 'SE'])).toBe(false)
+    expect(finalPicksDecided(ENDONYM, ['SE', 'SE', 'SE'])).toBe(true)
+    expect(finalPicksDecided(ENDONYM, ['FI', 'DE', 'GR'])).toBe(true)
+    expect(finalPicksDecided(BORN, ['HR', 'SI'])).toBe(false)
+    expect(finalPicksDecided(BORN, ['HR', 'FR'])).toBe(true)
+  })
+
+  it('charge nothing for a country already found', () => {
+    expect(countsAsFinalPick(BORN, ['HR'], 'HR')).toBe(false)
+    expect(countsAsFinalPick(ENDONYM, ['FI'], 'FI')).toBe(false)
+    expect(countsAsFinalPick(ENDONYM, ['DE'], 'DE')).toBe(true)
+  })
+
+  it('grade a born run with its wrong pick as a miss', () => {
+    expect(
+      isCorrectFinalAnswer({
+        challenge: BORN,
+        submittedAnswer: { _type: 'born-challenge', isoCodes: ['HR', 'SI', 'FR'] },
+      })
+    ).toBe(false)
+  })
+
+  it('rests the year dial inside its bounds, in the modern pages', () => {
+    expect(YEARBOOK_DIAL_START).toBeGreaterThanOrEqual(YEARBOOK_DIAL_BOUNDS.min)
+    expect(YEARBOOK_DIAL_START).toBeLessThanOrEqual(YEARBOOK_DIAL_BOUNDS.max)
   })
 })
 

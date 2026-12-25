@@ -38,7 +38,8 @@ export const submitFinalChallengeAnswerHandler = defineGameHandler(
     // Deferred module: only loads once a game reaches the gauntlet (#110).
     const { isCorrectFinalAnswer, recordedFinalAnswer } =
       await import('~~/lib/challenges/final-challenge')
-    const submittedAnswer = recordedFinalAnswer(question, cursor.lit) ?? eventData.submittedAnswer
+    const submittedAnswer =
+      recordedFinalAnswer(question, cursor, eventData.submittedAnswer) ?? eventData.submittedAnswer
     const correct = isCorrectFinalAnswer({ challenge: question, submittedAnswer })
     await finalVerdict(
       game,

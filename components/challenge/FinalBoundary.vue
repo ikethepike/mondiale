@@ -35,14 +35,17 @@
           :style="{ strokeWidth: strokeWidth * 2.4 }"
         />
         <polyline
-          v-if="points.length > 1"
+          v-if="shownLine.length > 1"
           class="drawn-line"
           :class="{ judged: revealed }"
-          :points="pointsAttr(points)"
+          :points="pointsAttr(shownLine)"
           :style="{ strokeWidth: strokeWidth * 3 }"
         />
       </svg>
     </div>
+    <p v-if="!revealed" class="map-caption stroke-hint">
+      One line, end to end. Lift your pen and the next stroke joins on.
+    </p>
     <nav v-if="!revealed" class="tools">
       <ButtonLine :disabled="!points.length || submitted" @click="clearLine">
         <span>Start over</span>
@@ -69,7 +72,14 @@ import type { BoundaryChallenge } from '~~/types/challenges/final-challenge.type
  * border draws itself in over the attempt, both in the same ink so they read
  * as versions of one line, not a right-vs-wrong shout.
  */
-const props = defineProps<{ challenge: BoundaryChallenge; revealed: boolean }>()
+const props = defineProps<{
+  challenge: BoundaryChallenge
+  revealed: boolean
+  /** The clock ran out: a judgeable line goes in as it stands. */
+  timeUp: boolean
+  /** The line the verdict was given on, for a stage that mounted after it. */
+  judged?: OutlinePoint[]
+}>()
 
 const emit = defineEmits<{ finished: [drawn: [number, number][]] }>()
 
@@ -80,6 +90,9 @@ const SHIPPED_POINTS = 64
 
 const stage = ref<SVGSVGElement>()
 const points = ref<OutlinePoint[]>([])
+const shownLine = computed(() =>
+  props.revealed && !points.value.length ? (props.judged ?? []) : points.value
+)
 const submitted = ref(false)
 let drawing = false
 
@@ -123,12 +136,19 @@ const stagePoint = (event: PointerEvent): OutlinePoint | undefined => {
   return [point.x, point.y]
 }
 
+const distance = (a: OutlinePoint, b: OutlinePoint) => Math.hypot(a[0] - b[0], a[1] - b[1])
+
 const startStroke = (event: PointerEvent) => {
   if (submitted.value || props.revealed) return
   drawing = true
   stage.value?.setPointerCapture(event.pointerId)
   const point = stagePoint(event)
-  if (point) points.value.push(point)
+  if (!point) return
+  // A new stroke carries on from whichever end of the line it starts nearer.
+  const first = points.value[0]
+  const last = points.value[points.value.length - 1]
+  if (first && last && distance(point, first) < distance(point, last)) points.value.reverse()
+  points.value.push(point)
 }
 
 const extendStroke = (event: PointerEvent) => {
@@ -137,7 +157,7 @@ const extendStroke = (event: PointerEvent) => {
   const previous = points.value[points.value.length - 1]
   if (!point || !previous) return
   // Thin out ultra-dense pointer samples, scaled to the frame
-  if (Math.hypot(point[0] - previous[0], point[1] - previous[1]) < strokeWidth.value) return
+  if (distance(point, previous) < strokeWidth.value) return
   points.value.push(point)
 }
 
@@ -158,16 +178,10 @@ const submitLine = () => {
   emit('finished', shipped)
 }
 
-// A missed LAST question redeals in place — the counter doesn't advance, so
-// the keyed remount never happens. The reveal ending is the new-question
-// signal: wipe the judged line and re-arm the easel.
 watch(
-  () => props.revealed,
-  revealed => {
-    if (!revealed) {
-      points.value = []
-      submitted.value = false
-    }
+  () => props.timeUp,
+  up => {
+    if (up) submitLine()
   }
 )
 </script>
@@ -216,6 +230,11 @@ $blob-land: color.mix(ink(), milk(), 8%);
     user-select: none;
     -webkit-user-select: none;
   }
+}
+
+.stroke-hint {
+  margin: 0;
+  font-size: 1.3rem;
 }
 
 .blob {

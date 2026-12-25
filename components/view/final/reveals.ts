@@ -23,10 +23,8 @@ export interface FinalRevealContext {
   /** Per-round tallies the multi-pick rounds accumulate in the view. */
   sunset?: ISOCountryCode[]
   nocturneCities?: string[]
-  endonymPicks: ISOCountryCode[]
-  diasporaPicks: ISOCountryCode[]
-  /** The made round waits on its lazily-loaded exporter table. */
-  madeReady?: boolean
+  /** The multi-pick rounds' taps, in beat order. */
+  picks: readonly ISOCountryCode[]
 }
 
 export interface FinalReveal {
@@ -58,7 +56,7 @@ export const FINAL_REVEALS: Record<FinalChallengeItem['_type'], FinalReveal | un
   },
   'made-challenge': {
     component: MadeReveal,
-    props: ({ challenge, picked, madeReady }) => (madeReady ? { challenge, picked } : undefined),
+    props: ({ challenge, picked }) => ({ challenge, picked }),
   },
   // The stat questions' scorecard: where the answer sits among the rest of the
   // board, and where the player's pick landed.
@@ -86,11 +84,11 @@ export const FINAL_REVEALS: Record<FinalChallengeItem['_type'], FinalReveal | un
   },
   'endonym-challenge': {
     component: EndonymReveal,
-    props: ({ challenge, endonymPicks }) => ({ challenge, picks: endonymPicks }),
+    props: ({ challenge, picks }) => ({ challenge, picks }),
   },
   'diaspora-challenge': {
     component: DiasporaReveal,
-    props: ({ challenge, diasporaPicks }) => ({ challenge, picks: diasporaPicks }),
+    props: ({ challenge, picks }) => ({ challenge, picks }),
   },
 
   // No bespoke card — these reveal through their own stage, and the shell's

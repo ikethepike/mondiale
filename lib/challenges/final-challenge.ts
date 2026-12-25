@@ -55,6 +55,7 @@ import {
 } from '~~/types/geography.types'
 import type { CountryColorGrouping } from '~~/types/map.type'
 import { OrganizationVector } from '~~/types/organization.type'
+import type { SeatCursor } from '~~/types/seat.types'
 import { sample, sampleMany, shuffleArray, weightedPick } from '../arrays'
 import {
   countryEndonym,
@@ -70,6 +71,7 @@ import {
   DIASPORA_MIN_STOCK,
 } from '../migration'
 import { isNeighbour } from '../traversal'
+import { clamp } from '../number'
 import { editDistance } from '../strings'
 import {
   boundaryDeviation,
@@ -731,6 +733,9 @@ export const YEARBOOK_DIAL_BOUNDS = (() => {
   return { min: Math.floor(min / 10) * 10, max: Math.ceil(max / 10) * 10 }
 })()
 
+/** Where the year dial rests: in reach of the crowded modern pages, naming none. */
+export const YEARBOOK_DIAL_START = clamp(1900, YEARBOOK_DIAL_BOUNDS.min, YEARBOOK_DIAL_BOUNDS.max)
+
 const getYearbookChallenge = (difficulty: GameDifficulty): YearbookChallenge | undefined => {
   const { headlineCount, tolerance, secondsPerHeadline } = YEARBOOK_TUNING[difficulty]
 
@@ -1239,9 +1244,6 @@ export const weighScalesPicks = (
   return { combined, target, balanced }
 }
 
-/** The dealt cities a nocturne answer may light — the top N of CITY_LIGHTS. */
-/** The dealt city set — exported so the bot brain names the same cities the
- *  verdict validates against, never a second CITY_LIGHTS slice. */
 /** The cities a Nocturne stage deals: its country's top `cityCount` lights. */
 export const nocturneCities = (challenge: Pick<CityNocturneChallenge, 'country' | 'cityCount'>) =>
   (CITY_LIGHTS[challenge.country] ?? []).slice(0, challenge.cityCount)
@@ -1260,17 +1262,112 @@ export const acceptsFinalLight = (
   finalLightInTime(item, difficulty, deadline, name, at) &&
   (item._type !== 'city-nocturne-challenge' || nocturneDealtCities(item).has(name))
 
-/** The answer a lit stage is graded on: the names its `final-light` record
- *  kept, whatever the submit carried. Undefined for every other question. */
+/** A question answered over several taps, each spent for good as it lands. */
+export type MultiPickChallenge = BornChallenge | EndonymChallenge | DiasporaChallenge
+
+export const isMultiPick = (item: FinalChallengeItem | undefined): item is MultiPickChallenge =>
+  item?._type === 'born-challenge' ||
+  item?._type === 'endonym-challenge' ||
+  item?._type === 'diaspora-challenge'
+
+/** One multi-pick tap as `spend-pick` carries it: beats may repeat a country. */
+export const finalPick = (beat: number, isoCode: ISOCountryCode): string => `${beat}:${isoCode}`
+
+/** The taps a seat has spent on its question, in beat order. */
+export const spentFinalPicks = (spent: readonly string[] | undefined): ISOCountryCode[] =>
+  (spent ?? []).map(pick => pick.slice(pick.indexOf(':') + 1)).filter(isValidISOCode)
+
+export const finalPickHits = (item: MultiPickChallenge, picks: readonly ISOCountryCode[]): number =>
+  picks.filter((isoCode, beat) => {
+    switch (item._type) {
+      case 'born-challenge':
+        return bornAfter(isoCode, item.year)
+      case 'endonym-challenge':
+        return item.countries[beat] === isoCode
+      default:
+        return !!item.accepted[beat]?.includes(isoCode)
+    }
+  }).length
+
+/** Cards a multi-pick question deals, or undefined where the hunt is open. */
+export const finalPickBeats = (item: MultiPickChallenge): number | undefined => {
+  switch (item._type) {
+    case 'endonym-challenge':
+      return item.countries.length
+    case 'diaspora-challenge':
+      return item.origins.length
+    default:
+      return undefined
+  }
+}
+
+/** The quota is met, or can no longer be: the question takes no more taps. */
+export const finalPicksDecided = (
+  item: MultiPickChallenge,
+  picks: readonly ISOCountryCode[]
+): boolean => {
+  const hits = finalPickHits(item, picks)
+  if (hits >= item.quota) return true
+  const beats = finalPickBeats(item)
+  return beats === undefined ? hits < picks.length : hits + beats - picks.length < item.quota
+}
+
+/** Whether a tap counts as an answer at all: a country already found, or the
+ *  country of birth itself, is a misclick and costs nothing. */
+export const countsAsFinalPick = (
+  item: MultiPickChallenge,
+  picks: readonly ISOCountryCode[],
+  isoCode: ISOCountryCode
+): boolean => {
+  if (finalPicksDecided(item, picks)) return false
+  switch (item._type) {
+    case 'born-challenge':
+      return !picks.includes(isoCode)
+    case 'endonym-challenge':
+      return !item.countries.some((dealt, beat) => dealt === isoCode && picks[beat] === isoCode)
+    default:
+      return item.origins[picks.length] !== isoCode
+  }
+}
+
+export const acceptsFinalPick = (
+  item: FinalChallengeItem,
+  spent: readonly string[],
+  pick: string
+): boolean => {
+  const [isoCode] = spentFinalPicks([pick])
+  return (
+    isMultiPick(item) &&
+    isoCode !== undefined &&
+    pick === finalPick(spent.length, isoCode) &&
+    countsAsFinalPick(item, spentFinalPicks(spent), isoCode)
+  )
+}
+
+/**
+ * The answer a recorded question is graded on: the names a lit stage's
+ * `final-light` record kept, whatever the submit carried; or a multi-pick
+ * question's spent taps, which the submit may extend but never replace.
+ * Undefined for every other question.
+ */
 export const recordedFinalAnswer = (
   item: FinalChallengeItem,
-  lit: readonly string[] | undefined
+  { lit, spent }: Pick<SeatCursor, 'lit' | 'spent'>,
+  submitted?: FinalChallengeAnswer
 ): FinalChallengeAnswer | undefined => {
   switch (item._type) {
     case 'sunset-blitz-challenge':
       return { _type: item._type, namedCountries: (lit ?? []).filter(isValidISOCode) }
     case 'city-nocturne-challenge':
       return { _type: item._type, namedCities: [...(lit ?? [])] }
+    case 'born-challenge':
+    case 'endonym-challenge':
+    case 'diaspora-challenge': {
+      if (submitted && submitted._type !== item._type) return submitted
+      const held = spentFinalPicks(spent)
+      const rest = submitted && 'isoCodes' in submitted ? submitted.isoCodes : []
+      return { _type: item._type, isoCodes: [...held, ...rest.slice(held.length)] }
+    }
     default:
       return undefined
   }
@@ -1325,6 +1422,13 @@ export const isCorrectFinalAnswer = ({
         isValidISOCode(submittedAnswer.isoCode) && submittedAnswer.isoCode === oddOneOut(challenge)
       )
     }
+    // Positional: pick i answers beat i, so the right country tapped on the
+    // wrong beat counts for nothing.
+    case 'endonym-challenge':
+    case 'diaspora-challenge': {
+      if (submittedAnswer._type !== challenge._type) return throwTypeMismatch()
+      return finalPickHits(challenge, submittedAnswer.isoCodes) >= challenge.quota
+    }
     case 'born-challenge': {
       if (submittedAnswer._type !== 'born-challenge') return throwTypeMismatch()
       // Quota of distinct picks, every one of which must qualify
@@ -1354,14 +1458,6 @@ export const isCorrectFinalAnswer = ({
       if (submittedAnswer._type !== 'boundary-challenge') return throwTypeMismatch()
       return isBoundaryDrawnWithin(challenge, submittedAnswer.drawn)
     }
-    case 'endonym-challenge': {
-      if (submittedAnswer._type !== 'endonym-challenge') return throwTypeMismatch()
-      // Positional: pick i answers beat i, so positions can't double-count
-      const hits = challenge.countries.filter(
-        (isoCode, beat) => submittedAnswer.isoCodes[beat] === isoCode
-      ).length
-      return hits >= challenge.quota
-    }
     case 'yearbook-challenge': {
       if (submittedAnswer._type !== 'yearbook-challenge') return throwTypeMismatch()
       const year = yearbookYear(challenge)
@@ -1388,15 +1484,6 @@ export const isCorrectFinalAnswer = ({
         Math.abs(submittedAnswer.decade - decade) <= challenge.decadeTolerance
       )
     }
-    case 'diaspora-challenge': {
-      if (submittedAnswer._type !== 'diaspora-challenge') return throwTypeMismatch()
-      // Positional like endonym: pick i answers beat i, so the right country
-      // tapped on the wrong beat counts for nothing
-      const hits = challenge.accepted.filter((options, beat) =>
-        options.includes(submittedAnswer.isoCodes[beat])
-      ).length
-      return hits >= challenge.quota
-    }
     case 'sunset-blitz-challenge': {
       if (submittedAnswer._type !== 'sunset-blitz-challenge') return throwTypeMismatch()
       const named = new Set(
@@ -1406,6 +1493,92 @@ export const isCorrectFinalAnswer = ({
     }
   }
   return throwTypeMismatch()
+}
+
+/** The question's title card: the mode's name, and how it is played and passed. */
+export const finalChallengeBriefing = (
+  challenge: FinalChallengeItem
+): { name: string; rule: string } => {
+  switch (challenge._type) {
+    case 'region-challenge':
+      return {
+        name: 'Home Region',
+        rule: 'Tap any country in the right region. One tap decides it.',
+      }
+    case 'min-challenge':
+    case 'max-challenge':
+      return {
+        name: 'Highs and Lows',
+        rule: `Tap the one country that ranks ${challenge._type === 'max-challenge' ? 'highest' : 'lowest'}. One tap decides it.`,
+      }
+    case 'language-challenge':
+      return {
+        name: 'Mother Tongue',
+        rule: 'Any country where the language is widely spoken counts. One tap decides it.',
+      }
+    case 'membership-challenge':
+    case 'treaty-challenge':
+      return {
+        name: 'Odd One Out',
+        rule: 'Every country lit on the map belongs, except one. Find it: one tap decides it.',
+      }
+    case 'born-challenge':
+      return {
+        name: 'New Nations',
+        rule:
+          challenge.quota === 1
+            ? 'Find a country younger than the year you are given. One tap decides it.'
+            : `Find ${challenge.quota} countries younger than the year you are given. One wrong tap ends it.`,
+      }
+    case 'made-challenge':
+      return {
+        name: 'Made In',
+        rule: 'Tap any of the world’s big exporters of the goods shown. One tap decides it.',
+      }
+    case 'scales-challenge':
+      return {
+        name: 'The Scales',
+        rule: 'Tap countries onto your side until the two sides should match, then weigh in. You get one weighing.',
+      }
+    case 'sunset-blitz-challenge':
+      return {
+        name: 'Sunset Blitz',
+        rule: `Night crosses the map from the east. Type ${sunsetQuota(challenge)} countries before it reaches them.`,
+      }
+    case 'city-nocturne-challenge':
+      return {
+        name: 'City Nocturne',
+        rule: `One country goes dark. Type ${challenge.quota} of its ${challenge.cityCount} biggest cities to light it up again.`,
+      }
+    case 'boundary-challenge':
+      return {
+        name: 'Boundary Commission',
+        rule: 'A border has been rubbed out. Draw it back from end to end, then submit your line.',
+      }
+    case 'endonym-challenge':
+      return {
+        name: 'Their Own Name',
+        rule: `Countries appear one at a time under their own names. Tap ${challenge.quota} of ${challenge.countries.length} right to pass.`,
+      }
+    case 'diaspora-challenge':
+      return {
+        name: 'New Homes',
+        rule: `For each country shown, tap where most people born there but living abroad have settled. ${challenge.quota} of ${challenge.origins.length} right to pass.`,
+      }
+    case 'yearbook-challenge':
+      return {
+        name: 'The Yearbook',
+        rule: `Headlines from one year arrive one by one. Commit early or wait for more, but be within ${challenge.tolerance} year${challenge.tolerance === 1 ? '' : 's'}.`,
+      }
+    case 'change-challenge':
+      return {
+        name: 'World of Change',
+        rule:
+          challenge.decadeTolerance === undefined
+            ? 'Two satellite photos of one place, years apart. Tap the country it is in.'
+            : 'Two satellite photos of one place, years apart. Tap the country and dial the decade the change began. Both must be right.',
+      }
+  }
 }
 
 export const getFinalChallengeDetails = ({
@@ -1467,7 +1640,7 @@ export const getFinalChallengeDetails = ({
         question:
           challenge.quota === 1
             ? `Select a country that gained independence after ${challenge.year}`
-            : `Select ${challenge.quota} countries that gained independence after ${challenge.year}`,
+            : `Select ${challenge.quota} countries that gained independence after ${challenge.year} — one wrong tap ends it`,
       }
     case 'made-challenge':
       return {
@@ -1475,7 +1648,7 @@ export const getFinalChallengeDetails = ({
       }
     case 'city-nocturne-challenge':
       return {
-        question: `Light up ${COUNTRIES[challenge.country].name.english} — type its ${challenge.cityCount} biggest cities`,
+        question: `Light up ${COUNTRIES[challenge.country].name.english} — type ${challenge.quota} of its ${challenge.cityCount} biggest cities`,
       }
     case 'boundary-challenge': {
       const [first, second] = challenge.countries
@@ -1485,13 +1658,13 @@ export const getFinalChallengeDetails = ({
     }
     case 'endonym-challenge':
       return {
-        question: `Countries by their own names — tap ${challenge.quota} of the ${challenge.countries.length} shown`,
+        question: `Countries by their own names — one at a time. Tap ${challenge.quota} of ${challenge.countries.length} right`,
       }
     case 'diaspora-challenge':
       // "Born in", never "diaspora" — the data counts the foreign-born, and
       // descent communities are a different (and much larger) thing
       return {
-        question: `Where do most people born in these countries now live? Tap ${challenge.quota} of ${challenge.origins.length}`,
+        question: `Where have most people born in each country, but living abroad, settled? Tap ${challenge.quota} of ${challenge.origins.length} right`,
       }
     case 'yearbook-challenge':
       return {
