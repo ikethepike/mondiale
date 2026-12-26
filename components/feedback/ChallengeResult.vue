@@ -1,5 +1,5 @@
 <template>
-  <header class="challenge-result" :class="status">
+  <header class="challenge-result" :class="[status, { fit }]">
     <!-- One stamped document. The verdict is the card's head, the facts are its
          body under a hairline, and the stamp rides the head row as ink beside the
          words. The card is a single block centred by margin, so the verdict, the
@@ -20,8 +20,17 @@
            rendered content, not just slot presence — the slotted reveals are
            themselves v-if'd, so $slots.default is truthy even when it renders
            nothing, which would leave an empty body and a stray divider. -->
-      <div v-if="hasLesson" class="lesson">
+      <div
+        v-if="hasLesson"
+        ref="lesson"
+        class="lesson"
+        :class="{ 'fade-top': scrollableUp, 'fade-bottom': scrollableDown }"
+        @scroll.passive="syncScrollEdges"
+      >
         <slot />
+      </div>
+      <div v-if="$slots.exit" class="exit">
+        <slot name="exit" />
       </div>
     </div>
   </header>
@@ -30,6 +39,7 @@
 import { Comment, Text } from 'vue'
 import { gsap } from 'gsap'
 import { EASE, prefersReducedMotion } from '~~/lib/motion'
+import { useScrollEdges } from '~~/lib/use-scroll-edges'
 import ContourRipple from './ContourRipple.vue'
 import VerdictStamp from './VerdictStamp.vue'
 
@@ -59,6 +69,12 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  /** Holds the card to the room its host gives it: the lesson scrolls, and the
+   *  verdict and the `exit` slot always stay on screen. */
+  fit: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const message = computed(() =>
@@ -82,6 +98,9 @@ const hasLesson = computed(() => {
     return true
   })
 })
+
+const lesson = ref<HTMLElement>()
+const { scrollableUp, scrollableDown, syncScrollEdges } = useScrollEdges(() => lesson.value)
 
 const dossier = ref<HTMLElement>()
 const verdictLine = ref<HTMLElement>()
@@ -119,6 +138,7 @@ onUnmounted(() => {
 </script>
 <style lang="scss" scoped>
 @use '~/assets/scss/rules/ink' as *;
+@use '~/assets/scss/rules/scroll-fade' as *;
 
 .challenge-result {
   position: relative;
@@ -204,6 +224,42 @@ onUnmounted(() => {
   line-height: 1.5;
   padding: 0.9rem 2.2rem 1.1rem;
   border-top: 0.1rem solid $hairline;
+}
+
+.exit {
+  display: flex;
+  flex: none;
+  padding: 0.6rem 2.2rem 1.2rem;
+  justify-content: center;
+}
+
+.challenge-result.fit {
+  display: flex;
+  min-height: 0;
+  flex-flow: column nowrap;
+
+  .verdict-dossier {
+    display: flex;
+    min-height: 0;
+    flex-flow: column nowrap;
+  }
+
+  .head-zone {
+    flex: none;
+  }
+
+  .lesson {
+    @include scroll-mask;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  // One scroller: a ledger's own cap would nest a second inside the lesson.
+  :slotted(*) {
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 .ripple {

@@ -104,7 +104,10 @@ import {
   partiesOf,
   partySpectrum,
   RULERS_PROMPT,
+  SPECTRUM_LABELS,
 } from '~~/lib/parties'
+import { duelMissLine } from '~~/lib/gate-steps'
+import { TRENDS } from '~~/lib/trends-data'
 import { politicalLeader } from '~~/lib/leaders'
 import { spokenLanguages } from '~~/lib/language-rounds'
 import { gateClockFor } from '~~/lib/gate-timing'
@@ -376,7 +379,18 @@ const incorrectMessage = computed(() => {
       return active
         ? `The odd one out was ${withArticle(countryName(active.country))}`
         : 'Not quite.'
+    case 'higher-lower':
+    case 'trend-duel':
+      return (active && duelMissLine(active, gateSteps.value, TRENDS)) ?? 'Not quite.'
     case 'logo-politics':
+      // Only the origin ask is answered with a country; the others submit filler.
+      if (active?.partyLogo?.ask === 'ruling') {
+        return `They ${active.partyLogo.rules ? 'do' : 'don’t'} govern ${withArticle(countryName(active.country))}`
+      }
+      if (active?.partyLogo?.ask === 'spectrum') {
+        const { band } = active.partyLogo
+        return band ? `The answer was ${SPECTRUM_LABELS[band]}` : 'Not quite.'
+      }
       return picked ? `That's a party of ${withArticle(countryName(picked))}` : 'Not that one.'
     case 'trajectory-match':
       return active
@@ -482,9 +496,12 @@ const gateLesson = computed(() => {
       if (!party) return undefined
       const spectrum = partiesOf(active.country).find(entry => entry.name === party.name)
       const band = spectrum ? partySpectrum(spectrum) : undefined
-      return band
+      const lesson = band
         ? `That's ${party.name} — a ${band} party in ${countryName(answer)}.`
         : `That's ${party.name}, a party in ${countryName(answer)}.`
+      return party.ask === 'ruling'
+        ? `${lesson} It ${party.rules ? 'governs' : 'does not govern'} there.`
+        : lesson
     }
     case 'odd-one-out': {
       const shared = active.oddOneOut

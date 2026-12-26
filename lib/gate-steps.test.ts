@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EVENTS } from '~~/data/events.gen'
 import { isAtlasLink } from '~~/lib/atlas-chain'
 import {
+  duelMissLine,
   gradeGateSteps,
   LOGO_RULING_STEPS,
   revealableGateSteps,
@@ -21,6 +22,22 @@ const RULES: GameRules = { regions: [], difficulty: 'normal' }
 const pool = playableWorldCountries(RULES)
 
 describe('the steps a verdict publishes', () => {
+  it('names the duel that was lost, and says nothing while the streak holds', () => {
+    const challenge = gate({
+      variant: 'higher-lower',
+      higherLower: {
+        accessorId: 'geography.area.total',
+        pairs: [
+          { a: 'LU', b: 'RU' },
+          { a: 'US', b: 'PT' },
+        ],
+      },
+    })
+    expect(duelMissLine(challenge, ['LU'], TRENDS)).toBe('Russia ranks higher')
+    expect(duelMissLine(challenge, ['RU', 'US'], TRENDS)).toBeUndefined()
+    expect(duelMissLine(challenge, [], TRENDS)).toBeUndefined()
+  })
+
   it('carries only picks that answer the dealt duels, a lost streak included', () => {
     const challenge = gate({
       variant: 'higher-lower',

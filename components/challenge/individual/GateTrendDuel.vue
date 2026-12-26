@@ -45,7 +45,7 @@ const props = defineProps<{ challenge: IndividualChallenge }>()
  *  flip to sparklines, hold, then the next pair slides in — or, on the
  *  deciding pick, the gate resolves under the flip. */
 
-const { status, missNote, gateSteps, submitAnswer } = useGateChallenge()
+const { status, gateSteps, submitAnswer } = useGateChallenge()
 
 const index = ref(0)
 const reveal = ref<{ picked: ISOCountryCode; correct: boolean }>()
@@ -82,7 +82,6 @@ const answerDuel = (picked: ISOCountryCode) => {
   // its flip holds on the question for the variant's verdict lead.
   const steps = [...gateSteps.value]
   if (!correct) {
-    missNote.value = `${countryName(unpicked)} is the one ${duel.seek}`
     // Any lost duel fails the challenge: submit a token that can't match
     const wrongToken = props.challenge.country === picked ? unpicked : picked
     return submitAnswer(wrongToken, steps)

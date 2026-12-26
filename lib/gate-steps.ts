@@ -1,5 +1,6 @@
 import { atlasChainCredit, findAtlasChain, isAtlasLink, parseAtlasSteps } from './atlas-chain'
 import { chronicleSolution, isChronicleOrdered } from './chronicle'
+import { countryName } from './country'
 import { playableWorldCountries } from './game-rules'
 import { readTrend, type TrendMapping } from './trends'
 import { getValueByAccessorID } from './values'
@@ -78,6 +79,27 @@ export const trendDuelOutcome = (
     other: correct ? unpicked : picked,
     correct,
   }
+}
+
+/** The line a lost duel streak is told with, or undefined while none is lost. */
+export const duelMissLine = (
+  challenge: IndividualChallenge,
+  steps: readonly string[],
+  trends: TrendMapping
+): string | undefined => {
+  const index = steps.length - 1
+  const picked = steps[index]
+  if (!isValidISOCode(picked)) return undefined
+  const { higherLower, trendDuels } = challenge
+  if (higherLower?.pairs[index]) {
+    const outcome = higherLowerOutcome(higherLower.accessorId, higherLower.pairs[index], picked)
+    return outcome.correct ? undefined : `${countryName(outcome.higher)} ranks higher`
+  }
+  if (trendDuels?.[index]) {
+    const outcome = trendDuelOutcome(trendDuels[index], picked, trends)
+    return outcome.correct ? undefined : `${countryName(outcome.answer)} is the one ${outcome.seek}`
+  }
+  return undefined
 }
 
 /** Logo Politics' ruling answers as they travel; the spectrum answers with a band. */

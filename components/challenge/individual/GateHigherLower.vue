@@ -33,7 +33,7 @@ import type { ISOCountryCode } from '~~/types/geography.types'
 const props = defineProps<{ challenge: IndividualChallenge }>()
 
 const { gameStore } = useClientEvents()
-const { status, missNote, gateSteps, submitAnswer } = useGateChallenge()
+const { status, gateSteps, submitAnswer } = useGateChallenge()
 
 const index = ref(0)
 const total = computed(() => props.challenge.higherLower?.pairs.length ?? 0)
@@ -74,7 +74,6 @@ const answerDuel = (picked: ISOCountryCode) => {
   }
 
   // Any lost duel fails the challenge: submit a token that can't match
-  missNote.value = `${countryName(other)} ranks higher`
   const wrongToken = props.challenge.country === picked ? other : picked
   revealDuelsOnMap()
   submitAnswer(wrongToken, steps)
