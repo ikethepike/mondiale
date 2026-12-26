@@ -1,8 +1,7 @@
 import { seatSubject } from '~~/lib/seat-transitions'
-import {
-  oddOneOut,
-  type FinalChallengeAnswer,
-  type FinalChallengeItem,
+import type {
+  FinalChallengeAnswer,
+  FinalChallengeItem,
 } from '~~/types/challenges/final-challenge.type'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'
 import type { RoundChallenge } from '~~/types/challenges/traversal-challenge.type'
@@ -190,16 +189,6 @@ export const WITHHELD_FINALS = [
     item: { ...MIN_QUESTION, _type: 'max-challenge', country: 'CN' },
   },
   {
-    name: 'membership',
-    keys: ['exception'],
-    item: {
-      _type: 'membership-challenge',
-      exception: 'NO',
-      organization: 'eu',
-      lineup: ['SE', 'NO', 'DK', 'FI'],
-    },
-  },
-  {
     name: 'treaty',
     keys: ['holdout', 'standing'],
     item: {
@@ -218,9 +207,8 @@ export const passingFinalAnswer = (item: FinalChallengeItem): FinalChallengeAnsw
     case 'min-challenge':
     case 'max-challenge':
       return { _type: item._type, isoCode: item.country }
-    case 'membership-challenge':
     case 'treaty-challenge':
-      return { _type: item._type, isoCode: oddOneOut(item) }
+      return { _type: item._type, isoCode: item.holdout }
     default:
       throw new TypeError(`No passing answer scripted for ${item._type}`)
   }

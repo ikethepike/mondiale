@@ -16,11 +16,11 @@ import type {
 import type { Game, Round } from '~~/types/game.types'
 import type { Player } from '~~/types/player.type'
 import type {
-  MembershipChallenge,
+  GatecrashersChallenge,
   SunsetBlitzChallenge,
   YearbookChallenge,
 } from '~~/types/challenges/final-challenge.type'
-import { oddOneOut } from '~~/types/challenges/final-challenge.type'
+import { replayDoor } from '~~/lib/gatecrashers'
 import { yearbookYear } from '~~/lib/challenges/final-challenge'
 import { sunsetQuota } from '~~/lib/sunset-pace'
 import { EVENTS } from '~~/data/events.gen'
@@ -112,20 +112,18 @@ describe('composeClassicSubmission', () => {
 describe('finalAnswerFor', () => {
   const game = buildGame(BUZZ, [testSeat('bot:x', 'final', { bot: true })])
 
-  const MEMBERSHIP: MembershipChallenge = {
-    _type: 'membership-challenge',
+  const DOOR: GatecrashersChallenge = {
+    _type: 'gatecrashers-challenge',
     organization: 'eu',
-    lineup: ['DE', 'FR', 'IT', 'NO'],
-    exception: 'NO',
-  } as unknown as MembershipChallenge
+    lineup: ['NO', 'FR', 'PL', 'CH', 'SE', 'GB', 'ES', 'DE'],
+    slips: 1,
+  }
 
-  it('membership answers stay inside the lineup, hit or miss', async () => {
+  it('clears the door on a hit and slips out of it on a miss', async () => {
     for (const share of [0, 1]) {
-      const answer = await finalAnswerFor(MEMBERSHIP, share, game)
-      if (answer?._type !== 'membership-challenge') throw new Error('wrong shape')
-      expect(MEMBERSHIP.lineup).toContain(answer.isoCode)
-      if (share === 1) expect(answer.isoCode).toBe(oddOneOut(MEMBERSHIP))
-      if (share === 0) expect(answer.isoCode).not.toBe(oddOneOut(MEMBERSHIP))
+      const answer = await finalAnswerFor(DOOR, share, game)
+      if (answer?._type !== 'gatecrashers-challenge') throw new Error('wrong shape')
+      expect(replayDoor(DOOR, answer.isoCodes).won).toBe(share === 1)
     }
   })
 

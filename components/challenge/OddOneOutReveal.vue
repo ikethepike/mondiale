@@ -4,22 +4,12 @@
        work and churning them buys nothing. -->
   <span class="odd-one-out-reveal">
     <span class="dossier">
-      <OrganizationLogo
-        v-if="challenge._type === 'membership-challenge'"
-        class="logo"
-        :organization="challenge.organization"
-      />
-      <TreatySeal
-        v-if="challenge._type === 'treaty-challenge'"
-        class="seal"
-        :treaty="challenge.treaty"
-      />
+      <TreatySeal class="seal" :treaty="challenge.treaty" />
       <strong class="subject">{{ subject.name }}</strong>
       <span class="meta">{{ subject.meta }}</span>
       <span class="purpose">{{ subject.purpose }}</span>
     </span>
-    <!-- The four ways to stand toward an instrument, as one bar. A club has
-         no equivalent: you are on its books or you are not. -->
+    <!-- The four ways to stand toward an instrument, as one bar. -->
     <span v-if="census" class="census">
       <span class="census-bar" aria-hidden="true">
         <span
@@ -54,7 +44,6 @@
 </template>
 <script lang="ts" setup>
 import CountryFlag from '~/components/country/CountryFlag.vue'
-import OrganizationLogo from '~/components/challenge/OrganizationLogo.vue'
 import TreatySeal from '~/components/challenge/TreatySeal.vue'
 import SourceInfo from '~/components/feedback/SourceInfo.vue'
 import { datasetAttribution } from '~~/lib/attribution'
@@ -62,28 +51,14 @@ import { COUNTRIES } from '~~/data/countries.gen'
 import { TREATIES } from '~~/data/treaties.gen'
 import { countryName } from '~~/lib/country'
 import { listJoin } from '~~/lib/strings'
-import {
-  familyPeersBinding,
-  organizationSize,
-  organizationsOf,
-  treatyCensus,
-} from '~~/lib/odd-one-out'
-import { oddOneOut, type OddOneOutChallenge } from '~~/types/challenges/final-challenge.type'
+import { familyPeersBinding, treatyCensus } from '~~/lib/odd-one-out'
+import type { TreatyChallenge } from '~~/types/challenges/final-challenge.type'
 import type { ISOCountryCode } from '~~/types/geography.types'
-import { ORGANIZATION_FACTS, OrganizationVector } from '~~/types/organization.type'
 import { treatyMeta } from '~~/types/treaty.type'
 
-/**
- * The odd-one-out dossier, for a club and for an instrument alike: what the
- * thing actually is, how many countries belong to it worldwide, how the
- * holdout stands apart, and what it belongs to instead.
- *
- * "X is the odd one out" was the whole lesson before this — a restatement of
- * the question. The subject is resolved through the shared `oddOneOut`
- * selector, so the card and the verdict can never name different countries.
- */
+/** The treaty question's dossier: what it is, who it binds, and how the holdout stands apart. */
 const props = defineProps<{
-  challenge: OddOneOutChallenge
+  challenge: TreatyChallenge
   /** The player's answer, right or wrong. */
   picked?: ISOCountryCode
 }>()
@@ -91,28 +66,15 @@ const props = defineProps<{
 /** Smallest slice of the census bar a standing may occupy, in percent. */
 const MIN_BAND_SHARE = 4
 
-const holdout = computed(() => oddOneOut(props.challenge))
+const holdout = computed(() => props.challenge.holdout)
 
-const sources = computed(() =>
-  datasetAttribution(props.challenge._type === 'treaty-challenge' ? 'treaties' : 'countries')
-)
+const sources = datasetAttribution('treaties')
 
 const subject = computed(() => {
-  if (props.challenge._type === 'membership-challenge') {
-    const facts = ORGANIZATION_FACTS[props.challenge.organization]
-    const members = organizationSize(props.challenge.organization)
-    return {
-      name: OrganizationVector[props.challenge.organization],
-      meta: `founded ${facts.founded} · ${members} members`,
-      purpose: facts.purpose,
-    }
-  }
   const meta = treatyMeta(props.challenge.treaty)
   const { party } = treatyCensus(props.challenge.treaty)
   return {
     name: meta.name,
-    // Same shape as the club's "founded 1993 · 27 members" — the two
-    // questions are siblings and should read like it
     meta: `adopted ${meta.adopted} · ${party} countries bound`,
     purpose: meta.purpose,
   }
@@ -124,7 +86,6 @@ const subject = computed(() => {
  * leaving a legend entry for a count of zero.
  */
 const census = computed(() => {
-  if (props.challenge._type !== 'treaty-challenge') return undefined
   const counts = treatyCensus(props.challenge.treaty)
   const total = counts.party + counts.signatory + counts.withdrawn + counts.absent
   if (!total) return undefined
@@ -151,18 +112,10 @@ const census = computed(() => {
 
 /** The holdout's band, so the verdict row wears the same colour as the bar
  *  segment it belongs to. */
-const standingKey = computed(() =>
-  props.challenge._type === 'treaty-challenge'
-    ? props.challenge.standing === 'absent'
-      ? 'absent'
-      : props.challenge.standing
-    : undefined
-)
+const standingKey = computed(() => props.challenge.standing)
 
-/** How the holdout stands apart — the club's plain "not a member", or the
- *  instrument's own three ways of not being bound. */
+/** The three ways of not being bound. */
 const standing = computed(() => {
-  if (props.challenge._type === 'membership-challenge') return 'not a member'
   const year = TREATIES[props.challenge.treaty]?.[holdout.value]?.year
   switch (props.challenge.standing) {
     case 'signatory':
@@ -176,14 +129,9 @@ const standing = computed(() => {
   }
 })
 
-/** What it does belong to — a country outside one club is inside others. */
+/** What it is bound by instead. */
 const insteadLine = computed(() => {
   const challenge = props.challenge
-  if (challenge._type === 'membership-challenge') {
-    const others = organizationsOf(holdout.value).filter(id => id !== challenge.organization)
-    if (!others.length) return undefined
-    return `It does sit in ${listJoin(others.map(id => ORGANIZATION_FACTS[id].shortName))}.`
-  }
   const peers = familyPeersBinding(challenge.treaty, holdout.value)
   if (!peers.length) return undefined
   // Instrument names need their article to read as prose — "bound by the

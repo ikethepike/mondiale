@@ -19,7 +19,11 @@
       class="game-map"
       :highlighted="highlighted"
       :highlight-country="reveal"
-      :status="gameStore.previewStatus"
+      :status="
+        currentFinalChallenge?._type === 'gatecrashers-challenge'
+          ? undefined
+          : gameStore.previewStatus
+      "
       :solo="gameStore.map.solo"
       :landmass="gameStore.map.landmass"
       :labels="gameStore.map.labels"

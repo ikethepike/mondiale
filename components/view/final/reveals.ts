@@ -2,6 +2,7 @@ import type { Component } from 'vue'
 import BirthOrderReveal from '~/components/challenge/BirthOrderReveal.vue'
 import DiasporaReveal from '~/components/challenge/DiasporaReveal.vue'
 import EndonymReveal from '~/components/challenge/EndonymReveal.vue'
+import GatecrashersReveal from '~/components/challenge/GatecrashersReveal.vue'
 import LanguageReveal from '~/components/challenge/LanguageReveal.vue'
 import MadeReveal from '~/components/challenge/MadeReveal.vue'
 import MinMaxReveal from '~/components/challenge/MinMaxReveal.vue'
@@ -73,11 +74,9 @@ export const FINAL_REVEALS: Record<FinalChallengeItem['_type'], FinalReveal | un
     component: LanguageReveal,
     props: ({ challenge, picked }) => ({ challenge, picked }),
   },
-  // One card for both: a club and a treaty are the same question — who does
-  // not belong — and the reveal reads the holdout the same way.
-  'membership-challenge': {
-    component: OddOneOutReveal,
-    props: ({ challenge, picked }) => ({ challenge, picked }),
+  'gatecrashers-challenge': {
+    component: GatecrashersReveal,
+    props: ({ challenge, picks }) => ({ challenge, picks }),
   },
   'treaty-challenge': {
     component: OddOneOutReveal,
@@ -139,7 +138,7 @@ export const FINAL_PROMPT_SOURCES: Record<
   'min-challenge': challenge =>
     'accessorId' in challenge ? [attributionFor(challenge.accessorId)] : undefined,
 
-  'membership-challenge': () => datasetAttribution('countries'),
+  'gatecrashers-challenge': () => datasetAttribution('clubs'),
   'language-challenge': () => datasetAttribution('countries'),
   'region-challenge': () => datasetAttribution('countries'),
   'birth-order-challenge': () => datasetAttribution('countries'),

@@ -319,6 +319,18 @@ describe('legacyCursorFor / migrateLegacySeats', () => {
     expect(seat.cursor).toEqual(before)
   })
 
+  it('swaps a saved club question for one the grader still knows', () => {
+    const fixture = FIXTURES.find(entry => entry.expect.step === 'final')!
+    const { game, seat } = migrated(fixture)
+    const gauntlet = seat.moves[0]!.challenge
+    if (gauntlet?._type !== 'final-challenge') throw new Error('wrong shape')
+    const retired = { _type: 'membership-challenge', organization: 'bri', exception: 'FR' }
+    gauntlet.challenges = [retired as unknown as (typeof gauntlet.challenges)[number]]
+    expect(migrateLegacySeats(game, NOW + 1000)).toBe(true)
+    expect(gauntlet.challenges.map(item => item._type)).toEqual(['gatecrashers-challenge'])
+    expect(migrateLegacySeats(game, NOW + 1000)).toBe(false)
+  })
+
   it('leaves an all-settled table for the load hook to stamp', () => {
     const { game } = migrated(FIXTURES.find(entry => entry.expect.step === 'settled')!)
     expect(game.nextRoundAt).toBeUndefined()

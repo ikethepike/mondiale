@@ -3,22 +3,27 @@ import type { Region } from './geography.types'
 export enum OrganizationVector {
   eu = 'European Union',
   au = 'African Union',
-  bri = 'Belt and Road Initiative',
   nato = 'North Atlantic Treaty Organization',
   csto = 'Collective Security Treaty Organization',
   opec = 'Organization of the Petroleum Exporting Countries',
   oecd = 'Organisation for Economic Co-operation and Development',
+  schengen = 'Schengen Area',
+  asean = 'Association of Southeast Asian Nations',
+  brics = 'BRICS',
+  g20 = 'Group of Twenty',
+  mercosur = 'Mercosur',
+  'arab-league' = 'Arab League',
 }
 
-export const isOrganizationKey = (
-  organization: unknown
-): organization is keyof typeof OrganizationVector => {
+export type OrganizationId = keyof typeof OrganizationVector
+
+export const isOrganizationKey = (organization: unknown): organization is OrganizationId => {
   return typeof organization === 'string' && Object.keys(OrganizationVector).includes(organization)
 }
 
 export type Organization = {
   _type: 'organization'
-  id: keyof typeof OrganizationVector
+  id: OrganizationId
   name: string
   regions: Region[]
 }
@@ -54,12 +59,6 @@ export const ORGANIZATION_FACTS: {
     purpose:
       'The continental union of Africa’s states, successor to the 1963 Organisation of African Unity.',
   },
-  bri: {
-    founded: 2013,
-    shortName: 'the Belt and Road Initiative',
-    purpose:
-      'China’s infrastructure and lending programme — countries join by signing a memorandum, not a treaty.',
-  },
   nato: {
     founded: 1949,
     shortName: 'NATO',
@@ -82,15 +81,52 @@ export const ORGANIZATION_FACTS: {
     purpose:
       'A club of mostly high-income democracies that sets economic standards and publishes the statistics states are compared by.',
   },
+  schengen: {
+    founded: 1995,
+    shortName: 'the Schengen Area',
+    purpose: 'Countries that dropped passport checks at the borders between them.',
+  },
+  asean: {
+    founded: 1967,
+    shortName: 'ASEAN',
+    purpose: 'Southeast Asia’s club for trade, diplomacy and staying out of each other’s affairs.',
+  },
+  brics: {
+    founded: 2009,
+    shortName: 'BRICS',
+    purpose:
+      'Big emerging economies that want more say in a world run by Western institutions. The name comes from its first five members.',
+  },
+  g20: {
+    founded: 1999,
+    shortName: 'the G20',
+    purpose:
+      'A forum where 19 countries, the EU and the African Union talk through the world economy.',
+  },
+  mercosur: {
+    founded: 1991,
+    shortName: 'Mercosur',
+    purpose: 'South America’s trade bloc, with shared tariffs on goods from outside.',
+  },
+  'arab-league': {
+    founded: 1945,
+    shortName: 'the Arab League',
+    purpose: 'A political union of Arab states, from Mauritania to Oman, founded in Cairo.',
+  },
 }
 
 export const organizationRegions: { [organization in keyof typeof OrganizationVector]: Region[] } =
   {
     au: ['africa'],
     eu: ['europe'],
-    bri: ['europe', 'asia', 'middle-east', 'south-america', 'africa'],
     nato: ['europe', 'oceania', 'north-america'],
     csto: ['asia', 'europe'],
     opec: ['middle-east', 'south-america', 'africa'],
     oecd: ['europe', 'north-america', 'south-america', 'asia'],
+    schengen: ['europe'],
+    asean: ['asia'],
+    brics: ['south-america', 'europe', 'asia', 'africa', 'middle-east'],
+    g20: ['europe', 'asia', 'north-america', 'south-america', 'oceania', 'africa', 'middle-east'],
+    mercosur: ['south-america'],
+    'arab-league': ['africa', 'middle-east'],
   }

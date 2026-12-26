@@ -61,9 +61,9 @@ describe('odd-one-out sheet grouping', () => {
   it('beats the region key wherever headings actually render', () => {
     for (const org of Object.keys(OrganizationVector) as OrgId[]) {
       if (membersOf(org).length + 1 < MIN_ROWS_FOR_LETTERS) continue
-      // BRI is the one org spread across six regions, so region grouping is
-      // already safe there; everywhere else the letter key must win outright.
-      if (org === 'bri') continue
+      // The G20 is spread across every region, so region grouping is already
+      // safe there; everywhere else the letter key must win outright.
+      if (org === 'g20') continue
       expect(strandedShare(org, groupKey), `${org}: letter vs region key`).toBeLessThan(
         strandedShare(org, regionKey)
       )

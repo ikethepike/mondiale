@@ -1,9 +1,10 @@
 import { COUNTRIES } from '~~/data/countries.gen'
+import { CLUB_ROSTERS } from '~~/data/static/club-rosters'
 import { TREATIES } from '~~/data/treaties.gen'
 import { sampleMany } from '~~/lib/arrays'
 import { countryName, getCountry } from '~~/lib/country'
 import type { ISOCountryCode } from '~~/types/geography.types'
-import { isOrganizationKey, type OrganizationVector } from '~~/types/organization.type'
+import { isOrganizationKey, type OrganizationId } from '~~/types/organization.type'
 import { TREATY_META, type TreatyId, type TreatyStatus } from '~~/types/treaty.type'
 
 /**
@@ -61,18 +62,22 @@ export const buildLineup = (
 }
 
 /** Is the country on the club's books? The one membership test. */
-export const isMemberOf = (
-  isoCode: ISOCountryCode,
-  organization: keyof typeof OrganizationVector
-): boolean => COUNTRIES[isoCode].membership.some(entry => entry.id === organization)
+export const isMemberOf = (isoCode: ISOCountryCode, organization: OrganizationId): boolean =>
+  COUNTRIES[isoCode].membership.some(entry => entry.id === organization)
+
+/** Its standing in the club is in dispute, so no answer may turn on it. */
+export const isContestedMember = (isoCode: ISOCountryCode, organization: OrganizationId): boolean =>
+  !!CLUB_ROSTERS[organization].contested?.includes(isoCode)
+
+export const membersOf = (organization: OrganizationId): ISOCountryCode[] =>
+  (Object.keys(COUNTRIES) as ISOCountryCode[]).filter(isoCode => isMemberOf(isoCode, organization))
 
 /** How many countries belong worldwide — the scale a sampled lineup hides. */
-export const organizationSize = (organization: keyof typeof OrganizationVector): number =>
-  (Object.keys(COUNTRIES) as ISOCountryCode[]).filter(isoCode => isMemberOf(isoCode, organization))
-    .length
+export const organizationSize = (organization: OrganizationId): number =>
+  membersOf(organization).length
 
 /** The clubs a country IS in — what the odd one out belongs to instead. */
-export const organizationsOf = (isoCode: ISOCountryCode): (keyof typeof OrganizationVector)[] =>
+export const organizationsOf = (isoCode: ISOCountryCode): OrganizationId[] =>
   COUNTRIES[isoCode].membership.map(entry => entry.id).filter(isOrganizationKey)
 
 /**

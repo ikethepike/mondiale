@@ -185,7 +185,7 @@ import {
   rosettaTerms,
   type RosettaRelationId,
 } from './rosetta'
-import { organizationsOf } from './odd-one-out'
+import { isContestedMember, organizationsOf } from './odd-one-out'
 import { dealGovernment } from './government'
 import { COMPOSITION_SECONDS, COMPOSITION_SLOTS, COMPOSITION_STRIKES } from './composition'
 import { isChallengeOfType } from './rounds'
@@ -848,7 +848,7 @@ const getTwoTruthsChallenge = async (game: gameTypes.Game) =>
   (await loadTwoTruthsAnswers())?.pickTwoTruths(game, maximumRoundPoints(game))
 
 /** Alliances big enough to host a hard-mode corridor run. */
-const CORRIDOR_ORGANIZATIONS = ['nato', 'eu', 'au', 'oecd', 'bri']
+const CORRIDOR_ORGANIZATIONS = ['nato', 'eu', 'au', 'oecd']
 const CORRIDOR_CHANCE_ON_HARD = 0.4
 
 const getTraversalChallenge = ({
@@ -2759,7 +2759,9 @@ const dealOddOneOut = (
         const name = ORGANIZATION_FACTS[organizationId].shortName
         const memberSet = new Set(members)
         const same = sampleMany(members, 3)
-        const odd = shuffleArray([...countryPool]).find(isoCode => !memberSet.has(isoCode))
+        const odd = shuffleArray([...countryPool]).find(
+          isoCode => !memberSet.has(isoCode) && !isContestedMember(isoCode, organizationId)
+        )
         if (!odd) return undefined
         return {
           country: odd,

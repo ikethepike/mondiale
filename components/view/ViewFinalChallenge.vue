@@ -18,6 +18,7 @@
       @done="opening = undefined"
     />
     <ChallengePrompt
+      ref="promptHost"
       :attributions="promptSources"
       :hint="armedTap ? 'Press again to confirm' : undefined"
     >
@@ -52,11 +53,11 @@
             >{{ currentChallengeCount }}/{{ totalChallengeCount }}</span
           >
           <OrganizationLogo
-            v-if="currentFinalChallenge?._type === 'membership-challenge'"
+            v-if="currentFinalChallenge?._type === 'gatecrashers-challenge'"
             :organization="currentFinalChallenge.organization"
           />
           <!-- Instruments have no emblem to show, so the question wears its
-               family's seal — the club question's logo, for treaties -->
+               family's seal -->
           <TreatySeal
             v-if="currentFinalChallenge?._type === 'treaty-challenge'"
             compact
@@ -130,6 +131,14 @@
       :disabled="answered || gameStore.watching"
       @pick="onMultiPick"
     />
+    <FinalGatecrashers
+      v-if="currentFinalChallenge?._type === 'gatecrashers-challenge' && !opening && !status"
+      :key="questionSubject"
+      :challenge="currentFinalChallenge"
+      :picks="picks"
+      :disabled="answered || gameStore.watching"
+      @pick="onMultiPick"
+    />
     <!-- The easel stays up through the reveal — the true border draws itself
          in over the attempt before the next question sweeps both away -->
     <FinalBoundary
@@ -193,6 +202,7 @@
     />
     <ChallengeResult
       v-if="status"
+      ref="resultCard"
       :key="questionSubject"
       :status="status"
       :correct-message="
@@ -200,6 +210,7 @@
       "
       :incorrect-message="verdict?.timedOut ? 'Time’s up.' : undefined"
       class="result"
+      :class="{ aside: revealAside }"
       fit
     >
       <!-- Which card this item gets, and with which props, is declared in
@@ -223,8 +234,8 @@
 
     <!-- The lit set, made readable: 54 highlighted countries are a wall at
          world zoom, so the roster gets its own surface and its rows answer.
-         Keyed on the lineup: a gauntlet can deal two odd-one-out gates back to
-         back (a club then a treaty), and the same mounted sheet would carry its
+         Keyed on the lineup: a redealt last question can follow one treaty
+         with another, and the same mounted sheet would carry its
          typed filter and its scroll position into the next question.
 
          It leaves on the answer rather than parking as a handle — the roster
@@ -250,6 +261,7 @@ import FinalBoundary from '~/components/challenge/FinalBoundary.vue'
 import FinalCityNocturne from '~/components/challenge/FinalCityNocturne.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import FinalContinue from '~/components/challenge/FinalContinue.vue'
+import FinalGatecrashers from '~/components/challenge/FinalGatecrashers.vue'
 import FinalScales from '~/components/challenge/FinalScales.vue'
 import FinalSunsetBlitz from '~/components/challenge/FinalSunsetBlitz.vue'
 import { finalPromptSources, finalRevealFor } from '~/components/view/final/reveals'
@@ -294,6 +306,9 @@ import { birthOrder, birthYear, replayBirthOrder } from '~~/lib/birth-order'
 import { countryEndonym, countryName, getCountry } from '~~/lib/country'
 import { formatEventYear } from '~~/lib/timeline'
 import { seatVerdictOn } from '~~/lib/seat-view'
+import { useEdgeBerth } from '~~/lib/use-edge-berth'
+import { usePromptBerth } from '~~/lib/use-prompt-berth'
+import { useIsRailless } from '~~/lib/use-viewport'
 import {
   finalOpeningEndsAt,
   finalQuestionNumber,
@@ -307,12 +322,13 @@ import { useSeatClockStart } from '~~/lib/use-seat-clock'
 import { readServerNow } from '~~/lib/use-server-now'
 import { createRedeliver, useClientEvents } from '~~/lib/events/client-side'
 import { playableCountries } from '~~/lib/game-rules'
-import { organizationSize, treatyPartyCount } from '~~/lib/odd-one-out'
+import { gatecrashers, replayDoor } from '~~/lib/gatecrashers'
+import { membersOf, treatyPartyCount } from '~~/lib/odd-one-out'
 import { listJoin } from '~~/lib/strings'
 import { formatCompact } from '~~/lib/number'
 import { REGION_LABELS } from '~~/lib/variant'
 import { finalAnswerOnHand } from '~~/lib/wire-view'
-import { oddOneOut, type FinalChallengeAnswer } from '~~/types/challenges/final-challenge.type'
+import type { FinalChallengeAnswer } from '~~/types/challenges/final-challenge.type'
 import { isMapClickEvent } from '~~/types/events.types'
 import { type ISOCountryCode, isValidISOCode } from '~~/types/geography.types'
 
@@ -351,6 +367,22 @@ const gauntlet = computed(() =>
     : undefined
 )
 
+/** The map is this question's answer, so neither prompt nor card may cover it. */
+const revealAside = computed(() => currentFinalChallenge.value?._type === 'gatecrashers-challenge')
+const railless = useIsRailless()
+const resultCard = ref<InstanceType<typeof ChallengeResult>>()
+const asideCard = computed(() =>
+  revealAside.value ? (resultCard.value?.$el as HTMLElement | undefined) : undefined
+)
+const promptHost = ref<InstanceType<typeof ChallengePrompt>>()
+usePromptBerth(
+  computed(() => promptHost.value?.$el as HTMLElement | undefined),
+  () => revealAside.value,
+  'final-prompt'
+)
+useEdgeBerth(asideCard, 'right', () => !railless.value, 'reveal-right')
+useEdgeBerth(asideCard, 'bottom', () => railless.value, 'reveal-bottom')
+
 const knockedOut = computed(() => !!verdict.value?.knockedOut)
 
 /** What this tab sent, until the server's verdict carries the answer it graded. */
@@ -383,9 +415,16 @@ const drawReveal = () => {
       map.highlighted.add(shown)
       return
     }
-    case 'membership-challenge':
+    case 'gatecrashers-challenge': {
+      const members = membersOf(challenge.organization)
+      const crashers = gatecrashers(challenge)
+      for (const isoCode of members) map.tints[isoCode] = 'optimal'
+      for (const isoCode of crashers) map.tints[isoCode] = 'stray'
+      map.focus = [...members, ...crashers]
+      return
+    }
     case 'treaty-challenge': {
-      const odd = oddOneOut(challenge)
+      const odd = challenge.holdout
       map.highlighted.clear()
       map.focus = [odd]
       map.highlighted.add(odd)
@@ -434,6 +473,13 @@ const paintPicks = () => {
       const waiting = isoCode === last ? 'stray' : 'endpoint'
       gameStore.map.tints[isoCode] = placed.includes(isoCode) ? 'optimal' : waiting
     }
+    return
+  }
+  if (challenge._type === 'gatecrashers-challenge') {
+    const { caught, slips } = replayDoor(challenge, picks.value)
+    for (const isoCode of challenge.lineup) gameStore.map.tints[isoCode] = 'endpoint'
+    for (const isoCode of caught) gameStore.map.tints[isoCode] = 'stray'
+    for (const isoCode of slips) gameStore.map.tints[isoCode] = 'optimal'
     return
   }
   picks.value.forEach((isoCode, beat) => {
@@ -515,7 +561,9 @@ const isNocturne = computed(() => currentFinalChallenge.value?._type === 'city-n
 const progressLine = computed(() => {
   const challenge = currentFinalChallenge.value
   if (!isMultiPick(challenge) || status.value) return undefined
-  if (challenge._type === 'birth-order-challenge') return undefined
+  if (challenge._type === 'birth-order-challenge' || challenge._type === 'gatecrashers-challenge') {
+    return undefined
+  }
   const hits = finalPickHits(challenge, picks.value)
   const beats = finalPickBeats(challenge)
   return `${Math.min(picks.value.length + 1, beats)} of ${beats} · ${hits} right · ${challenge.quota} to pass`
@@ -599,9 +647,11 @@ const lesson = computed(() => {
     case 'language-challenge':
       // LanguageReveal carries the whole roster and its reach
       return undefined
-    case 'membership-challenge':
+    case 'gatecrashers-challenge':
+      // GatecrashersReveal says why each one is outside
+      return undefined
     case 'treaty-challenge':
-      // OddOneOutReveal carries the dossier: what the club or instrument is,
+      // OddOneOutReveal carries the dossier: what the instrument is,
       // how the holdout stands apart, and what it belongs to instead
       return undefined
     case 'birth-order-challenge':
@@ -725,7 +775,7 @@ const details = computed(() => {
  */
 const subjectDefinition = computed<{ label: string; definition: string } | undefined>(() => {
   const challenge = currentFinalChallenge.value
-  if (challenge?._type === 'membership-challenge') {
+  if (challenge?._type === 'gatecrashers-challenge') {
     const facts = ORGANIZATION_FACTS[challenge.organization]
     return { label: OrganizationVector[challenge.organization], definition: facts.purpose }
   }
@@ -742,20 +792,14 @@ const membershipCountries = ref<ISOCountryCode[]>([])
 /** What the lit countries share, when the question is an odd-one-out. */
 const oddOneOutSubject = computed(() => {
   const challenge = currentFinalChallenge.value
-  if (challenge?._type === 'membership-challenge') {
-    return OrganizationVector[challenge.organization]
-  }
   if (challenge?._type === 'treaty-challenge') return treatyMeta(challenge.treaty).shortName
   return undefined
 })
 
-/** How many countries the club or instrument holds worldwide — the lineup is
+/** How many countries the instrument binds worldwide — the lineup is
  *  a sample of it, and the roster's eyebrow says which. */
 const oddOneOutTotal = computed(() => {
   const challenge = currentFinalChallenge.value
-  if (challenge?._type === 'membership-challenge') {
-    return organizationSize(challenge.organization)
-  }
   // The holdout is on the sheet but is not one of the bound — count it in, so
   // "24 of 192" matches what the roster actually holds.
   if (challenge?._type === 'treaty-challenge') return treatyPartyCount(challenge.treaty) + 1
@@ -766,7 +810,7 @@ const triggerMembershipChallenge = () => {
   const challenge = currentFinalChallenge.value
   // The lineup is dealt, not derived: it is sampled, so re-deriving it here
   // would hand two players different questions and reshuffle one on remount.
-  if (challenge?._type === 'membership-challenge' || challenge?._type === 'treaty-challenge') {
+  if (challenge?._type === 'treaty-challenge') {
     membershipCountries.value = challenge.lineup
     for (const isoCode of challenge.lineup) gameStore.map.highlighted.add(isoCode)
     // Open on the lit set, not the whole planet — the water modes' precedent:
@@ -776,6 +820,10 @@ const triggerMembershipChallenge = () => {
   }
   if (challenge?._type === 'birth-order-challenge') {
     gameStore.map.focus = [...challenge.countries]
+    paintPicks()
+  }
+  if (challenge?._type === 'gatecrashers-challenge') {
+    gameStore.map.focus = [...challenge.lineup]
     paintPicks()
   }
   if (challenge?._type === 'scales-challenge') {
@@ -908,13 +956,11 @@ const clearScalesPicks = () => {
 }
 
 /**
- * The one odd-one-out submission — the map tap and a sheet row both land here,
- * for the club question and the treaty question alike.
+ * The one odd-one-out submission — the map tap and a sheet row both land here.
  *
  * Taps outside the lineup are ignored, and that guard is load-bearing. Once the
- * lit set is capped, plenty of countries off it are ALSO genuinely not in the
- * club — 78 countries are unbound by the Arms Trade Treaty, 31 African Union
- * members go unlit — so an ungated map would punish a player for correctly
+ * lit set is capped, plenty of countries off it are ALSO genuinely not bound —
+ * 78 of them by the Arms Trade Treaty alone — so an ungated map would punish a player for correctly
  * naming one of them. The lineup is the whole question; the map is just another
  * way to point at it.
  */
@@ -922,7 +968,7 @@ const submitMembership = (isoCode: ISOCountryCode) => {
   const challenge = currentFinalChallenge.value
   if (answered.value) return
   if (!membershipCountries.value.includes(isoCode)) return
-  if (challenge?._type !== 'membership-challenge' && challenge?._type !== 'treaty-challenge') return
+  if (challenge?._type !== 'treaty-challenge') return
 
   submitFinalAnswer({ _type: challenge._type, isoCode })
 }
@@ -1073,6 +1119,7 @@ const onMapClick = (event: Event) => {
       }
       break
     case 'birth-order-challenge':
+    case 'gatecrashers-challenge':
     case 'diaspora-challenge':
     case 'endonym-challenge':
       onMultiPick(isoCode)
@@ -1100,7 +1147,6 @@ const onMapClick = (event: Event) => {
         submitFinalAnswer(submittedAnswer)
       }
       break
-    case 'membership-challenge':
     case 'treaty-challenge':
       submitMembership(isoCode as ISOCountryCode)
       break
@@ -1306,6 +1352,19 @@ header .prompt {
 
   @media (max-height: $short) {
     margin-top: 1.2rem;
+  }
+
+  &.aside {
+    max-width: 46%;
+    align-self: flex-end;
+    margin-right: 2.4rem;
+
+    @media (max-width: $tablet-wide) {
+      max-width: 100%;
+      margin-top: auto;
+      align-self: center;
+      margin-right: 0;
+    }
   }
 }
 

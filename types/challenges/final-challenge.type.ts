@@ -1,7 +1,7 @@
 import type { MapBox } from '~~/lib/geo'
 import type { GameDifficulty } from '../game.types'
 import type { ISOCountryCode, Region } from '../geography.types'
-import type { OrganizationVector } from '../organization.type'
+import type { OrganizationId } from '../organization.type'
 import type { TreatyId, TreatyStanding } from '../treaty.type'
 import type { GroupChallengeAccessorId } from './group-challenge.type'
 
@@ -37,7 +37,7 @@ export type FinalChallengeItem =
   | MinChallenge
   | MaxChallenge
   | LanguageChallenge
-  | MembershipChallenge
+  | GatecrashersChallenge
   | TreatyChallenge
   | SunsetBlitzChallenge
   | ScalesChallenge
@@ -59,7 +59,8 @@ export type FinalChallengeAnswer =
   | { _type: 'min-challenge'; isoCode: ISOCountryCode }
   | { _type: 'max-challenge'; isoCode: ISOCountryCode }
   | { _type: 'language-challenge'; isoCode: ISOCountryCode }
-  | { _type: 'membership-challenge'; isoCode: ISOCountryCode }
+  /** Every tap in order, slips included (`replayDoor`). */
+  | { _type: 'gatecrashers-challenge'; isoCodes: ISOCountryCode[] }
   | { _type: 'treaty-challenge'; isoCode: ISOCountryCode }
   /** The countries named. The server grades its own `final-light` record
    *  (`recordedFinalAnswer`), never this set. */
@@ -120,18 +121,21 @@ export interface MinChallenge {
   hints: ISOCountryCode[]
 }
 
-export interface MembershipChallenge {
-  _type: 'membership-challenge'
-  exception: ISOCountryCode
-  organization: keyof typeof OrganizationVector
-  /** The countries on offer, exception included — see `lineup` below. */
+/** Tap everyone at a club's door who is not on its list; more than `slips`
+ *  wrong taps ends it. Both sides derive the answer (lib/gatecrashers.ts). */
+export interface GatecrashersChallenge {
+  _type: 'gatecrashers-challenge'
+  organization: OrganizationId
+  /** Hard: everyone at the door belongs to this second club. */
+  within?: OrganizationId
   lineup: ISOCountryCode[]
+  slips: number
 }
 
 /**
- * The mirror of a membership question, asked of an instrument rather than a
- * club: everyone lit is bound by it except one. `standing` is why that one
- * isn't — it drives the reveal, so the dealer and the lesson can't drift.
+ * The odd one out of a legal instrument: everyone lit is bound by it except
+ * one. `standing` is why that one isn't — it drives the reveal, so the dealer
+ * and the lesson can't drift.
  */
 export interface TreatyChallenge {
   _type: 'treaty-challenge'
@@ -140,25 +144,18 @@ export interface TreatyChallenge {
   holdout: ISOCountryCode
   /** How it isn't bound — signed and stalled, walked out, or never came. */
   standing: Exclude<TreatyStanding, 'party'> | 'absent'
-  /** The countries on offer, holdout included — see `lineup` below. */
+  /**
+   * The countries on offer, holdout included, decided ONCE by the dealer.
+   *
+   * It rides the challenge because it is part of the question, not a rendering
+   * detail. The roster is sampled (191 CRC parties don't fit on a phone) and the
+   * answer surface is gated to it, so a lineup re-derived per client would give
+   * two players different questions — and re-deriving on remount would reshuffle
+   * one mid-round. It carries no secret: every entry is on the map already, and
+   * the holdout is sorted in among them.
+   */
   lineup: ISOCountryCode[]
 }
-
-/**
- * The lit set for an odd-one-out question, decided ONCE by the dealer.
- *
- * It rides the challenge because it is part of the question, not a rendering
- * detail. The roster is sampled (191 CRC parties don't fit on a phone) and the
- * answer surface is gated to it, so a lineup re-derived per client would give
- * two players different questions — and re-deriving on remount would reshuffle
- * one mid-round. It carries no secret: every entry is on the map already, and
- * the odd one out is sorted in among them.
- */
-export type OddOneOutChallenge = MembershipChallenge | TreatyChallenge
-
-/** The country that does not belong, whichever question is being asked. */
-export const oddOneOut = (challenge: OddOneOutChallenge): ISOCountryCode =>
-  challenge._type === 'membership-challenge' ? challenge.exception : challenge.holdout
 
 export interface LanguageChallenge {
   _type: 'language-challenge'

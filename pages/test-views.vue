@@ -133,7 +133,6 @@ import {
   type GovernmentDeal,
 } from '~~/lib/government'
 import { ROSETTA_RELATIONS } from '~~/lib/rosetta'
-import type { OrganizationVector } from '~~/types/organization.type'
 import { EMPIRES } from '~~/data/empires.gen'
 import { TRENDS } from '~~/lib/trends-data'
 import { PLACES } from '~~/data/places.gen'
@@ -4614,44 +4613,42 @@ const scenarios: Scenario[] = [
     build: () => gauntletGame('hard'),
   },
   {
-    id: 'final-membership',
-    label: 'Final: membership (odd one out)',
+    id: 'final-gatecrashers',
+    label: 'Final: gatecrashers (EU)',
     build: () =>
       finalGame([
         {
-          _type: 'membership-challenge',
+          _type: 'gatecrashers-challenge',
           organization: 'eu',
-          exception: 'NO',
-          lineup: membershipLineup('eu', 'NO'),
+          lineup: ['NO', 'FR', 'PL', 'CH', 'SE', 'GB', 'ES', 'DE'],
+          slips: 1,
         },
       ]),
   },
   {
-    // 54 members: the sheet's stress case, and the one that proved region
-    // headings leak (every AU member is African).
-    id: 'final-membership-au',
-    label: 'Final: membership (African Union, 54 rows)',
+    id: 'final-gatecrashers-crossed',
+    label: 'Final: gatecrashers (in NATO, not the EU)',
     build: () =>
       finalGame([
         {
-          _type: 'membership-challenge',
-          organization: 'au',
-          exception: 'PT',
-          lineup: membershipLineup('au', 'PT'),
+          _type: 'gatecrashers-challenge',
+          organization: 'eu',
+          within: 'nato',
+          lineup: ['TR', 'IT', 'IS', 'GR', 'AL', 'PT', 'FI', 'DK'],
+          slips: 1,
         },
       ]),
   },
   {
-    // 6 members: below the letter-heading threshold, renders flat.
-    id: 'final-membership-csto',
-    label: 'Final: membership (CSTO, 6 rows)',
+    id: 'final-gatecrashers-world',
+    label: 'Final: gatecrashers (G20, worldwide)',
     build: () =>
       finalGame([
         {
-          _type: 'membership-challenge',
-          organization: 'csto',
-          exception: 'MN',
-          lineup: membershipLineup('csto', 'MN'),
+          _type: 'gatecrashers-challenge',
+          organization: 'g20',
+          lineup: ['ES', 'BR', 'ID', 'CH', 'AU', 'NG', 'MX', 'SA'],
+          slips: 1,
         },
       ]),
   },
@@ -4991,18 +4988,6 @@ const finalGame = (challenges: FinalChallengeItem[], difficulty: GameDifficulty 
   ] as never
   return game
 }
-
-/** The lineup a real deal would build, so a pinned fixture matches production. */
-const membershipLineup = (
-  organization: keyof typeof OrganizationVector,
-  exception: ISOCountryCode
-): ISOCountryCode[] =>
-  buildLineup(
-    exception,
-    ISOCountryCodes.filter(isoCode =>
-      COUNTRIES[isoCode].membership.some(entry => entry.id === organization)
-    )
-  )
 
 /** A real dealer run — same randomness as production. */
 const gauntletGame = (difficulty: GameDifficulty): Game => {

@@ -7,7 +7,7 @@ import { owidMapping } from '~~/data/owid.gen'
 import { wppMapping } from '~~/data/wpp.gen'
 import { IMF } from '~~/data/imf.gen'
 import { MARRIAGE_RIGHTS } from '~~/data/marriage-rights.gen'
-import { MEMBERSHIP_CORRECTIONS } from '~~/data/static/membership-corrections'
+import { CLUB_ROSTERS } from '~~/data/static/club-rosters'
 import { LEADERS } from '~~/data/leaders.gen'
 import {
   HEAD_OF_GOVERNMENT_LED,
@@ -18,7 +18,6 @@ import {
 } from '~~/lib/generators/leaders'
 import { FACTBOOK } from '~~/data/factbook.gen'
 import { fetchCiaCountry, type CiaCountry } from '~~/lib/generators/vendors/cia'
-import { fetchBeltAndRoadIniativeParticipants } from '~~/lib/generators/vendors/wikipedia'
 import { simplifiedPalette } from '~~/lib/palette'
 import {
   extractNumbers,
@@ -36,8 +35,8 @@ import {
 } from '~~/types/geography.types'
 import type { CurrencyCode } from '~~/types/currency.type'
 import {
-  isOrganizationKey,
   type Organization,
+  type OrganizationId,
   organizationRegions,
   OrganizationVector,
 } from '~~/types/organization.type'
@@ -58,14 +57,6 @@ const REGIONS_FILE = `types/vendor/factbook/factbook-types.gen.ts`
 export const createCountriesFile = async (): Promise<{
   [isoCode: string]: Country
 }> => {
-  // Fetch additional information
-  let briMembership: string[] = []
-  try {
-    briMembership = await fetchBeltAndRoadIniativeParticipants()
-  } catch (e) {
-    console.warn(`Failed to fetch BRI membership`, e)
-  }
-
   const countryVector: { [isoCode: string]: Country } = {}
   const factbookContinents = new Set<string>([])
 
@@ -98,7 +89,7 @@ export const createCountriesFile = async (): Promise<{
     // CIA genuinely does not cover.
     const cia = await fetchCiaCountry(isoCode, getNames({ data, isoCode }).english)
 
-    countryVector[isoCode] = normalizeCountry({ data, isoCode, url, briMembership, cia })
+    countryVector[isoCode] = normalizeCountry({ data, isoCode, url, cia })
     factbookContinents.add(data.Geography['Map references']?.text)
   }
 
@@ -143,13 +134,11 @@ const normalizeCountry = ({
   data,
   isoCode,
   url,
-  briMembership,
   cia,
 }: {
   data: FactbookResponse
   isoCode: string
   url: string
-  briMembership: string[]
   cia: CiaCountry | undefined
 }): Country => {
   if (!data) {
@@ -175,7 +164,7 @@ const normalizeCountry = ({
     isoCode: isoCode as ISOCountryCode,
     coordinates: data.Geography['Geographic coordinates']?.text || '',
     region: getRegion({ data, isoCode }),
-    membership: getMembership({ briMembership, data, names, isoCode }),
+    membership: getMembership(isoCode as ISOCountryCode),
     currency: getCurrency({ isoCode }),
     identity: (() => {
       const colors = getNationalColors(flag.toString())
@@ -889,61 +878,15 @@ export const getNames = ({
   }
 }
 
-const getMembership = ({
-  names,
-  data,
-  isoCode,
-  briMembership,
-}: {
-  isoCode: string
-  briMembership: string[]
-  data: FactbookResponse
-  names: Country['name']
-}): Organization[] => {
-  const output: Organization[] = []
-  if (briMembership.includes(names.english.toLowerCase()) || ['CN'].includes(isoCode)) {
-    output.push({
+const getMembership = (isoCode: ISOCountryCode): Organization[] =>
+  (Object.keys(CLUB_ROSTERS) as OrganizationId[])
+    .filter(id => CLUB_ROSTERS[id].members.includes(isoCode))
+    .map(id => ({
       _type: 'organization',
-      id: 'bri',
-      name: OrganizationVector['bri'],
-      regions: ['asia', 'europe', 'south-america', 'africa'],
-    })
-  }
-
-  const participation = data.Government['International organization participation']
-  if (participation) {
-    for (const organization of participation.text.split(',').map(org => org.toLowerCase().trim())) {
-      if (isOrganizationKey(organization)) {
-        output.push({
-          _type: 'organization',
-          id: organization,
-          name: OrganizationVector[organization],
-          regions: organizationRegions[organization],
-        })
-      }
-    }
-  }
-
-  // Apply hand-maintained corrections for stale/loose Factbook memberships.
-  const correction = MEMBERSHIP_CORRECTIONS[isoCode]
-  if (correction) {
-    const removed = new Set(correction.remove ?? [])
-    const corrected = output.filter(org => !removed.has(org.id))
-    for (const id of correction.add ?? []) {
-      if (!corrected.some(org => org.id === id)) {
-        corrected.push({
-          _type: 'organization',
-          id,
-          name: OrganizationVector[id],
-          regions: organizationRegions[id],
-        })
-      }
-    }
-    return corrected
-  }
-
-  return output
-}
+      id,
+      name: OrganizationVector[id],
+      regions: organizationRegions[id],
+    }))
 
 /**
  * Modern independence year from the Factbook's free text ("1 January 1956
