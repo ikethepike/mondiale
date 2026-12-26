@@ -1,8 +1,9 @@
 @use '../rules/breakpoints' as *;
 
 // The round clock's shared floating berth, for modes whose lower edge is
-// free: top-right on desktop, a smaller dial at bottom-right on phones —
-// left of the prompt's ⓘ there, and clear of the question up top and reachable-eye territory above the thumb.
+// free: top-right on desktop, left of the prompt's ⓘ; a smaller dial at
+// bottom-right on phones — clear of the question up top and reachable-eye
+// territory above the thumb.
 // Modes with a bottom input dock the dial into that row instead.
 .round-clock {
   top: 2rem;

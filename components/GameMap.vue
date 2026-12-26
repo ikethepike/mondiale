@@ -1775,6 +1775,25 @@ const markerGrowth = () => clamp(WORLD_VIEW.width / viewState.width, 1, MARKER_M
 const REFIT_RATIO = 0.01
 let fittedWidth = 0
 
+const sizeMicroMarkers = (unitsPerPx: number) => {
+  if (!svg.value) return
+  const effectiveZoom = WORLD_VIEW.width / viewState.width
+  const dotRadius = 3.5 / Math.max(1, effectiveZoom)
+  svg.value.querySelectorAll<SVGCircleElement>('.micro-marker').forEach(dot => {
+    const footprint = Number(dot.dataset.footprint) || 0
+    dot.style.display = footprint * effectiveZoom < LEGIBLE_FOOTPRINT_PX ? '' : 'none'
+    dot.setAttribute('r', String(dotRadius))
+  })
+  // Tap halos: touch keeps the full finger-sized on-screen slop at any zoom;
+  // fine pointers scale up from a tight world-view halo to the same cap.
+  const slopPx = isCoarsePointer.value
+    ? HIT_SLOP_PX
+    : clamp(FINE_SLOP_PX * effectiveZoom, FINE_SLOP_PX, HIT_SLOP_PX)
+  svg.value.querySelectorAll<SVGCircleElement>('.micro-hit').forEach(halo => {
+    halo.setAttribute('r', String(dotRadius + slopPx * Math.min(1, unitsPerPx)))
+  })
+}
+
 const fitCameraUnits = () => {
   if (!svg.value) return
   const unitsPerPx = userUnitsPerPixel()
@@ -1803,29 +1822,15 @@ const fitCameraUnits = () => {
   // would swallow the nine-metre rock it points at.
   svg.value.style.setProperty('--marker-unit', String(unitsPerPx * markerGrowth()))
   fitSeaChips(unitsPerPx)
+  sizeMicroMarkers(unitsPerPx)
   fittedWidth = viewState.width
 }
 
 const updateEffectiveZoom = () => {
   if (!wrapper.value || !svg.value) return
   const effectiveZoom = WORLD_VIEW.width / viewState.width
-  const pxPerUnit = (mapRect()?.width ?? viewState.width) / viewState.width
   svg.value.classList.toggle('deep-zoom', effectiveZoom >= RING_ZOOM)
   fitCameraUnits()
-  const dotRadius = 3.5 / Math.max(1, effectiveZoom)
-  svg.value.querySelectorAll<SVGCircleElement>('.micro-marker').forEach(dot => {
-    const footprint = Number(dot.dataset.footprint) || 0
-    dot.style.display = footprint * effectiveZoom < LEGIBLE_FOOTPRINT_PX ? '' : 'none'
-    dot.setAttribute('r', String(dotRadius))
-  })
-  // Tap halos: touch keeps the full finger-sized on-screen slop at any zoom;
-  // fine pointers scale up from a tight world-view halo to the same cap.
-  const slopPx = isCoarsePointer.value
-    ? HIT_SLOP_PX
-    : clamp(FINE_SLOP_PX * effectiveZoom, FINE_SLOP_PX, HIT_SLOP_PX)
-  svg.value.querySelectorAll<SVGCircleElement>('.micro-hit').forEach(halo => {
-    halo.setAttribute('r', String(dotRadius + slopPx / Math.max(1, pxPerUnit)))
-  })
   // Out at world view the halo is a region-sized disc sitting ON TOP of the
   // country paths, so it answers for whatever the player was actually aiming
   // at. It only becomes a target once the camera has committed to a region.
@@ -2009,7 +2014,7 @@ const settleSoon = () => {
 
 // The gesture loop eases the rendered view toward targetView every frame and
 // carries pan momentum after release — this is where the "zip" lives. It
-// re-arms the settle timer while moving so LOD/dots update once the
+// re-arms the settle timer while moving so LOD and labels update once the
 // glide actually ends.
 const ZOOM_SMOOTHING = 0.35
 const MOMENTUM_DECAY_MS = 260

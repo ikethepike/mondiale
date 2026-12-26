@@ -147,6 +147,7 @@ import { countryName, getCountry } from '~~/lib/country'
 import { useClientEvents } from '~~/lib/events/client-side'
 import { unplayableCountries } from '~~/lib/game-rules'
 import { useChainTurnView } from '~~/lib/use-chain-turn-view'
+import type { BorderChainState } from '~~/types/challenges/group-modes.type'
 import type { Country, ISOCountryCode } from '~~/types/geography.types'
 
 const promptSources = dedupeAttributions([
@@ -157,6 +158,8 @@ const promptSources = dedupeAttributions([
 const { gameStore } = useClientEvents()
 const rules = computed(() => gameStore.game ?? { regions: [], difficulty: 'normal' as const })
 const isEasy = computed(() => rules.value.difficulty === 'easy')
+const liveCrossings = (current: BorderChainState) =>
+  current.briefing || current.finished ? [] : openCrossings(current, rules.value)
 
 const {
   challenge,
@@ -205,7 +208,7 @@ const {
     }
     const from = chainHead(current)
     if (isEasy.value && from) {
-      seaLinks.push(...openCrossings(current, rules.value).map(to => `${from}>${to}`))
+      seaLinks.push(...liveCrossings(current).map(to => `${from}>${to}`))
     }
     return { seaLinks }
   },
@@ -240,11 +243,7 @@ const sequenceEntries = computed(() => [
 watch(easyOpen, open => (gameStore.map.ringed = open), { immediate: true })
 
 const canCross = computed(
-  () =>
-    !finished.value &&
-    !briefing.value &&
-    !!challenge.value &&
-    openCrossings(challenge.value.state, rules.value).length > 0
+  () => !!challenge.value && liveCrossings(challenge.value.state).length > 0
 )
 const crossingCoast = computed<ISOCountryCode[]>(() =>
   canCross.value && head.value ? [head.value] : []
