@@ -21,25 +21,30 @@ export const BIRTH_ORDER_TUNING: {
 }
 
 const FIRST_MODERN_BIRTH = 1776
-/** The Factbook dates these to a revolution, a constitution or a disputed
- *  declaration, so placing them by independence would punish a right answer. */
+/** The Factbook dates these to a revolution, a constitution, a new regime in an
+ *  old state or a disputed declaration, so placing them by independence would
+ *  punish a right answer. */
 const DISPUTED_BIRTHS = new Set<ISOCountryCode>([
   'BG',
   'BT',
   'CN',
   'DK',
   'FR',
+  'HU',
   'IR',
   'JP',
   'MN',
+  'RU',
   'TL',
 ])
 
-/** A second defensible year, where declaration and recognition fell apart: a
- *  deal keeps its distance from both. */
+/** A second defensible year, where declaration, recognition or unification fell
+ *  apart: a deal keeps its distance from both. */
 const SECOND_BIRTHS: Partial<Record<ISOCountryCode, number>> = {
   CL: 1818,
   CO: 1819,
+  CU: 1898,
+  DE: 1990,
   EC: 1830,
   EE: 1991,
   GR: 1821,
@@ -52,10 +57,14 @@ const SECOND_BIRTHS: Partial<Record<ISOCountryCode, number>> = {
   LV: 1991,
   ME: 1878,
   MX: 1821,
+  PA: 1821,
   PH: 1898,
   RS: 1878,
+  TZ: 1961,
   VE: 1821,
   VN: 1954,
+  YE: 1918,
+  ZA: 1961,
 }
 
 const DEAL_ATTEMPTS = 200
