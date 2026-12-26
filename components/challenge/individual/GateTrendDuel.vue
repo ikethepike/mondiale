@@ -2,29 +2,32 @@
   <template v-if="currentDuel">
     <h1 class="map-caption">Whose {{ metricLabel }} is {{ currentDuel.seek }}?</h1>
     <span class="map-caption sub">Duel {{ index + 1 }} of {{ total }} — win them all</span>
-    <div class="gate-options card-options two-up">
-      <button
-        v-for="option in [currentDuel.a, currentDuel.b]"
-        :key="`${currentDuel.metric}-${option}`"
-        class="card-option trend-option"
-        :class="cardClass(option)"
-        type="button"
-        :disabled="!!reveal"
-        @click="answerDuel(option)"
-      >
-        <CountryTileFlag class="option-flag" :country="getCountry(option)" />
-        <span>{{ countryName(option) }}</span>
-        <TrendSparkline
-          v-if="reveal && seriesFor(option, currentDuel.metric)"
-          :series="seriesFor(option, currentDuel.metric)!"
-          :metric="currentDuel.metric"
-          animate-in
-        />
-      </button>
-    </div>
+    <GateOptionsDock>
+      <div class="gate-options card-options two-up">
+        <button
+          v-for="option in [currentDuel.a, currentDuel.b]"
+          :key="`${currentDuel.metric}-${option}`"
+          class="card-option trend-option"
+          :class="cardClass(option)"
+          type="button"
+          :disabled="!!reveal"
+          @click="answerDuel(option)"
+        >
+          <CountryTileFlag class="option-flag" :country="getCountry(option)" />
+          <span>{{ countryName(option) }}</span>
+          <TrendSparkline
+            v-if="reveal && seriesFor(option, currentDuel.metric)"
+            :series="seriesFor(option, currentDuel.metric)!"
+            :metric="currentDuel.metric"
+            animate-in
+          />
+        </button>
+      </div>
+    </GateOptionsDock>
   </template>
 </template>
 <script lang="ts" setup>
+import GateOptionsDock from '~/components/challenge/individual/GateOptionsDock.vue'
 import TrendSparkline from '~/components/challenge/TrendSparkline.vue'
 import CountryTileFlag from '~/components/country/CountryTileFlag.vue'
 import { countryName, getCountry } from '~~/lib/country'

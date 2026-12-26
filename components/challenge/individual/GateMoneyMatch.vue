@@ -6,20 +6,23 @@
   <div v-else-if="glyph" class="money-hero" aria-hidden="true">
     <span class="money-symbol">{{ glyph }}</span>
   </div>
-  <div class="gate-options card-options two-up">
-    <button
-      v-for="option in challenge.options"
-      :key="option"
-      class="card-option"
-      type="button"
-      @click="submitAnswer(option)"
-    >
-      <CountryTileFlag class="option-flag" :country="getCountry(option)" />
-      <span>{{ countryName(option) }}</span>
-    </button>
-  </div>
+  <GateOptionsDock>
+    <div class="gate-options card-options two-up">
+      <button
+        v-for="option in challenge.options"
+        :key="option"
+        class="card-option"
+        type="button"
+        @click="submitAnswer(option)"
+      >
+        <CountryTileFlag class="option-flag" :country="getCountry(option)" />
+        <span>{{ countryName(option) }}</span>
+      </button>
+    </div>
+  </GateOptionsDock>
 </template>
 <script lang="ts" setup>
+import GateOptionsDock from '~/components/challenge/individual/GateOptionsDock.vue'
 import CountryTileFlag from '~/components/country/CountryTileFlag.vue'
 import { countryName, getCountry } from '~~/lib/country'
 import { useGateChallenge } from '~~/lib/use-gate-challenge'

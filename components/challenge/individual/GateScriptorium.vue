@@ -14,7 +14,6 @@
          country" — Russia is a miss). -->
     <h1 class="map-caption">One language wrote this</h1>
     <span class="map-caption sub">Name a country that speaks it — the script is your clue.</span>
-    <ChallengeTimerRadial class="gate-clock" :value="secondsLeft" :total="SCRIPTORIUM_SECONDS" />
 
     <!-- The manuscript page: a couple of lines of the language in its own
          script, and nothing else — the writing IS the question. The `lang`
@@ -66,13 +65,15 @@
 
     <Teleport v-if="footerReady" to="#gate-footer">
       <div class="guess-box">
-        <CountryGuessInput placeholder="Type any country that speaks it" @guess="onGuess" />
+        <ChallengeConsole :value="secondsLeft" :total="SCRIPTORIUM_SECONDS">
+          <CountryGuessInput placeholder="Type any country that speaks it" @guess="onGuess" />
+        </ChallengeConsole>
       </div>
     </Teleport>
   </template>
 </template>
 <script lang="ts" setup>
-import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
+import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import { countryName } from '~~/lib/country'

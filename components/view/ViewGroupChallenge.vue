@@ -6,7 +6,7 @@
       kind="ranking"
       :title="details?.phrasing || 'Group Challenge'"
       stakes="The better your ranking, the more steps you take."
-      @done="begin()"
+      @done="begin({ onTimeout: bankRanking })"
     />
     <form id="active-round" @submit.prevent="submitRanking">
       <header>
@@ -49,7 +49,10 @@
             </svg>
             <span class="pole-label">{{ details?.markers?.most }}</span>
           </span>
-          <ButtonFilled :disabled="submitted">Submit Ranking</ButtonFilled>
+          <div class="lock-row">
+            <ButtonFilled :disabled="submitted">Submit Ranking</ButtonFilled>
+            <ChallengeTimerRadial class="lock-clock" :value="secondsLeft" :total="duration" />
+          </div>
           <span class="pole pole-least">
             <span class="pole-label">{{ details?.markers?.least }}</span>
             <svg class="pole-arrow" viewBox="0 0 40 16" aria-hidden="true">
@@ -87,6 +90,7 @@ import { Sortable } from 'sortablejs-vue3'
 import GuessTicker from '~/components/feedback/GuessTicker.vue'
 import Interstitial from '~/components/feedback/Interstitial.vue'
 import SourceInfo from '~/components/feedback/SourceInfo.vue'
+import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import { attributionFor } from '~~/lib/attribution'
 import { COUNTRIES } from '~~/data/countries.gen'
@@ -103,6 +107,8 @@ const {
   currentRound,
   showInterstitial,
   submitted,
+  secondsLeft,
+  duration,
   begin,
   submitOnce,
   announce,
@@ -135,7 +141,9 @@ const details = computed(() =>
   accessorId.value ? getChallengeDetails(accessorId.value) : undefined
 )
 
+const arranged = ref(false)
 const updateRanking = (event: Event) => {
+  arranged.value = true
   ranking.value = []
   const parent = event.target as HTMLDivElement
   const divs = parent.querySelectorAll('.country')
@@ -156,6 +164,10 @@ const submitRanking = () => {
   announce({ kind: 'presence' })
   submitOnce(ranking.value)
 }
+
+/** Out of time: a hand the player arranged counts as it stands, and one never
+ *  touched is no answer — the deal's own order must not score. */
+const bankRanking = () => submitOnce(arranged.value ? ranking.value : [])
 
 // The dense layout keeps even 6-tile hands on screen without scrolling, so
 // the tiles refuse the browser's pan gestures entirely and the shared no-delay
@@ -450,10 +462,14 @@ footer {
     align-self: center;
     flex-shrink: 0;
   }
-  .indicators > .button {
+  .lock-row {
     order: 4;
     width: 100%;
     flex-shrink: 0;
+
+    .button {
+      flex: 1;
+    }
   }
 
   // Every hand fits on screen (dense sizing covers 6-tile hard hands), so

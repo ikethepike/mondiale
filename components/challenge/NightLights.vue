@@ -90,7 +90,7 @@ const placed = computed(() => {
   }
 
   .badge {
-    font-size: 0.9rem;
+    font-size: 1.1rem;
     font-weight: bold;
     line-height: 1;
     color: hsla(216, 58%, 8%, 0.9);

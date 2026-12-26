@@ -7,11 +7,14 @@
 
   <Teleport v-if="footerReady" to="#gate-footer">
     <div class="guess-box">
-      <CountryGuessInput placeholder="Type the country — one shot" @guess="onGuess" />
+      <ChallengeConsole :value="secondsLeft" :total="OUTLINE_REVEAL_SECONDS">
+        <CountryGuessInput placeholder="Type the country — one shot" @guess="onGuess" />
+      </ChallengeConsole>
     </div>
   </Teleport>
 </template>
 <script lang="ts" setup>
+import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import { useClientEvents } from '~~/lib/events/client-side'
 import { useGateChallenge, useGateClock } from '~~/lib/use-gate-challenge'
@@ -77,11 +80,11 @@ const subCopy = computed(() => {
     case 'sweep':
       return 'Memorize it — it unravels in a moment'
     case 'static':
-      return `${secondsLeft.value}s — the whole border, one shot`
+      return 'The whole border, one shot'
     case 'drawing':
-      return `${secondsLeft.value}s — name it before the line closes`
+      return 'Name it before the line closes'
     default:
-      return `${secondsLeft.value}s — name the country`
+      return 'Name the country'
   }
 })
 

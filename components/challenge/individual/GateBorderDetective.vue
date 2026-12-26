@@ -2,11 +2,6 @@
   <template v-if="challenge.neighbours">
     <h1 class="map-caption">Who sits in the middle?</h1>
     <span class="map-caption sub">Name the country these neighbours all border</span>
-    <ChallengeTimerRadial
-      class="gate-clock"
-      :value="secondsLeft"
-      :total="BORDER_DETECTIVE_SECONDS"
-    />
     <div class="border-ring" :style="{ '--ring-count': challenge.neighbours.length }">
       <div class="ring-center" aria-hidden="true">
         <span v-if="isoHint" class="iso-chip">{{ isoHint }}</span>
@@ -56,13 +51,15 @@
          caret on every keystroke. -->
     <Teleport v-if="footerReady" to="#gate-footer">
       <div class="guess-box">
-        <CountryGuessInput placeholder="Type the country in the middle" @guess="onGuess" />
+        <ChallengeConsole :value="secondsLeft" :total="BORDER_DETECTIVE_SECONDS">
+          <CountryGuessInput placeholder="Type the country in the middle" @guess="onGuess" />
+        </ChallengeConsole>
       </div>
     </Teleport>
   </template>
 </template>
 <script lang="ts" setup>
-import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
+import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import CountryFlag from '~/components/country/CountryFlag.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'

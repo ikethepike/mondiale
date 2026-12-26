@@ -1,7 +1,6 @@
 <template>
   <template v-if="challenge.rosetta">
     <h1 class="map-caption">Finish the pair</h1>
-    <ChallengeTimerRadial class="gate-clock" :value="secondsLeft" :total="ROSETTA_SECONDS" />
 
     <!-- One grid for both rows, not a grid per row: the ties must land in the
          same column or the analogy stops reading as a shape. -->
@@ -36,13 +35,15 @@
 
     <Teleport v-if="footerReady" to="#gate-footer">
       <div class="guess-box">
-        <CountryGuessInput placeholder="Type the country — one shot" @guess="onGuess" />
+        <ChallengeConsole :value="secondsLeft" :total="ROSETTA_SECONDS">
+          <CountryGuessInput placeholder="Type the country — one shot" @guess="onGuess" />
+        </ChallengeConsole>
       </div>
     </Teleport>
   </template>
 </template>
 <script lang="ts" setup>
-import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
+import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import { countryName } from '~~/lib/country'

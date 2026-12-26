@@ -5,78 +5,89 @@
     <img class="party-logo" :src="challenge.partyLogo.image" alt="" />
   </div>
 
-  <div v-if="ask === 'origin'" class="gate-options card-options logo-options">
-    <button
-      v-for="option in challenge.options"
-      :key="option"
-      class="card-option"
-      type="button"
-      :disabled="settled"
-      @click="answerOrigin(option)"
-    >
-      <CountryChip tag="span" :country="getCountry(option)" />
-    </button>
-  </div>
-
-  <div v-else-if="ask === 'ruling'" class="gate-options card-options ruling-options">
-    <button
-      v-for="choice in [true, false]"
-      :key="String(choice)"
-      class="card-option"
-      type="button"
-      :disabled="settled"
-      :class="verdictOn(choice === truthOfRuling)"
-      @click="answer(choice ? LOGO_RULING_STEPS.governs : LOGO_RULING_STEPS.out)"
-    >
-      {{ choice ? 'Yes, they govern' : 'No, they do not' }}
-    </button>
-  </div>
-
-  <div v-else-if="ask === 'spectrum'" class="spectrum-stage">
-    <div class="spectrum-axis" :class="{ answered }">
-      <div class="axis-track">
-        <span
-          v-for="band in SPECTRUM_BANDS"
-          :key="band"
-          class="axis-band"
-          :class="{ truth: answered && band === challenge.partyLogo?.band }"
-        />
-        <!-- The truth marker only appears once the answer is in, or it would
-             read the axis out before the player has committed to it. -->
-        <span v-if="answered" class="axis-truth" :style="{ left: `${truthAt * 100}%` }" />
-        <span
-          class="axis-thumb"
-          :class="answered ? (picked ? 'was-right' : 'was-wrong') : undefined"
-          :style="{ left: `${slid * 100}%`, '--thumb-hue': thumbColor }"
-        />
-      </div>
-      <input
-        class="axis-input"
-        type="range"
-        min="0"
-        max="1000"
-        :value="Math.round(slid * 1000)"
+  <GateOptionsDock>
+    <div v-if="ask === 'origin'" class="gate-options card-options logo-options">
+      <button
+        v-for="option in challenge.options"
+        :key="option"
+        class="card-option"
+        type="button"
         :disabled="settled"
-        :aria-label="prompt"
-        :aria-valuetext="SPECTRUM_LABELS[spectrumAt(slid)]"
-        @input="onSlide"
-      />
-      <div class="axis-labels">
-        <span v-for="band in SPECTRUM_BANDS" :key="band" :class="{ on: spectrumAt(slid) === band }">
-          {{ SPECTRUM_LABELS[band] }}
-        </span>
-      </div>
+        @click="answerOrigin(option)"
+      >
+        <CountryChip tag="span" :country="getCountry(option)" />
+      </button>
     </div>
-    <!-- The slider rests dead centre, and `centre` is the true band for a
-         quarter of the roster — so a player who never touched the control was
-         scoring ~1 in 4 for free. The placement has to be a decision. -->
-    <ButtonFilled v-if="!answered" :disabled="!moved || settled" @click="answer(spectrumAt(slid))">
-      {{ moved ? 'Place them here' : 'Drag to place them' }}
-    </ButtonFilled>
-  </div>
+
+    <div v-else-if="ask === 'ruling'" class="gate-options card-options ruling-options">
+      <button
+        v-for="choice in [true, false]"
+        :key="String(choice)"
+        class="card-option"
+        type="button"
+        :disabled="settled"
+        :class="verdictOn(choice === truthOfRuling)"
+        @click="answer(choice ? LOGO_RULING_STEPS.governs : LOGO_RULING_STEPS.out)"
+      >
+        {{ choice ? 'Yes, they govern' : 'No, they do not' }}
+      </button>
+    </div>
+
+    <div v-else-if="ask === 'spectrum'" class="spectrum-stage">
+      <div class="spectrum-axis" :class="{ answered }">
+        <div class="axis-track">
+          <span
+            v-for="band in SPECTRUM_BANDS"
+            :key="band"
+            class="axis-band"
+            :class="{ truth: answered && band === challenge.partyLogo?.band }"
+          />
+          <!-- The truth marker only appears once the answer is in, or it would
+               read the axis out before the player has committed to it. -->
+          <span v-if="answered" class="axis-truth" :style="{ left: `${truthAt * 100}%` }" />
+          <span
+            class="axis-thumb"
+            :class="answered ? (picked ? 'was-right' : 'was-wrong') : undefined"
+            :style="{ left: `${slid * 100}%`, '--thumb-hue': thumbColor }"
+          />
+        </div>
+        <input
+          class="axis-input"
+          type="range"
+          min="0"
+          max="1000"
+          :value="Math.round(slid * 1000)"
+          :disabled="settled"
+          :aria-label="prompt"
+          :aria-valuetext="SPECTRUM_LABELS[spectrumAt(slid)]"
+          @input="onSlide"
+        />
+        <div class="axis-labels">
+          <span
+            v-for="band in SPECTRUM_BANDS"
+            :key="band"
+            :class="{ on: spectrumAt(slid) === band }"
+          >
+            {{ SPECTRUM_LABELS[band] }}
+          </span>
+        </div>
+      </div>
+      <!-- The slider rests dead centre, and `centre` is the true band for a
+           quarter of the roster — so a player who never touched the control was
+           scoring ~1 in 4 for free. The placement has to be a decision. -->
+      <ButtonFilled
+        v-if="!answered"
+        :disabled="!moved || settled"
+        @click="answer(spectrumAt(slid))"
+      >
+        {{ moved ? 'Place them here' : 'Drag to place them' }}
+      </ButtonFilled>
+    </div>
+  </GateOptionsDock>
 </template>
 
 <script lang="ts" setup>
+import GateOptionsDock from '~/components/challenge/individual/GateOptionsDock.vue'
 import CountryChip from '~/components/country/CountryChip.vue'
 import { countryName, getCountry } from '~~/lib/country'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'

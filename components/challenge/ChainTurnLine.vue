@@ -119,10 +119,12 @@ defineProps<{
   border: 0.1rem solid ink(0.5);
 }
 
-// A phone keeps the dots and the marks; the names live in the turn line.
 @media screen and (max-width: $phone) {
   .seat-name {
-    display: none;
+    overflow: hidden;
+    max-width: 7rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 </style>

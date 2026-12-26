@@ -6,7 +6,7 @@
       kind="sketch"
       :title="`Draw ${countryName(challenge.country)} from memory`"
       stakes="One continuous line — the closer your outline matches the real shape, the more points you earn."
-      @done="begin()"
+      @done="begin({ onTimeout: () => bankSketch() })"
     />
 
     <ChallengePrompt>
@@ -25,19 +25,24 @@
           @pointerleave="endStroke"
         />
       </div>
-      <nav class="tools">
+      <nav class="tools lock-row">
         <ButtonLine :disabled="!points.length || submitted" @click="clearCanvas">
           <span>Start over</span>
         </ButtonLine>
-        <ButtonFilled :disabled="points.length < 12 || submitted" @click="submitSketch">
+        <ButtonFilled
+          :disabled="points.length < SKETCH_MINIMUM_POINTS || submitted"
+          @click="submitSketch"
+        >
           <span>Submit Drawing</span>
         </ButtonFilled>
+        <ChallengeTimerRadial class="lock-clock" :value="secondsLeft" :total="duration" />
       </nav>
     </section>
   </div>
 </template>
 <script lang="ts" setup>
 import { INK } from '~~/lib/ink'
+import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import GuessTicker from '~/components/feedback/GuessTicker.vue'
 import Interstitial from '~/components/feedback/Interstitial.vue'
@@ -52,12 +57,16 @@ const {
   challenge,
   showInterstitial,
   submitted,
+  secondsLeft,
+  duration,
   begin,
   submitOnce,
   announce,
   entries,
   previewVerdict,
 } = useGroupChallenge('sketch-challenge')
+
+const SKETCH_MINIMUM_POINTS = 12
 
 const canvas = ref<HTMLCanvasElement>()
 const points = ref<OutlinePoint[]>([])
@@ -128,7 +137,7 @@ const clearCanvas = () => {
 
 const submitSketch = () => {
   const active = challenge.value
-  if (!active || submitted.value || points.value.length < 12) return
+  if (!active || submitted.value || points.value.length < SKETCH_MINIMUM_POINTS) return
 
   const sketch = sketchSubmission(points.value)
   // Pencils-down is the only beat worth telling the room — never the drawing.
@@ -137,6 +146,11 @@ const submitSketch = () => {
   void scoreSketchFor(active.country, sketch, active.maximumPoints).then(score =>
     previewVerdict(score > active.maximumPoints * 0.4 ? 'correct' : 'incorrect')
   )
+}
+
+const bankSketch = () => {
+  submitSketch()
+  submitOnce([])
 }
 </script>
 <style lang="scss" scoped>
@@ -178,8 +192,6 @@ const submitSketch = () => {
 
 .tools {
   gap: 1.2rem;
-  display: flex;
-  pointer-events: auto;
 }
 
 @media screen and (max-width: $tablet) {

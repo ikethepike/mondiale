@@ -13,21 +13,24 @@
         :item-credit="itemCredit"
       />
     </div>
-    <div class="options card-options two-up">
-      <button
-        v-for="option in options"
-        :key="option"
-        class="option card-option"
-        type="button"
-        @click="emit('pick', option)"
-      >
-        <CountryTileFlag class="option-flag" :country="getCountry(option)" />
-        <span>{{ countryName(option) }}</span>
-      </button>
-    </div>
+    <GateOptionsDock>
+      <div class="options card-options two-up">
+        <button
+          v-for="option in options"
+          :key="option"
+          class="option card-option"
+          type="button"
+          @click="emit('pick', option)"
+        >
+          <CountryTileFlag class="option-flag" :country="getCountry(option)" />
+          <span>{{ countryName(option) }}</span>
+        </button>
+      </div>
+    </GateOptionsDock>
   </div>
 </template>
 <script lang="ts" setup>
+import GateOptionsDock from '~/components/challenge/individual/GateOptionsDock.vue'
 import ZoomableImage from '~/components/challenge/ZoomableImage.vue'
 import SourceInfo from '~/components/feedback/SourceInfo.vue'
 import { countryName, getCountry } from '~~/lib/country'
@@ -104,11 +107,5 @@ const emit = defineEmits<{ pick: [iso: ISOCountryCode] }>()
 .card-option {
   gap: 1rem;
   padding: 1.2rem;
-}
-
-@media (max-width: $tablet) {
-  .card-options {
-    padding: 0 1.6rem;
-  }
 }
 </style>

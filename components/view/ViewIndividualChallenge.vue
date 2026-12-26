@@ -11,6 +11,7 @@
       ref="promptHost"
       :attributions="promptSources"
       :attribution-credit="promptCredit"
+      :class="{ 'on-verdict': verdictShown }"
       :compact="!verdictShown && GATE_VIEWS[variant].compactPrompt"
     >
       <Transition name="caption" mode="out-in">
@@ -59,21 +60,30 @@
          camera still frames the subject in the band above, but no
          suggest-berth: cards never open a downward list. -->
     <footer
-      v-if="GATE_VIEWS[variant].typedConsole"
-      v-show="!verdictShown"
+      v-if="GATE_VIEWS[variant].typedConsole || GATE_VIEWS[variant].cardOptions"
+      v-show="!verdictShown && (GATE_VIEWS[variant].typedConsole || isPhone)"
       id="gate-footer"
       ref="gateFooter"
       :class="{
         'suggest-berth':
+          GATE_VIEWS[variant].typedConsole &&
           !challenge?.options &&
           (GATE_VIEWS[variant].suggestions !== false ||
             (GATE_VIEWS[variant].easySuggestions && isEasy)),
       }"
     />
+
+    <ChallengeTimerRadial
+      v-if="cornerClock"
+      class="corner-clock"
+      :value="cornerClock.value"
+      :total="cornerClock.total"
+    />
   </div>
 </template>
 <script lang="ts" setup>
 import BrowseContinue from '~/components/challenge/BrowseContinue.vue'
+import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import { GATE_VIEWS, gateRevealFor } from '~/components/challenge/individual/dispatch'
 import ChallengeResult from '~/components/feedback/ChallengeResult.vue'
@@ -97,6 +107,8 @@ import {
 } from '~~/lib/parties'
 import { politicalLeader } from '~~/lib/leaders'
 import { spokenLanguages } from '~~/lib/language-rounds'
+import { gateClockFor } from '~~/lib/gate-timing'
+import { GATE_CAP_WARNING_SECONDS } from '~~/lib/round-beats'
 import { countriesSpending, currencyName } from '~~/lib/currency'
 import { useClientEvents } from '~~/lib/events/client-side'
 import { BERTH_GAP_PX, claimMapBerth } from '~~/lib/map-berth'
@@ -131,10 +143,22 @@ const {
   browseReveal,
   holdUntil,
   finishBeat,
+  deadline,
 } = provideGateChallenge()
 
 // The browsable reveal's countdown: the server's hold, which Continue beats.
 const { secondsOnClock: browseSecondsLeft } = useDeadlineClock(() => holdUntil.value)
+
+const { secondsOnClock: secondsToDeadline } = useDeadlineClock(() => deadline.value)
+/** A map gate's own clock, or the last stretch before an untimed gate's cap. */
+const cornerClock = computed(() => {
+  if (showInterstitial.value || status.value || deadline.value === undefined) return undefined
+  const clock = gateClockFor(variant.value)
+  if (clock && !GATE_VIEWS[variant.value].mapAnswer) return undefined
+  if (!clock && secondsToDeadline.value > GATE_CAP_WARNING_SECONDS) return undefined
+  const total = clock?.seconds ?? GATE_CAP_WARNING_SECONDS
+  return { value: Math.min(total, secondsToDeadline.value), total }
+})
 
 const details = computed(() =>
   challenge.value ? getChallengeDetails(challenge.value.id) : undefined
@@ -510,10 +534,19 @@ const gateLesson = computed(() => {
   }
 })
 
+const mapIsScenery = computed(() => {
+  const { typedConsole, mapAnswer } = GATE_VIEWS[variant.value]
+  return !typedConsole && !mapAnswer
+})
+
 onBeforeMount(() => {
   // Clear out our global state — each gate view then sets what it needs
   // (solo for the shape mysteries, labels and focus for errata).
   clearBoard()
+  if (mapIsScenery.value && !status.value) gameStore.map.solo = true
+})
+watch(status, landed => {
+  if (landed && mapIsScenery.value) gameStore.map.solo = false
 })
 onBeforeUnmount(clearBoard)
 </script>
@@ -575,6 +608,16 @@ header .result {
   overscroll-behavior: contain;
 }
 
+.corner-clock {
+  --clock-size: 5.2rem;
+  --clock-seconds-size: 1.7rem;
+  right: calc(1.6rem + var(--safe-right));
+  bottom: max(calc(1.6rem + var(--bottom-clearance)), calc(var(--footer-band, 0px) + 0.8rem));
+  z-index: 3;
+  position: absolute;
+  pointer-events: none;
+}
+
 // The browsable reveal's exit, docked under the record; the shared button
 // owns its own width discipline.
 .browse-continue {
@@ -586,9 +629,8 @@ header .result {
 // The provenance ⓘ hangs off the prompt's true corner (top:0 right:0), which
 // in this shell rides the verdict card's border radius — half on the card,
 // half off, and its opened panel with it. Tuck it inside the card's head
-// padding instead; during the question beat the centred captions leave the
-// corner clear, so one inset serves both beats.
-header :deep(.prompt .prompt-corner) {
+// padding instead.
+header.on-verdict :deep(.prompt .prompt-corner) {
   top: 1.1rem;
   right: 1.2rem;
 }

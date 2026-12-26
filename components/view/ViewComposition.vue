@@ -384,6 +384,8 @@ const start = () => {
 @use '~/assets/scss/rules/dot-crowd' as *;
 @use '~/assets/scss/rules/ink' as *;
 
+$dropTarget: 4.4rem;
+
 footer {
   display: flex;
   flex-direction: column;
@@ -455,7 +457,7 @@ footer {
   padding-top: 0.25rem;
   border-top: 0.12rem solid ink(0.25);
   color: ink(0.6);
-  font-size: 0.72rem;
+  font-size: 1.05rem;
   text-align: center;
   white-space: nowrap;
 }
@@ -465,6 +467,7 @@ footer {
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
+  min-width: $dropTarget;
   padding: 0;
   border: 0;
   background: none;
@@ -504,7 +507,7 @@ footer {
 
 .drop-zone {
   position: absolute;
-  inset: 0;
+  inset: min(0px, calc((100% - #{$dropTarget}) / 2));
   border-radius: 50%;
 
   > * {
@@ -538,14 +541,14 @@ footer {
   justify-content: flex-end;
   align-items: center;
   min-height: 1.9rem;
-  max-width: max(5.5rem, calc(var(--size) * var(--unit)));
+  max-width: max(6.4rem, calc(var(--size) * var(--unit)));
   line-height: 1.15;
 }
 
 .group-name {
   overflow: hidden;
   max-width: 100%;
-  font-size: 0.8rem;
+  font-size: 1.1rem;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -556,7 +559,7 @@ footer {
 }
 
 .group-share {
-  font-size: 0.8rem;
+  font-size: 1.1rem;
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
@@ -568,7 +571,7 @@ footer {
   gap: 0.4rem;
   margin: 0.3rem 0 0;
   color: ink(0.6);
-  font-size: 0.75rem;
+  font-size: 1.1rem;
 }
 
 .console {
@@ -626,7 +629,7 @@ footer {
 .card-name {
   overflow: hidden;
   max-width: 100%;
-  font-size: 0.8rem;
+  font-size: 1.1rem;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

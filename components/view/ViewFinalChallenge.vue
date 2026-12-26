@@ -17,7 +17,10 @@
       :ends-at="openingEndsAt"
       @done="opening = undefined"
     />
-    <ChallengePrompt :attributions="promptSources">
+    <ChallengePrompt
+      :attributions="promptSources"
+      :hint="armedTap ? 'Press again to confirm' : undefined"
+    >
       <!-- Lives share the corner row with the provenance ⓘ, on the counter's
            line — and stay bright under the verdict: the breaking heart IS
            part of the verdict's story. Spends are optimistic (the payload
@@ -45,7 +48,7 @@
       </template>
       <Transition name="caption" mode="out-in">
         <div v-if="!opening" :key="questionSubject" class="prompt" :class="{ dimmed: status }">
-          <span class="counter map-caption"
+          <span class="counter map-caption" :class="{ night: isNocturne }"
             >{{ currentChallengeCount }}/{{ totalChallengeCount }}</span
           >
           <OrganizationLogo
@@ -59,7 +62,7 @@
             compact
             :treaty="currentFinalChallenge.treaty"
           />
-          <h2 class="map-caption">
+          <h2 class="map-caption" :class="{ night: isNocturne }">
             {{ details?.question }}
             <!-- The club/instrument the question names, in plain words. A
                  prompt may be the first time a player has heard of it. -->
@@ -269,12 +272,14 @@ import {
   finalPickBeats,
   finalPickHits,
   finalPicksDecided,
+  confirmsMapTap,
   isMultiPick,
   madeAcceptedCountries,
   GAUNTLET_LIVES,
   getFinalChallengeDetails,
   isCorrectFinalAnswer,
   languageSpeakers,
+  COLOR_CODED_REGIONS,
   regionOfMapCode,
   spentFinalPicks,
   yearbookYear,
@@ -498,6 +503,8 @@ const picks = computed<ISOCountryCode[]>(() => {
   const held = spentFinalPicks(seatCursor.value?.spent)
   return localPicks.value.length > held.length ? localPicks.value : held
 })
+
+const isNocturne = computed(() => currentFinalChallenge.value?._type === 'city-nocturne-challenge')
 
 const progressLine = computed(() => {
   const challenge = currentFinalChallenge.value
@@ -982,6 +989,42 @@ const onMultiPick = (isoCode: string) => {
   }
 }
 
+/** The answer the first tap selected, waiting on its second. */
+const armedTap = ref<string>()
+const disarmTap = () => {
+  const armed: string[] = gameStore.map.ringed
+  if (armed.length) {
+    gameStore.map.tints = Object.fromEntries(
+      Object.entries(gameStore.map.tints).filter(
+        ([isoCode, tint]) => tint !== 'endpoint' || !armed.includes(isoCode)
+      )
+    )
+  }
+  armedTap.value = undefined
+  gameStore.map.ringed = []
+}
+watch([questionSubject, answered], disarmTap)
+
+/** True once the same answer is tapped twice; a first tap only selects it. */
+const confirmTap = (isoCode: string): boolean => {
+  const challenge = currentFinalChallenge.value
+  const region = challenge?._type === 'region-challenge' ? regionOfMapCode(isoCode) : undefined
+  const tap = region ?? isoCode
+  if (armedTap.value === tap) return true
+  disarmTap()
+
+  const selectable = membershipCountries.value.length
+    ? (membershipCountries.value as string[]).includes(isoCode)
+    : isValidISOCode(isoCode) || !!region
+  if (!selectable) return false
+  armedTap.value = tap
+  gameStore.map.ringed = (region ? COLOR_CODED_REGIONS[region].countries : [isoCode]).filter(
+    isValidISOCode
+  )
+  if (!region) gameStore.map.tints[isoCode as ISOCountryCode] = 'endpoint'
+  return false
+}
+
 const onMapClick = (event: Event) => {
   if (!isMapClickEvent(event)) return
   if (opening.value) return
@@ -990,6 +1033,7 @@ const onMapClick = (event: Event) => {
   if (answered.value) return
   if (!currentFinalChallenge.value) return
   const { isoCode } = event.detail
+  if (confirmsMapTap(currentFinalChallenge.value) && !confirmTap(isoCode)) return
 
   switch (currentFinalChallenge.value._type) {
     case 'region-challenge':

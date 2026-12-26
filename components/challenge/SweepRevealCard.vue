@@ -180,6 +180,7 @@ const verdictLine = computed(() => {
 .sweep-reveal {
   gap: 1.2rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   padding-top: 0.4rem;
 
@@ -361,6 +362,11 @@ const verdictLine = computed(() => {
   padding: 0;
   min-width: 0;
   flex: 1;
+
+  :deep(.chip-name) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .slot-pawn {

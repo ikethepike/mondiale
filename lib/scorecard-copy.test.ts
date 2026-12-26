@@ -26,6 +26,13 @@ describe('scorecardExplainer', () => {
     }
   })
 
+  it("voices no other kind in the ranking's scoring", () => {
+    const ranking = scorecardExplainer({ kind: 'ranking' })
+    for (const kind of EVERY_KIND.filter(kind => kind !== 'ranking')) {
+      expect(scorecardExplainer({ kind }), `'${kind}' reads as a ranking`).not.toBe(ranking)
+    }
+  })
+
   it('counts border crossings in singular and plural', () => {
     const one = scorecardExplainer({
       kind: 'traversal',

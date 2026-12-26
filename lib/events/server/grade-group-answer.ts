@@ -514,9 +514,8 @@ export const gradeGroupAnswer = async ({
       const challenge = expectChallengeType(roundChallenge, 'sketch-challenge')
       const drawn = isSketchSubmission(submission.sketch) ? submission.sketch : undefined
       answer = {
-        // An absent seat drew nothing — the scorecard must not show it as
-        // having "submitted" the answer.
-        submitted: absent ? [] : [challenge.country],
+        // A seat that drew nothing must not read as having "submitted" the answer.
+        submitted: absent || !drawn ? [] : [challenge.country],
         correct: [challenge.country],
         ...(drawn ? { sketch: drawn } : {}),
       }

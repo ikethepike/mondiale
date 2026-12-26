@@ -6,7 +6,14 @@
       kind="hot-cold"
       title="Find the mystery country"
       :stakes="`Every country you click drops a compass pointing toward the mystery country, and tells you how far off you are. You have ${challenge.maximumGuesses} probes — the fewer you spend, the more you score.`"
-      @done="begin()"
+      @done="begin({ onTimeout: submitRound })"
+    />
+
+    <ChallengeTimerRadial
+      v-if="!showInterstitial && !submitted"
+      class="round-clock"
+      :value="secondsLeft"
+      :total="duration"
     />
 
     <ProbeZones v-if="!showInterstitial" :probes="probes" />
@@ -52,6 +59,7 @@
   </div>
 </template>
 <script lang="ts" setup>
+import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import ProbeCompasses from '~/components/challenge/ProbeCompasses.vue'
 import ProbeZones from '~/components/challenge/ProbeZones.vue'
@@ -89,6 +97,8 @@ const {
   challenge,
   showInterstitial,
   submitted,
+  secondsLeft,
+  duration,
   begin,
   announce,
   entries,

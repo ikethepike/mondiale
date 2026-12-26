@@ -6,6 +6,7 @@ import type {
 import type { WaterFacts } from '~~/data/water-facts.gen'
 import type { TongueFacts } from '~~/data/tongue-facts.gen'
 import { formatCompact, formatKm, formatNumber } from '~~/lib/number'
+import { BEAT_POINTS } from '~~/lib/government'
 import { isChallengeOfType } from '~~/lib/rounds'
 import { terrainFamily, type TerrainFamily } from '~~/lib/terrain'
 import { boardLabel } from '~~/lib/variant'
@@ -49,7 +50,7 @@ const traversalExplainer = (context: ScorecardCopyContext): string => {
     : `That link crosses ${crossings(walked)}; the shortest crosses ${shortest} — every extra crossing and stray guess costs points.`
 }
 
-/** The ranking fallback: the scoring band, plus the two facts the numbers alone
+/** The ranking line: the scoring band, plus the two facts the numbers alone
  *  would hide (shared places, and what an "armed conflict" actually counts). */
 const rankingExplainer = (context: ScorecardCopyContext): string => {
   const challenge = context.challenge
@@ -127,7 +128,33 @@ export const scorecardExplainer = (context: ScorecardCopyContext): string => {
       return 'Any year that shows exactly this map pays in full — the further outside them, the less.'
     case 'empire':
       return 'Naming the ghost pays the smaller share — the earlier the buzz, the more of it. The rest is for tracing its lands: points scale with how closely your taps match its core.'
-    default:
+    case 'mother-tongue':
+      return 'Points scale with countries found — wrong names each cost one, places where it is only a minority tongue nothing.'
+    case 'government':
+      return `Naming who governs pays ${BEAT_POINTS.party}, their seats ${BEAT_POINTS.seats}, and sorting the benches up to ${BEAT_POINTS.sides} — a share for each party on its right side.`
+    case 'ghost-state':
+      return 'Tapping the place itself, or the country that claims it, pays in full. A near miss pays less the further off it lands.'
+    case 'no-mans-land':
+      return 'Points scale with how closely the names match the real claimants — a missed claimant and a wrong one cost alike.'
+    case 'pin-landmark':
+      return 'The closer the pin, the bigger the score — anywhere in the right city pays in full.'
+    case 'heritage-hunt':
+      return 'Each photo pays for how close the pin landed, plus a bonus for landing closer than the rest of the table.'
+    case 'trend-race':
+      return 'The country that moved most pays in full — each place further down the race pays less, and last pays nothing.'
+    case 'border-chain':
+      return 'Outlasting the table pays most of the pot; the rest goes on how many links you added.'
+    case 'atlas':
+      return context.challenge &&
+        isChallengeOfType(context.challenge, 'atlas-challenge') &&
+        context.challenge.placementOnly
+        ? 'Only outlasting the table pays — the longer you stayed in, the bigger the score.'
+        : 'Outlasting the table pays most of the pot; the rest goes on the links you added and the dead ends you sprang.'
+    case 'manhunt':
+      return 'The Despot is paid for turns survived and vaults looted. Detectives split a pot by how close their last marker landed — a far bigger one if the Despot was caught, with a bonus for the capture.'
+    case 'unique-or-bust':
+      return 'An answer pays only if nobody else at the table gave it — a shared one pays nobody.'
+    case 'ranking':
       return rankingExplainer(context)
   }
 }

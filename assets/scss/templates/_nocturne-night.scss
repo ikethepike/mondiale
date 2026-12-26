@@ -48,3 +48,19 @@ body.nocturne-night {
     opacity: 0;
   }
 }
+
+// The prompt column wears the night instead of the cream pill: over a black
+// map the parchment caption is the brightest thing on screen, and it fights
+// the stars for the eye. The recipe stays ChallengePrompt's — this only
+// repaints it.
+.map-caption.night {
+  border: none;
+  background: none;
+  backdrop-filter: none;
+  color: hsla(45, 96%, 90%, 0.95);
+  text-shadow: 0 0.1rem 1.2rem hsla(216, 58%, 4%, 0.95);
+
+  &.sub {
+    color: hsla(216, 30%, 80%, 0.9);
+  }
+}

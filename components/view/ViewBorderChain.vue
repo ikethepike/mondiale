@@ -186,7 +186,7 @@ const {
     }
     return { seaLinks }
   },
-  frame: current => current.chains.flat(),
+  frame: current => liveChain(current).slice(-2),
   trapProof: sprung => sprung.doors.map(door => door.isoCode),
 })
 

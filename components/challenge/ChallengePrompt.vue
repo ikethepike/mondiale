@@ -1,6 +1,6 @@
 <template>
   <header class="challenge-prompt" :class="{ compact }">
-    <div class="prompt">
+    <div class="prompt" :class="{ 'has-source': attributions?.length && !$slots.corner }">
       <slot />
       <span v-if="attributions?.length || $slots.corner" class="prompt-corner">
         <slot name="corner" />
@@ -197,6 +197,10 @@ header {
 @media screen and (max-width: $tablet) {
   header {
     padding: 1.2rem 1.6rem;
+  }
+
+  .has-source :deep(h1) {
+    max-width: calc(100% - 6rem);
   }
 
   // Where the squeeze is real. Side padding stays — the pills need their

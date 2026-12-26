@@ -5,7 +5,6 @@
       Bank {{ challenge.atlas.target }} links — each name begins where the last one ended, or shares
       its ending{{ challenge.atlas.overlaps ? ' (a shared ending pays its length)' : '' }}
     </span>
-    <ChallengeTimerRadial class="gate-clock" :value="secondsLeft" :total="ATLAS_SECONDS" />
 
     <AtlasChainRail
       :chain="atlasChain"
@@ -39,25 +38,27 @@
 
     <Teleport v-if="footerReady" to="#gate-footer">
       <div class="guess-box">
-        <!-- Pure recall — except on easy, where the dropdown returns from the
-             third typed character: you still recall how a name STARTS, the
-             list only saves the typing. -->
-        <CountryGuessInput
-          ref="guessInput"
-          :suggest="isEasy"
-          :suggest-from="ATLAS_EASY_SUGGEST_FROM"
-          :excluded="atlasChain"
-          :placeholder="`${openersLabel}, or an ending…`"
-          @guess="onGuess"
-          @miss="bounce('No country by that name')"
-        />
+        <ChallengeConsole :value="secondsLeft" :total="ATLAS_SECONDS">
+          <!-- Pure recall — except on easy, where the dropdown returns from the
+               third typed character: you still recall how a name STARTS, the
+               list only saves the typing. -->
+          <CountryGuessInput
+            ref="guessInput"
+            :suggest="isEasy"
+            :suggest-from="ATLAS_EASY_SUGGEST_FROM"
+            :excluded="atlasChain"
+            :placeholder="`${openersLabel}, or an ending…`"
+            @guess="onGuess"
+            @miss="bounce('No country by that name')"
+          />
+        </ChallengeConsole>
       </div>
     </Teleport>
   </template>
 </template>
 <script lang="ts" setup>
+import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import AtlasChainRail from '~/components/challenge/AtlasChainRail.vue'
-import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import {

@@ -204,7 +204,7 @@ const lights = computed<NightLight[]>(() =>
         lat: star.lat,
         lng: star.lng,
         state: named ? 'lit' : 'missed',
-        size: 1.1,
+        size: 1.6,
         label,
         sublabel:
           label.toLowerCase() === star.name.toLowerCase()
@@ -218,7 +218,7 @@ const lights = computed<NightLight[]>(() =>
       lat: star.lat,
       lng: star.lng,
       state: 'pulsing',
-      size: 1.1,
+      size: 1.6,
       ...(initialsUnlocked.value && initial ? { label: `${initial}…` } : {}),
       badge: `${index + 1}`,
     }
@@ -244,21 +244,6 @@ watch(revealed, live => {
 })
 </script>
 <style lang="scss" scoped>
-// The prompt column wears the night instead of the cream pill: over a black
-// map the parchment caption is the brightest thing on screen, and it fights
-// the stars for the eye. The recipe stays ChallengePrompt's — this only
-// repaints it.
-.map-caption.night {
-  border: none;
-  background: none;
-  color: hsla(45, 96%, 90%, 0.95);
-  text-shadow: 0 0.1rem 1.2rem hsla(216, 58%, 4%, 0.95);
-
-  &.sub {
-    color: hsla(216, 30%, 80%, 0.9);
-  }
-}
-
 // Chips over the console, so the room's ephemeral traffic reads against the
 // dark rather than under the input.
 footer {

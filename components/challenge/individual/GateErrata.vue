@@ -8,7 +8,6 @@
           : 'Tap the country that isn’t what the map says'
       }}
     </span>
-    <ChallengeTimerRadial class="gate-clock" :value="secondsLeft" :total="ERRATA_SECONDS" />
     <span class="hint map-caption" :class="{ visible: showDoubleTapHint }">
       Press again to confirm
     </span>
@@ -28,14 +27,12 @@
   </template>
 </template>
 <script lang="ts" setup>
-import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import { shuffleArray } from '~~/lib/arrays'
 import { countryName } from '~~/lib/country'
 import { useClientEvents } from '~~/lib/events/client-side'
 import { GATE_HINT_BITE_STEPS, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
 import { useGateChallenge, useGateClock } from '~~/lib/use-gate-challenge'
-import { ERRATA_SECONDS } from '~~/lib/gate-timing'
 import { isMapClickEvent } from '~~/types/events.types'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'
 import type { ISOCountryCode } from '~~/types/geography.types'
@@ -49,7 +46,7 @@ const showDoubleTapHint = ref(false)
 /** Innocents the bought hint has struck off — dimmed and no longer tappable. */
 const cleared = ref(new Set<ISOCountryCode>())
 
-const { secondsLeft, elapsedFraction, stop } = useGateClock({
+const { elapsedFraction, stop } = useGateClock({
   // The map has to be put right even when nobody answered — the stage taught
   // the lie either way.
   onExpire: () => {

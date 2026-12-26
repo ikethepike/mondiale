@@ -346,6 +346,7 @@ export const useGroupChallenge = <T extends TypedRoundChallenge['_type']>(
     showInterstitial,
     started,
     submitted,
+    duration: computed(() => duration.value ?? 0),
     secondsLeft,
     remainingFraction,
     elapsedFraction,

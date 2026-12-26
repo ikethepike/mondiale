@@ -18,14 +18,8 @@
       <h1 class="map-caption">
         {{ headline }}
       </h1>
-      <span class="map-caption sub beat-line">
-        <span>Photo {{ state!.beat + 1 }} of {{ challenge.slugs.length }}</span>
-        <ChallengeTimerRadial
-          v-if="!state!.revealing && !state!.finished"
-          class="beat-clock"
-          :value="secondsOnClock"
-          :total="challenge.beatSeconds"
-        />
+      <span class="map-caption sub">
+        Photo {{ state!.beat + 1 }} of {{ challenge.slugs.length }}
       </span>
       <GuessTicker :entries="entries" :players="gameStore.game?.players ?? {}" />
     </ChallengePrompt>
@@ -52,9 +46,16 @@
     />
 
     <footer v-if="canPin">
-      <ButtonFilled :disabled="!pin || locked || !started" @click="lockIn">
-        {{ locked ? 'Locked in' : 'Lock in my pin' }}
-      </ButtonFilled>
+      <div class="lock-row">
+        <ButtonFilled :disabled="!pin || locked || !started" @click="lockIn">
+          {{ locked ? 'Locked in' : 'Lock in my pin' }}
+        </ButtonFilled>
+        <ChallengeTimerRadial
+          class="lock-clock"
+          :value="secondsOnClock"
+          :total="challenge.beatSeconds"
+        />
+      </div>
     </footer>
   </div>
 </template>
@@ -170,18 +171,6 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 @use '~/assets/scss/rules/breakpoints' as *;
 
-.beat-line {
-  gap: 0.8rem;
-  display: inline-flex;
-  align-items: center;
-
-  // The shared radial dial at subline scale — no bespoke text clocks.
-  .beat-clock {
-    --clock-size: 2.8rem;
-    --clock-seconds-size: 1.1rem;
-  }
-}
-
 // The side-docked photo (placement, frame, hover swell) comes whole from
 // templates/_side-stage.scss — pin-landmark's recipe, shared.
 
@@ -235,9 +224,12 @@ footer {
     bottom: calc(12rem + var(--safe-bottom));
   }
 
-  footer {
+  .lock-row {
+    width: 100%;
+
     :deep(.button) {
-      width: 100%;
+      flex: 1;
+      min-width: 0;
     }
   }
 

@@ -363,6 +363,7 @@ export const useGateClock = (
   options: GateClockOptions
 ): {
   secondsLeft: ComputedRef<number>
+  totalSeconds: ComputedRef<number>
   remainingFraction: ComputedRef<number>
   elapsedFraction: ComputedRef<number>
   stop: () => void
@@ -407,7 +408,7 @@ export const useGateClock = (
     { immediate: true }
   )
 
-  return { secondsLeft, remainingFraction, elapsedFraction, stop }
+  return { secondsLeft, totalSeconds: seconds, remainingFraction, elapsedFraction, stop }
 }
 
 /** Injected by every `Gate*` view. Throws rather than silently no-op'ing: a
