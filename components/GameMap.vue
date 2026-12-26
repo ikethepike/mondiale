@@ -823,9 +823,7 @@ const chippedArcs = computed(() =>
   )
 )
 
-const fitSeaChips = () => {
-  if (!chippedArcs.value.length) return
-  const unitsPerPx = userUnitsPerPixel()
+const fitSeaChips = (unitsPerPx = userUnitsPerPixel()) => {
   svg.value?.querySelectorAll<SVGGElement>('.map-sea-chip-fit').forEach((chip, index) => {
     const arc = chippedArcs.value[index]
     if (!arc) return
@@ -837,7 +835,7 @@ const fitSeaChips = () => {
     )
   })
 }
-watch(seaLinkArcs, fitSeaChips, { flush: 'post' })
+watch(seaLinkArcs, () => fitSeaChips(), { flush: 'post' })
 
 // --- Camera: one viewBox drives everything ----------------------------------
 // Gestures and reveal tweens all write the viewBox directly, repainting one
@@ -1011,7 +1009,7 @@ const writeViewBox = () => {
     `${viewState.x} ${viewState.y} ${viewState.width} ${viewState.height}`
   )
   if (props.inset) echoViewBox()
-  fitSeaChips()
+  if (Math.abs(viewState.width / fittedWidth - 1) > REFIT_RATIO) fitCameraUnits()
 }
 
 const clampView = (view: typeof WORLD_VIEW, minWidth = WORLD_VIEW.width / MAX_ZOOM) => {
@@ -1773,11 +1771,13 @@ let haloLive = false
 const MARKER_MAX_GROWTH = 2
 const markerGrowth = () => clamp(WORLD_VIEW.width / viewState.width, 1, MARKER_MAX_GROWTH)
 
-const updateEffectiveZoom = () => {
-  if (!wrapper.value || !svg.value) return
-  const effectiveZoom = WORLD_VIEW.width / viewState.width
-  const pxPerUnit = (mapRect()?.width ?? viewState.width) / viewState.width
-  svg.value.classList.toggle('deep-zoom', effectiveZoom >= RING_ZOOM)
+/** A pan moves nothing here, and a zoom step this small is not worth a restyle. */
+const REFIT_RATIO = 0.01
+let fittedWidth = 0
+
+const fitCameraUnits = () => {
+  if (!svg.value) return
+  const unitsPerPx = userUnitsPerPixel()
   // THREE sizing registers, and picking the wrong one is the recurring bug
   // here — pick by what the element IS, not by which var is nearest:
   //
@@ -1791,14 +1791,27 @@ const updateEffectiveZoom = () => {
   // The trap: --stroke-zoom is `1` at world view, so a frame-sized element
   // comes out `r * cssWidth / 2000` — fine on the 1280px desktop it was tuned
   // on, a speck on a 430px phone.
-  svg.value.style.setProperty('--stroke-zoom', String(1 / Math.max(1, effectiveZoom)))
-  svg.value.style.setProperty('--screen-unit', String(userUnitsPerPixel()))
+  svg.value.style.setProperty(
+    '--stroke-zoom',
+    String(1 / Math.max(1, WORLD_VIEW.width / viewState.width))
+  )
+  svg.value.style.setProperty('--screen-unit', String(unitsPerPx))
   // The third register, for anything the eye must FIND (the no-man's-land
   // marker): a screen-pixel floor that still grows
   // with the camera, so zooming in feels like approaching the thing rather
   // than watching it hold still. Capped — past MARKER_MAX_GROWTH the ring
   // would swallow the nine-metre rock it points at.
-  svg.value.style.setProperty('--marker-unit', String(userUnitsPerPixel() * markerGrowth()))
+  svg.value.style.setProperty('--marker-unit', String(unitsPerPx * markerGrowth()))
+  fitSeaChips(unitsPerPx)
+  fittedWidth = viewState.width
+}
+
+const updateEffectiveZoom = () => {
+  if (!wrapper.value || !svg.value) return
+  const effectiveZoom = WORLD_VIEW.width / viewState.width
+  const pxPerUnit = (mapRect()?.width ?? viewState.width) / viewState.width
+  svg.value.classList.toggle('deep-zoom', effectiveZoom >= RING_ZOOM)
+  fitCameraUnits()
   const dotRadius = 3.5 / Math.max(1, effectiveZoom)
   svg.value.querySelectorAll<SVGCircleElement>('.micro-marker').forEach(dot => {
     const footprint = Number(dot.dataset.footprint) || 0
@@ -1996,7 +2009,7 @@ const settleSoon = () => {
 
 // The gesture loop eases the rendered view toward targetView every frame and
 // carries pan momentum after release — this is where the "zip" lives. It
-// re-arms the settle timer while moving so strokes/LOD/dots update once the
+// re-arms the settle timer while moving so LOD/dots update once the
 // glide actually ends.
 const ZOOM_SMOOTHING = 0.35
 const MOMENTUM_DECAY_MS = 260

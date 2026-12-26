@@ -145,6 +145,12 @@ export const chainHead = (state: ChainTurnState<unknown>): ISOCountryCode | unde
   return chain[chain.length - 1]
 }
 
+/** The open moves that cross water rather than a land border. */
+export const openCrossings = (state: BorderChainState, rules: GameRules): ISOCountryCode[] => {
+  const head = chainHead(state)
+  return head ? openMoves(state, rules).filter(isoCode => isStraitHop(head, isoCode)) : []
+}
+
 /** Legal extensions of the live chain: connected to the head, unused, on the board. */
 export const openMoves = (state: BorderChainState, rules: GameRules): ISOCountryCode[] => {
   const head = chainHead(state)
