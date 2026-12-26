@@ -10,7 +10,7 @@
  *
  *   Kosovo        18 governments call it a country; Russia and India call it a
  *                 province of Serbia; 11 say nothing is there.
- *   Somaliland    exactly one recognizer — Taiwan, itself contested.
+ *   Somaliland    two recognizers — Taiwan, itself contested, and Israel.
  *   N. Cyprus     exactly one — Turkey. The US alone refuses "unrecognized".
  *   Transnistria  zero. Not even Russia, which recognizes Abkhazia and
  *                 South Ossetia but drew the line here.
@@ -300,10 +300,10 @@ const parseNote = (note: string) => {
  * every frozen conflict right:
  *
  *   FCLASS_<POV> === 'Admin-0 country'
- *     → Somaliland: TW alone.  N. Cyprus: TR alone.
+ *     → Somaliland: TW and IL.  N. Cyprus: TR alone.
  *     → Abkhazia and South Ossetia: RU alone, of the 33 POVs. (In the wider
- *       world four more UN members recognize them — Nicaragua 2008, Venezuela
- *       2009, Nauru 2009, Syria 2018 — but none is a POV column here.)
+ *       world three more UN members recognize them — Nicaragua 2008, Venezuela
+ *       2009, Syria 2018 — but none is a POV column here.)
  *     → Transnistria: nobody. Moscow keeps ~1,500 troops in
  *       Transnistria guarding the Cobasna depot and still draws it inside
  *       Moldova; it never extended the August 2008 Abkhazia / South Ossetia
@@ -593,6 +593,8 @@ const main = async () => {
       for (const [pov, assignment] of Object.entries(correction.setPov ?? {})) {
         if (povs[pov]) povs[pov] = { ...povs[pov], assignment: assignment as RecognitionAssignment }
       }
+      for (const pov of correction.recognize ?? [])
+        povs[pov] = { assignment: 'SELF', fclass: 'country', recognizes: true }
       const dropped = new Set(correction.drop ?? [])
       if (dropped.size)
         correctedPovs = Object.fromEntries(
@@ -676,7 +678,7 @@ const main = async () => {
       .map(([pov]) => pov)
 
   // The four frozen conflicts, each with the recognizer the world actually has.
-  assert(recognizers(byId('somaliland')).join() === 'TW', 'Somaliland: Taiwan alone')
+  assert(recognizers(byId('somaliland')).join() === 'TW,IL', 'Somaliland: Taiwan and Israel')
   assert(recognizers(byId('n-cyprus')).join() === 'TR', 'N. Cyprus: Turkey alone')
   assert(recognizers(byId('abkhazia')).join() === 'RU', 'Abkhazia: Russia alone (of these 33 POVs)')
   assert(recognizers(byId('south-ossetia')).join() === 'RU', 'S. Ossetia: Russia alone')

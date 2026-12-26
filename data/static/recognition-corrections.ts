@@ -6,9 +6,8 @@
  * real-world recognitions, and they contain outright errors. This overlay is
  * the single documented place to fix them — never edit the vendor cache.
  *
- * Mirrors the shape of data/static/membership-corrections.ts.
- *
- * `setPov` patches individual POV cells. `drop` removes POVs entirely.
+ * `setPov` patches who a POV draws it inside. `recognize` lists POVs that have since
+ * recognized it as a state. `drop` removes POVs entirely.
  * Re-run `bun run generate:recognition` after editing.
  */
 
@@ -24,12 +23,15 @@ export type RecognitionAssignment =
 export const RECOGNITION_CORRECTIONS: {
   [territoryId: string]: {
     setPov?: Record<string, RecognitionAssignment>
+    recognize?: string[]
     drop?: string[]
   }
 } = {
   // NE encodes ADM0_A3_GB = SRB, i.e. that the United Kingdom considers Kosovo
   // part of Serbia. The UK recognized Kosovo on 18 February 2008.
   KOS: { setPov: { GB: 'SELF' } },
+  // Israel recognized Somaliland on 26 December 2025.
+  SOL: { recognize: ['IL'] },
 }
 
 /**

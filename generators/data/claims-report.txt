@@ -96,6 +96,6 @@ Lies that ring true (most tempting 40):
   0.90 [minor] Hungary shares a land border with Bulgaria.
 
 Sheets dealable per difficulty:
-  easy    48 subjects
-  normal  95 subjects
-  hard    108 subjects
+  easy    47 subjects
+  normal  96 subjects
+  hard    110 subjects

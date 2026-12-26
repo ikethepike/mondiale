@@ -44,6 +44,7 @@ export const ATLAS_SPELLINGS: Partial<Record<ISOCountryCode, readonly string[]>>
   CZ: ['Czech Republic'],
   CV: ['Cape Verde'],
   SZ: ['Swaziland'],
+  NR: ['Nauru'],
   CI: ['Ivory Coast'],
   TL: ['East Timor'],
   VA: ['Vatican City'],

@@ -245,6 +245,7 @@ const COUNTRY_ALIASES: { [alias: string]: ISOCountryCode } = {
   'holy see': 'VA',
   bosnia: 'BA',
   swaziland: 'SZ',
+  nauru: 'NR',
   'cape verde': 'CV',
   korea: 'KR',
 }

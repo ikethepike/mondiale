@@ -175,11 +175,10 @@ const FOOTNOTES: Record<string, string> = {
   // Moscow recognized Abkhazia and South Ossetia in August 2008 and never did
   // the same here — while stationing ~1,500 troops at the Cobasna depot.
   transnistria: 'Not even Moscow, which has kept troops there since 1992.',
-  // Its sole recognizer is itself recognized by fewer than half the world.
   somaliland:
-    'Its only recognizer is Taiwan, which most of the world will not call a country either.',
-  abkhazia: 'Four other UN members recognize it: Nicaragua, Venezuela, Nauru and Syria.',
-  'south-ossetia': 'Four other UN members recognize it: Nicaragua, Venezuela, Nauru and Syria.',
+    'Only Israel and Taiwan call it a country. Israel became the first UN member to, in December 2025.',
+  abkhazia: 'Three other UN members recognize it: Nicaragua, Venezuela and Syria.',
+  'south-ossetia': 'Three other UN members recognize it: Nicaragua, Venezuela and Syria.',
   'n-cyprus': 'Turkey alone. Every other government treats it as occupied Cyprus.',
   // NE gives Taiwan its own POV column, so it "recognizes itself". About a
   // dozen UN members plus the Holy See recognize it; most of the rest draw it
@@ -196,8 +195,8 @@ const FOOTNOTES: Record<string, string> = {
  *
  * Deliberately no counts. Natural Earth carries 31 points of view, not 195,
  * so "not one of 31 governments" implies a survey of the world that this
- * dataset never took — and for Abkhazia it is simply false: five UN members
- * recognize it, four of which have no POV column here. The `<dl>` states what
+ * dataset never took — and for Abkhazia it is simply false: four UN members
+ * recognize it, three of which have no POV column here. The `<dl>` states what
  * the data supports; the footnote carries what it cannot.
  */
 const recognitionLines = computed(() => {

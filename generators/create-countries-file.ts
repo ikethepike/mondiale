@@ -825,6 +825,9 @@ export const getDemonyms = (data: FactbookResponse): string[] => {
   return [...forms]
 }
 
+/** Renames since the Factbook mirror stopped updating in January 2026. */
+const RENAMED: Partial<Record<ISOCountryCode, string>> = { NR: 'Naoero' }
+
 export const getNames = ({
   data,
   isoCode,
@@ -870,6 +873,9 @@ export const getNames = ({
   const demonyms = getDemonyms(data)
   // The Factbook publishes no nationality for Palestine.
   if (isoCode === 'PS' && !demonyms.length) demonyms.push('palestinian')
+
+  const renamed = RENAMED[isoCode as ISOCountryCode]
+  if (renamed) return { local: renamed, english: renamed, demonyms }
 
   return {
     local: removeAfterCharacter(removeParentheticals(output.local), ';'),
