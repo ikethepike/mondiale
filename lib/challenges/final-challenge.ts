@@ -22,7 +22,7 @@ import { pickSunsetWindow } from '~~/lib/sunset-window'
 import { SUNSET_TUNING, sunsetQuota, sunsetSeconds } from '~~/lib/sunset-pace'
 import { finalLightInTime } from '~~/lib/final-timing'
 import type {
-  BornChallenge,
+  BirthOrderChallenge,
   BoundaryChallenge,
   ChangeChallenge,
   CityNocturneChallenge,
@@ -56,6 +56,7 @@ import {
 import type { CountryColorGrouping } from '~~/types/map.type'
 import { OrganizationVector } from '~~/types/organization.type'
 import type { SeatCursor } from '~~/types/seat.types'
+import { countsAsBirthPick, pickBirthOrder, replayBirthOrder } from '../birth-order'
 import { sample, sampleMany, shuffleArray, weightedPick } from '../arrays'
 import {
   countryEndonym,
@@ -102,7 +103,7 @@ export const eligibleFinalTypes = (game: Game, pool: ISOCountryCode[]): FinalCha
     'language-challenge',
     'min-challenge',
     'max-challenge',
-    'born-challenge',
+    'birth-order-challenge',
     'made-challenge',
     // Easy-friendly since the quota scales with difficulty (1/2/3 cities)
     'city-nocturne-challenge',
@@ -140,7 +141,7 @@ const FINAL_DEALERS: Record<FinalChallengeType, FinalDealer> = {
   'treaty-challenge': pool => getTreatyChallenge(pool),
   'scales-challenge': pool => getScalesChallenge(pool),
   'sunset-blitz-challenge': (pool, difficulty) => getSunsetBlitzChallenge(pool, difficulty),
-  'born-challenge': (pool, difficulty) => getBornChallenge(pool, difficulty),
+  'birth-order-challenge': (pool, difficulty) => pickBirthOrder(pool, difficulty),
   'made-challenge': pool => getMadeChallenge(pool),
   'city-nocturne-challenge': (pool, difficulty) => getCityNocturneChallenge(pool, difficulty),
   'boundary-challenge': (pool, difficulty) => getBoundaryChallenge(pool, difficulty),
@@ -453,28 +454,6 @@ const getScalesChallenge = (pool: ISOCountryCode[]): ScalesChallenge | undefined
         maxPicks: SCALES_MAX_PICKS,
         tolerance: SCALES_TOLERANCE,
       }
-    }
-  }
-  return undefined
-}
-
-const BORN_CUTOFFS = [1900, 1945, 1960, 1990, 2000]
-const BORN_QUOTA: { [difficulty in GameDifficulty]: number } = {
-  easy: 1,
-  normal: 2,
-  hard: 3,
-}
-
-const getBornChallenge = (
-  pool: ISOCountryCode[],
-  difficulty: GameDifficulty
-): BornChallenge | undefined => {
-  const quota = BORN_QUOTA[difficulty]
-  for (const year of shuffleArray([...BORN_CUTOFFS])) {
-    const qualifying = pool.filter(isoCode => bornAfter(isoCode, year)).length
-    // Enough valid answers to be findable, few enough to need real knowledge
-    if (qualifying >= Math.max(3, quota) && qualifying <= pool.length / 2) {
-      return { _type: 'born-challenge', year, quota }
     }
   }
   return undefined
@@ -1201,12 +1180,6 @@ export const BORDER_STORIES: Partial<Record<string, string>> = {
 export const boundaryStory = (countries: [ISOCountryCode, ISOCountryCode]): string | undefined =>
   BORDER_STORIES[[...countries].sort().join('|')]
 
-/** Did this country gain independence after `year`? */
-export const bornAfter = (isoCode: ISOCountryCode, year: number): boolean => {
-  const independence = COUNTRIES[isoCode].government.independence
-  return !!independence && independence.amount > year
-}
-
 /** Rows the language scorecard shows before it starts counting the tail. */
 export const LANGUAGE_REVEAL_ROWS = 8
 
@@ -1263,10 +1236,10 @@ export const acceptsFinalLight = (
   (item._type !== 'city-nocturne-challenge' || nocturneDealtCities(item).has(name))
 
 /** A question answered over several taps, each spent for good as it lands. */
-export type MultiPickChallenge = BornChallenge | EndonymChallenge | DiasporaChallenge
+export type MultiPickChallenge = BirthOrderChallenge | EndonymChallenge | DiasporaChallenge
 
 export const isMultiPick = (item: FinalChallengeItem | undefined): item is MultiPickChallenge =>
-  item?._type === 'born-challenge' ||
+  item?._type === 'birth-order-challenge' ||
   item?._type === 'endonym-challenge' ||
   item?._type === 'diaspora-challenge'
 
@@ -1277,11 +1250,12 @@ export const finalPick = (beat: number, isoCode: ISOCountryCode): string => `${b
 export const spentFinalPicks = (spent: readonly string[] | undefined): ISOCountryCode[] =>
   (spent ?? []).map(pick => pick.slice(pick.indexOf(':') + 1)).filter(isValidISOCode)
 
-export const finalPickHits = (item: MultiPickChallenge, picks: readonly ISOCountryCode[]): number =>
+export const finalPickHits = (
+  item: EndonymChallenge | DiasporaChallenge,
+  picks: readonly ISOCountryCode[]
+): number =>
   picks.filter((isoCode, beat) => {
     switch (item._type) {
-      case 'born-challenge':
-        return bornAfter(isoCode, item.year)
       case 'endonym-challenge':
         return item.countries[beat] === isoCode
       default:
@@ -1289,27 +1263,21 @@ export const finalPickHits = (item: MultiPickChallenge, picks: readonly ISOCount
     }
   }).length
 
-/** Cards a multi-pick question deals, or undefined where the hunt is open. */
-export const finalPickBeats = (item: MultiPickChallenge): number | undefined => {
-  switch (item._type) {
-    case 'endonym-challenge':
-      return item.countries.length
-    case 'diaspora-challenge':
-      return item.origins.length
-    default:
-      return undefined
-  }
-}
+/** Cards a one-at-a-time question deals. */
+export const finalPickBeats = (item: EndonymChallenge | DiasporaChallenge): number =>
+  item._type === 'endonym-challenge' ? item.countries.length : item.origins.length
 
-/** The quota is met, or can no longer be: the question takes no more taps. */
+/** The pass is made, or can no longer be: the question takes no more taps. */
 export const finalPicksDecided = (
   item: MultiPickChallenge,
   picks: readonly ISOCountryCode[]
 ): boolean => {
+  if (item._type === 'birth-order-challenge') {
+    const { won, lost } = replayBirthOrder(item, picks)
+    return won || lost
+  }
   const hits = finalPickHits(item, picks)
-  if (hits >= item.quota) return true
-  const beats = finalPickBeats(item)
-  return beats === undefined ? hits < picks.length : hits + beats - picks.length < item.quota
+  return hits >= item.quota || hits + finalPickBeats(item) - picks.length < item.quota
 }
 
 /** Whether a tap counts as an answer at all: a country already found, or the
@@ -1321,8 +1289,8 @@ export const countsAsFinalPick = (
 ): boolean => {
   if (finalPicksDecided(item, picks)) return false
   switch (item._type) {
-    case 'born-challenge':
-      return !picks.includes(isoCode)
+    case 'birth-order-challenge':
+      return countsAsBirthPick(item, picks, isoCode)
     case 'endonym-challenge':
       return !item.countries.some((dealt, beat) => dealt === isoCode && picks[beat] === isoCode)
     default:
@@ -1360,7 +1328,7 @@ export const recordedFinalAnswer = (
       return { _type: item._type, namedCountries: (lit ?? []).filter(isValidISOCode) }
     case 'city-nocturne-challenge':
       return { _type: item._type, namedCities: [...(lit ?? [])] }
-    case 'born-challenge':
+    case 'birth-order-challenge':
     case 'endonym-challenge':
     case 'diaspora-challenge': {
       if (submitted && submitted._type !== item._type) return submitted
@@ -1429,11 +1397,9 @@ export const isCorrectFinalAnswer = ({
       if (submittedAnswer._type !== challenge._type) return throwTypeMismatch()
       return finalPickHits(challenge, submittedAnswer.isoCodes) >= challenge.quota
     }
-    case 'born-challenge': {
-      if (submittedAnswer._type !== 'born-challenge') return throwTypeMismatch()
-      // Quota of distinct picks, every one of which must qualify
-      const picks = [...new Set(submittedAnswer.isoCodes)].filter(isValidISOCode)
-      return picks.length >= challenge.quota && picks.every(iso => bornAfter(iso, challenge.year))
+    case 'birth-order-challenge': {
+      if (submittedAnswer._type !== 'birth-order-challenge') return throwTypeMismatch()
+      return replayBirthOrder(challenge, submittedAnswer.isoCodes).won
     }
     case 'made-challenge': {
       if (submittedAnswer._type !== 'made-challenge') return throwTypeMismatch()
@@ -1522,13 +1488,10 @@ export const finalChallengeBriefing = (
         name: 'Odd One Out',
         rule: 'Every country lit on the map belongs, except one. Find it: one tap decides it.',
       }
-    case 'born-challenge':
+    case 'birth-order-challenge':
       return {
-        name: 'New Nations',
-        rule:
-          challenge.quota === 1
-            ? 'Find a country younger than the year you are given. One tap decides it.'
-            : `Find ${challenge.quota} countries younger than the year you are given. One wrong tap ends it.`,
+        name: 'Birth Order',
+        rule: `${challenge.countries.length} countries light up. Tap them in the order they became independent, oldest first. ${challenge.slips ? 'You can slip once.' : 'One slip ends it.'}`,
       }
     case 'made-challenge':
       return {
@@ -1635,13 +1598,8 @@ export const getFinalChallengeDetails = ({
       return {
         question: `Night is falling — name ${sunsetQuota(challenge)} of these ${challenge.countries.length} countries before the dark takes them`,
       }
-    case 'born-challenge':
-      return {
-        question:
-          challenge.quota === 1
-            ? `Select a country that gained independence after ${challenge.year}`
-            : `Select ${challenge.quota} countries that gained independence after ${challenge.year} — one wrong tap ends it`,
-      }
+    case 'birth-order-challenge':
+      return { question: 'Which became independent first? Tap them oldest to youngest' }
     case 'made-challenge':
       return {
         question: `Select a top exporter of ${challenge.commodity}`,

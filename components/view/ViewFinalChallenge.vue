@@ -74,17 +74,6 @@
           <span v-if="progressLine" class="progress map-caption" aria-live="polite">{{
             progressLine
           }}</span>
-          <ul v-if="bornPicks.length" class="country-chip-list">
-            <CountryChip
-              v-for="country in bornPicks"
-              :key="country.isoCode"
-              class="map-caption"
-              compact
-              :country="country"
-            >
-              <span>{{ country.government.independence?.amount }}</span>
-            </CountryChip>
-          </ul>
           <!-- The live beat's endonym rides the top of a staggered card deck —
                the fanned cards behind it are the endonyms still to come -->
           <Transition name="caption" mode="out-in">
@@ -130,6 +119,14 @@
       :revealed="!!status"
       @clear="clearScalesPicks"
       @weigh="submitScales"
+    />
+    <FinalBirthOrder
+      v-if="currentFinalChallenge?._type === 'birth-order-challenge' && !opening && !status"
+      :key="questionSubject"
+      :challenge="currentFinalChallenge"
+      :picks="picks"
+      :disabled="answered || gameStore.watching"
+      @pick="onMultiPick"
     />
     <!-- The easel stays up through the reveal — the true border draws itself
          in over the attempt before the next question sweeps both away -->
@@ -185,11 +182,7 @@
       :time-up="timeUp"
       @finished="onChangeFinished"
     />
-    <!-- Born In: every qualifying country wears its independence year at the reveal -->
-    <MapYearLabels
-      v-if="currentFinalChallenge?._type === 'born-challenge' && bornYearEntries.length"
-      :entries="bornYearEntries"
-    />
+    <MapYearLabels v-if="birthYearEntries.length" :entries="birthYearEntries" />
     <!-- Endonym: hits wear the country's own name for the rest of the round;
          the reveal extends the chips to the whole dealt deck -->
     <MapYearLabels
@@ -243,6 +236,7 @@
 </template>
 <script lang="ts" setup>
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
+import FinalBirthOrder from '~/components/challenge/FinalBirthOrder.vue'
 import FinalBoundary from '~/components/challenge/FinalBoundary.vue'
 import FinalCityNocturne from '~/components/challenge/FinalCityNocturne.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
@@ -254,7 +248,6 @@ import FinalChangeStage from '~/components/challenge/FinalChangeStage.vue'
 import FinalYearbook from '~/components/challenge/FinalYearbook.vue'
 import MapYearLabels from '~/components/challenge/MapYearLabels.vue'
 import TreatySeal from '~/components/challenge/TreatySeal.vue'
-import CountryChip from '~/components/country/CountryChip.vue'
 import MembershipSheet from '~/components/challenge/MembershipSheet.vue'
 import OrganizationLogo from '~/components/challenge/OrganizationLogo.vue'
 import ChallengeResult from '~/components/feedback/ChallengeResult.vue'
@@ -268,7 +261,6 @@ import { ORGANIZATION_FACTS, OrganizationVector } from '~~/types/organization.ty
 import { treatyMeta } from '~~/types/treaty.type'
 import type { Attribution } from '~~/lib/attribution'
 import {
-  bornAfter,
   boundaryStory,
   changeAccepted,
   changeDecade,
@@ -287,6 +279,7 @@ import {
   spentFinalPicks,
   yearbookYear,
 } from '~~/lib/challenges/final-challenge'
+import { birthOrder, birthYear, replayBirthOrder } from '~~/lib/birth-order'
 import { countryEndonym, countryName, getCountry } from '~~/lib/country'
 import { formatEventYear } from '~~/lib/timeline'
 import { seatVerdictOn } from '~~/lib/seat-view'
@@ -395,10 +388,8 @@ const drawReveal = () => {
         map.highlighted.add(exporter)
       }
       return
-    case 'born-challenge':
-      for (const { isoCode } of Object.values(COUNTRIES)) {
-        if (bornAfter(isoCode, challenge.year)) map.highlighted.add(isoCode)
-      }
+    case 'birth-order-challenge':
+      map.focus = [...challenge.countries]
       return
     case 'change-challenge': {
       for (const accepted of changeAccepted(challenge)) map.highlighted.add(accepted)
@@ -425,11 +416,19 @@ const drawReveal = () => {
 const paintPicks = () => {
   const challenge = currentFinalChallenge.value
   if (!isMultiPick(challenge)) return
+  if (challenge._type === 'birth-order-challenge') {
+    const { placed } = replayBirthOrder(challenge, picks.value)
+    const last = picks.value.at(-1)
+    for (const isoCode of challenge.countries) {
+      const waiting = isoCode === last ? 'stray' : 'endpoint'
+      gameStore.map.tints[isoCode] = placed.includes(isoCode) ? 'optimal' : waiting
+    }
+    return
+  }
   picks.value.forEach((isoCode, beat) => {
     const hit = finalPickHits(challenge, picks.value.slice(0, beat + 1))
     const landed = hit > finalPickHits(challenge, picks.value.slice(0, beat))
-    if (landed && challenge._type === 'born-challenge') gameStore.map.highlighted.add(isoCode)
-    else gameStore.map.tints[isoCode] = landed ? 'optimal' : 'stray'
+    gameStore.map.tints[isoCode] = landed ? 'optimal' : 'stray'
   })
 }
 
@@ -503,10 +502,9 @@ const picks = computed<ISOCountryCode[]>(() => {
 const progressLine = computed(() => {
   const challenge = currentFinalChallenge.value
   if (!isMultiPick(challenge) || status.value) return undefined
+  if (challenge._type === 'birth-order-challenge') return undefined
   const hits = finalPickHits(challenge, picks.value)
   const beats = finalPickBeats(challenge)
-  if (beats === undefined)
-    return challenge.quota > 1 ? `${hits} of ${challenge.quota} found` : undefined
   return `${Math.min(picks.value.length + 1, beats)} of ${beats} · ${hits} right · ${challenge.quota} to pass`
 })
 
@@ -549,23 +547,11 @@ const endonymLabelEntries = computed(() => {
     .map(isoCode => ({ isoCode, label: countryEndonym(isoCode)! }))
 })
 
-const bornPicks = computed(() =>
-  currentFinalChallenge.value?._type === 'born-challenge' && !status.value
-    ? picks.value.map(isoCode => COUNTRIES[isoCode])
-    : []
-)
-
-// Biggest populations first, so the collision skip drops the least-known chips
-const bornYearEntries = computed(() => {
+// The dealt countries wear their years at the reveal, landing oldest first.
+const birthYearEntries = computed(() => {
   const challenge = currentFinalChallenge.value
-  if (challenge?._type !== 'born-challenge' || !status.value) return []
-  return Object.values(COUNTRIES)
-    .filter(country => bornAfter(country.isoCode, challenge.year))
-    .sort((a, b) => (b.people.population?.amount ?? 0) - (a.people.population?.amount ?? 0))
-    .map(country => ({
-      isoCode: country.isoCode,
-      label: String(country.government.independence!.amount),
-    }))
+  if (challenge?._type !== 'birth-order-challenge' || !status.value) return []
+  return birthOrder(challenge).map(isoCode => ({ isoCode, label: String(birthYear(isoCode)) }))
 })
 
 const lesson = computed(() => {
@@ -605,16 +591,9 @@ const lesson = computed(() => {
       // OddOneOutReveal carries the dossier: what the club or instrument is,
       // how the holdout stands apart, and what it belongs to instead
       return undefined
-    case 'born-challenge': {
-      const qualifying = Object.values(COUNTRIES).filter(country =>
-        bornAfter(country.isoCode, challenge.year)
-      ).length
-      const stray = picks.value.find(isoCode => !bornAfter(isoCode, challenge.year))
-      const strayYear = stray && COUNTRIES[stray].government.independence?.amount
-      const strayLine =
-        stray && strayYear ? ` Your pick, ${countryName(COUNTRIES[stray])}: ${strayYear}.` : ''
-      return `${qualifying} countries became independent after ${challenge.year}, all lit on the map.${strayLine}`
-    }
+    case 'birth-order-challenge':
+      // BirthOrderReveal carries the timeline
+      return undefined
     case 'made-challenge':
       // MadeReveal carries the ranked card
       return undefined
@@ -781,6 +760,10 @@ const triggerMembershipChallenge = () => {
     // the camera sits on its subject. The sheet's berth claim keeps the frame
     // above the roster.
     gameStore.map.focus = [...challenge.lineup]
+  }
+  if (challenge?._type === 'birth-order-challenge') {
+    gameStore.map.focus = [...challenge.countries]
+    paintPicks()
   }
   if (challenge?._type === 'scales-challenge') {
     gameStore.map.tints[challenge.target] = 'endpoint'
@@ -986,6 +969,19 @@ const onSunsetFinished = (named: ISOCountryCode[]) => {
   submitFinalAnswer(submittedAnswer)
 }
 
+const onMultiPick = (isoCode: string) => {
+  const challenge = currentFinalChallenge.value
+  if (answered.value || !isMultiPick(challenge)) return
+  if (!isValidISOCode(isoCode) || !countsAsFinalPick(challenge, picks.value, isoCode)) return
+  const beat = picks.value.length
+  localPicks.value = [...picks.value, isoCode]
+  if (finalPicksDecided(challenge, localPicks.value)) {
+    submitFinalAnswer({ _type: challenge._type, isoCodes: localPicks.value })
+  } else {
+    void spendPick(questionSubject.value, finalPick(beat, isoCode))
+  }
+}
+
 const onMapClick = (event: Event) => {
   if (!isMapClickEvent(event)) return
   if (opening.value) return
@@ -1026,20 +1022,10 @@ const onMapClick = (event: Event) => {
         submitFinalAnswer(submittedAnswer)
       }
       break
-    case 'born-challenge':
+    case 'birth-order-challenge':
     case 'diaspora-challenge':
     case 'endonym-challenge':
-      {
-        const challenge = currentFinalChallenge.value
-        if (!isValidISOCode(isoCode) || !countsAsFinalPick(challenge, picks.value, isoCode)) return
-        const beat = picks.value.length
-        localPicks.value = [...picks.value, isoCode]
-        if (finalPicksDecided(challenge, localPicks.value)) {
-          submitFinalAnswer({ _type: challenge._type, isoCodes: localPicks.value })
-        } else {
-          void spendPick(questionSubject.value, finalPick(beat, isoCode))
-        }
-      }
+      onMultiPick(isoCode)
       break
     case 'change-challenge':
       {

@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import BirthOrderReveal from '~/components/challenge/BirthOrderReveal.vue'
 import DiasporaReveal from '~/components/challenge/DiasporaReveal.vue'
 import EndonymReveal from '~/components/challenge/EndonymReveal.vue'
 import LanguageReveal from '~/components/challenge/LanguageReveal.vue'
@@ -86,6 +87,10 @@ export const FINAL_REVEALS: Record<FinalChallengeItem['_type'], FinalReveal | un
     component: EndonymReveal,
     props: ({ challenge, picks }) => ({ challenge, picks }),
   },
+  'birth-order-challenge': {
+    component: BirthOrderReveal,
+    props: ({ challenge, picks }) => ({ challenge, picks }),
+  },
   'diaspora-challenge': {
     component: DiasporaReveal,
     props: ({ challenge, picks }) => ({ challenge, picks }),
@@ -96,7 +101,6 @@ export const FINAL_REVEALS: Record<FinalChallengeItem['_type'], FinalReveal | un
   'region-challenge': undefined,
   // The beam already shows the numbers.
   'scales-challenge': undefined,
-  'born-challenge': undefined,
   // The easel overlay draws the real line over the player's.
   'boundary-challenge': undefined,
   // The stamped page IS the reveal.
@@ -138,7 +142,7 @@ export const FINAL_PROMPT_SOURCES: Record<
   'membership-challenge': () => datasetAttribution('countries'),
   'language-challenge': () => datasetAttribution('countries'),
   'region-challenge': () => datasetAttribution('countries'),
-  'born-challenge': () => datasetAttribution('countries'),
+  'birth-order-challenge': () => datasetAttribution('countries'),
   'endonym-challenge': () => datasetAttribution('countries'),
   'made-challenge': () => datasetAttribution('commodity-exporters'),
   'treaty-challenge': () => datasetAttribution('treaties'),

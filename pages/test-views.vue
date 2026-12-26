@@ -4747,9 +4747,16 @@ const scenarios: Scenario[] = [
       ]),
   },
   {
-    id: 'final-born',
-    label: 'Final: born in (independence)',
-    build: () => finalGame([{ _type: 'born-challenge', year: 1990, quota: 3 }]),
+    id: 'final-birth-order',
+    label: 'Final: birth order (independence)',
+    build: () =>
+      finalGame([
+        {
+          _type: 'birth-order-challenge',
+          countries: ['IN', 'BR', 'UA', 'NG', 'NO'],
+          slips: 1,
+        },
+      ]),
   },
   {
     id: 'final-made',

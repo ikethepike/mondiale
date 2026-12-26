@@ -12,7 +12,6 @@ import { playableCountries } from '~~/lib/game-rules'
 import { isHeadlineLanguage, speakerRow, speaksLanguage } from '~~/lib/language-rounds'
 import { type OutlinePoint, resampleOpen } from '~~/lib/outline'
 import type {
-  BornChallenge,
   BoundaryChallenge,
   ChangeChallenge,
   DiasporaChallenge,
@@ -144,8 +143,13 @@ describe('dealFinalChallenge', () => {
   // deal, and any type missing from this list must.
   const THIN_BOARDS: Partial<Record<GameVariant, string[]>> = {
     'north-america': ['endonym-challenge', 'diaspora-challenge'],
-    'south-america': ['born-challenge', 'endonym-challenge'],
+    'south-america': ['endonym-challenge'],
   }
+
+  // South America's births crowd into 1810-1830: only hard's gap fits five.
+  const isThin = (variant: GameVariant, difficulty: GameDifficulty, type: string) =>
+    !!THIN_BOARDS[variant]?.includes(type) ||
+    (variant === 'south-america' && difficulty !== 'hard' && type === 'birth-order-challenge')
 
   it('deals every eligible type on every board at every difficulty', () => {
     const error = vi.spyOn(console, 'error')
@@ -154,7 +158,7 @@ describe('dealFinalChallenge', () => {
         const game = gameFor(variant, difficulty)
         const pool = playableCountries(game)
         for (const type of eligibleFinalTypes(game, pool)) {
-          if (THIN_BOARDS[variant]?.includes(type)) {
+          if (isThin(variant, difficulty, type)) {
             expect(dealFinalChallenge(type, game, pool), `${variant}/${difficulty}`).toBeUndefined()
             continue
           }
@@ -180,7 +184,7 @@ describe('dealFinalChallenge', () => {
       'treaty-challenge': true,
       'scales-challenge': true,
       'sunset-blitz-challenge': true,
-      'born-challenge': true,
+      'birth-order-challenge': true,
       'made-challenge': true,
       'city-nocturne-challenge': true,
       'boundary-challenge': true,
@@ -513,29 +517,16 @@ describe('the multi-pick questions', () => {
     countries: ['FI', 'DE', 'GR', 'HU', 'AL'],
     quota: 3,
   } as unknown as EndonymChallenge
-  const BORN = { _type: 'born-challenge', year: 1990, quota: 3 } as unknown as BornChallenge
 
   it('are decided once the quota is met or out of reach', () => {
     expect(finalPicksDecided(ENDONYM, ['FI', 'SE', 'SE'])).toBe(false)
     expect(finalPicksDecided(ENDONYM, ['SE', 'SE', 'SE'])).toBe(true)
     expect(finalPicksDecided(ENDONYM, ['FI', 'DE', 'GR'])).toBe(true)
-    expect(finalPicksDecided(BORN, ['HR', 'SI'])).toBe(false)
-    expect(finalPicksDecided(BORN, ['HR', 'FR'])).toBe(true)
   })
 
   it('charge nothing for a country already found', () => {
-    expect(countsAsFinalPick(BORN, ['HR'], 'HR')).toBe(false)
     expect(countsAsFinalPick(ENDONYM, ['FI'], 'FI')).toBe(false)
     expect(countsAsFinalPick(ENDONYM, ['DE'], 'DE')).toBe(true)
-  })
-
-  it('grade a born run with its wrong pick as a miss', () => {
-    expect(
-      isCorrectFinalAnswer({
-        challenge: BORN,
-        submittedAnswer: { _type: 'born-challenge', isoCodes: ['HR', 'SI', 'FR'] },
-      })
-    ).toBe(false)
   })
 
   it('rests the year dial inside its bounds, in the modern pages', () => {
@@ -1247,7 +1238,7 @@ describe('isCorrectFinalAnswer', () => {
     expect(() =>
       isCorrectFinalAnswer({
         challenge,
-        submittedAnswer: { _type: 'born-challenge', isoCodes: ['FI'] },
+        submittedAnswer: { _type: 'birth-order-challenge', isoCodes: ['FI'] },
       })
     ).toThrow(TypeError)
   })

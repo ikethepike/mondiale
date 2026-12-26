@@ -41,7 +41,7 @@ export type FinalChallengeItem =
   | TreatyChallenge
   | SunsetBlitzChallenge
   | ScalesChallenge
-  | BornChallenge
+  | BirthOrderChallenge
   | MadeChallenge
   | CityNocturneChallenge
   | BoundaryChallenge
@@ -65,7 +65,8 @@ export type FinalChallengeAnswer =
    *  (`recordedFinalAnswer`), never this set. */
   | { _type: 'sunset-blitz-challenge'; namedCountries: ISOCountryCode[] }
   | { _type: 'scales-challenge'; isoCodes: ISOCountryCode[] }
-  | { _type: 'born-challenge'; isoCodes: ISOCountryCode[] }
+  /** Every tap in order, slips included (`replayBirthOrder`). */
+  | { _type: 'birth-order-challenge'; isoCodes: ISOCountryCode[] }
   | { _type: 'made-challenge'; isoCode: ISOCountryCode }
   /** Canonical CITY_LIGHTS names lit; graded, like sunset, off the record. */
   | { _type: 'city-nocturne-challenge'; namedCities: string[] }
@@ -183,12 +184,12 @@ export interface SunsetBlitzChallenge {
   durationSeconds: number
 }
 
-/** Click `quota` distinct countries that gained independence after `year` —
- *  one wrong pick ends the round. */
-export interface BornChallenge {
-  _type: 'born-challenge'
-  year: number
-  quota: number
+/** Tap the dealt countries oldest independence first; more than `slips` wrong
+ *  taps ends it. Both sides derive the order (lib/birth-order.ts). */
+export interface BirthOrderChallenge {
+  _type: 'birth-order-challenge'
+  countries: ISOCountryCode[]
+  slips: number
 }
 
 /** Click a top exporter of `commodity` — a global top exporter (BACI trade
