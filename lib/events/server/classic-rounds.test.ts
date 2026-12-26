@@ -199,6 +199,23 @@ describe('scheduleClassicSettle', () => {
     expect(roundOf(game.id).playerTurns.a.points).toEqual({ scored: 6, maximum: 10 })
   })
 
+  it('sweeps a fixed reveal hold a late answer would stretch past the round', async () => {
+    const game = buildGame({ a: 'round' })
+    const round = game.rounds[0]
+    startClassicClock(round)
+    round.groupAnswers.a = { submitted: ['SE'], correct: ['SE'] }
+    round.playerTurns.a = { points: { scored: 6, maximum: 10 } }
+    game.players.a.cursor = testCursor('round-verdict', {
+      holdUntil: round.deadline! + 60_000,
+      verdict: { kind: 'round', subject: 'round:0', scored: 6, maximum: 10 },
+    })
+    scheduleClassicSettle(context(game), game)
+    await elapseSettle(round)
+
+    expect(store.get(game.id)!.players.a.cursor.step).toBe('scores')
+    expect(roundOf(game.id).playerTurns.a.points).toEqual({ scored: 6, maximum: 10 })
+  })
+
   it('never sweeps a seat that was never dealt into the round', async () => {
     // A late joiner still typing their name is walk-exempt but NOT in the
     // round — banking it a zero would hand it a scorecard for a round it

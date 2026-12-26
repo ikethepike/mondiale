@@ -1,6 +1,7 @@
 import {
   briefingHolds,
   classicSettleAt,
+  isBrowsableRound,
   isClassicGroupRound,
   stampClassicClock,
 } from '~~/lib/round-beats'
@@ -50,16 +51,17 @@ export const scheduleClassicSettle = (ctx: EngineContext, game: Game) => {
     const freshRound = latestRound(fresh)
     if (!freshRound || !isClassicGroupRound(freshRound.groupChallenge)) return
 
+    const browsable = isBrowsableRound(freshRound.groupChallenge)
     const stragglers = Object.values(fresh.players).filter(
       ({ cursor }) =>
         ROUND_SETTLE_STEPS.includes(cursor.step) &&
-        !(cursor.step === 'round-verdict' && (cursor.holdUntil ?? 0) > Date.now())
+        !(browsable && cursor.step === 'round-verdict' && (cursor.holdUntil ?? 0) > Date.now())
     )
     if (!stragglers.length) return
 
     // Grade whoever never answered through the SAME path a live submit
     // takes, then bank + advance the whole cohort through the one settlement
-    // ritual. A verdict still holding is left to the seat's own timer, and one
+    // ritual. A verdict still being browsed is left to the seat's own timer, and one
     // whose hold died keeps its banked answer and score; an
     // absentee's later submit lands on a spent subject and is discarded —
     // the zero stands.
