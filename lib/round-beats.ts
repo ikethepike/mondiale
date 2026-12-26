@@ -284,7 +284,7 @@ export const BOT_SWEEP_JITTER_MS = 1800
 export const BOT_CLASSIC_WINDOW: readonly [number, number] = [0.3, 0.75]
 /** A vanished socket must stay gone this long mid-race before the autopilot
  *  takes the seat over — a refresh or a tunnel must not trigger a takeover. */
-export const AUTOPILOT_GRACE_MS = 25000
+export const AUTOPILOT_GRACE_MS = 60000
 /** The returning player's catch-up interstitial hold. */
 export const AUTOPILOT_RECLAIM_HOLD_MS = 6000
 

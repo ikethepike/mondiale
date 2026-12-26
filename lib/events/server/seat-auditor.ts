@@ -15,6 +15,7 @@ import { rearmLiveRound } from './rearm-round'
 import { armedTimersFor } from './seat-cursor'
 import { LIVE_ROOM_WINDOW_MS, LIVE_ROOMS_KEY, readRenders } from '~~/lib/debug-rooms'
 import { logSeatLine } from './seat-journal'
+import { seatsAPlayer } from './table-presence'
 
 /**
  * The production auditor: a periodic sweep of every live room this machine
@@ -130,7 +131,9 @@ export const startSeatAuditor = ({ io, redis }: { io: GameServer; redis: Redis }
         await markLiveRoom(redis, gameId)
         await enqueueGameTask(gameId, async () => {
           const game = await server.fetchGame(gameId)
-          if (game?.started) await sweepGame({ io, redis }, game, [...connected])
+          // With only spectators left the table is held on purpose, not stuck.
+          if (!game?.started || !seatsAPlayer(game, connected)) return
+          await sweepGame({ io, redis }, game, [...connected])
         })
       })().catch(error => console.error(`Seat audit failed for ${gameId}`, error))
     }

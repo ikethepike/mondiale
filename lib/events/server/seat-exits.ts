@@ -46,6 +46,7 @@ import { advanceSeat, capDeadline } from './seat-cursor'
 import { recordCheckpoint } from './seat-journal'
 import { isCleanSweepChallenge, scheduleSweepTimeout } from './sweep-beats'
 import { scheduleClassicBriefingTimeout } from './classic-briefing'
+import { isPlayerPresent } from './table-presence'
 import { isTimelineChallenge, scheduleTimelineTimeout, startTimelineClock } from './timeline-turns'
 import { isUniqueOrBustChallenge, scheduleUniqueTimeout } from './unique-beats'
 
@@ -472,8 +473,12 @@ export const roundSideKeys = (game: Game): string[] => {
  * `nextRoundAt` came due: deal the round, seat every settled racer in it and
  * reveal it — one task, one save, one emit. Nothing is dealt before this, so
  * no saved round is ever withheld from the wire.
+ *
+ * A table every player has left is held here: `nextRoundAt` stays due, and the
+ * save of the first player to rejoin re-arms it through `armTable`.
  */
 export const revealNextRound = async (ctx: EngineContext, game: Game, server: ServerSide) => {
+  if (!(await isPlayerPresent(ctx.io, game))) return
   for (const seat of Object.values(game.players)) {
     if (seat.bot && seat.retiring && seat.cursor.step === 'settled') retireSeat(game, seat)
   }

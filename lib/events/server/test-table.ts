@@ -92,7 +92,8 @@ export const uniqueGameId = (prefix = 'table') => `${prefix}-${++tableSeq}-${Dat
 
 export const createTestTable = async (
   game: Game,
-  /** `captureEmits: false` for long property runs: each capture clones the whole game. */
+  /** `captureEmits: false` for long property runs: each capture clones the whole game.
+   *  `connected` defaults to every human seat. */
   options: { connected?: readonly string[]; captureEmits?: boolean } = {}
 ) => {
   const redis = fakeTableRedis()
@@ -108,7 +109,12 @@ export const createTestTable = async (
         if (options.captureEmits !== false) emits.push({ event, payload: clone(payload), target })
       },
       fetchSockets: async () =>
-        (options.connected ?? []).map(playerId => ({
+        (
+          options.connected ??
+          Object.values(game.players)
+            .filter(seat => !seat.bot)
+            .map(seat => seat.id)
+        ).map(playerId => ({
           id: `socket-${playerId}`,
           data: { playerId },
           emit: (event: string, payload: ServerEnvelope, target: ClientEventTarget) => {
