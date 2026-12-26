@@ -4,11 +4,14 @@
 
   <Teleport v-if="footerReady" to="#gate-footer">
     <div class="guess-box">
-      <CountryGuessInput placeholder="Type the country you recognise" @guess="onGuess" />
+      <ChallengeConsole :value="secondsLeft" :total="totalSeconds">
+        <CountryGuessInput placeholder="Type the country you recognise" @guess="onGuess" />
+      </ChallengeConsole>
     </div>
   </Teleport>
 </template>
 <script lang="ts" setup>
+import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import { useClientEvents } from '~~/lib/events/client-side'
 import { useGateChallenge, useGateClock } from '~~/lib/use-gate-challenge'
@@ -23,7 +26,7 @@ const { status, showInterstitial, submitAnswer, giveUp } = useGateChallenge()
 
 const footerReady = ref(false)
 // The window is the server's: the full zoom plus a last-guess grace.
-useGateClock({ onExpire: () => giveUp() })
+const { secondsLeft, totalSeconds } = useGateClock({ onExpire: () => giveUp() })
 
 onMounted(() => {
   footerReady.value = true

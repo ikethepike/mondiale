@@ -10,24 +10,27 @@
     }}
   </h1>
   <span v-if="twins" class="map-caption sub">They all share the same colours — look closely.</span>
-  <div class="gate-options two-up" :class="twins ? 'twin-options' : 'flag-options'">
-    <button
-      v-for="option in challenge.options"
-      :key="option"
-      class="gate-option"
-      :class="twins ? 'twin-option' : 'flag-option'"
-      type="button"
-      @click="submitAnswer(option)"
-    >
-      <CountryFlag
-        :class="twins ? 'twin-flag' : 'option-flag'"
-        :country="getCountry(option)"
-        :mode="twins ? 'inline' : 'background'"
-      />
-    </button>
-  </div>
+  <GateOptionsDock>
+    <div class="gate-options two-up" :class="twins ? 'twin-options' : 'flag-options'">
+      <button
+        v-for="option in challenge.options"
+        :key="option"
+        class="gate-option"
+        :class="twins ? 'twin-option' : 'flag-option'"
+        type="button"
+        @click="submitAnswer(option)"
+      >
+        <CountryFlag
+          :class="twins ? 'twin-flag' : 'option-flag'"
+          :country="getCountry(option)"
+          :mode="twins ? 'inline' : 'background'"
+        />
+      </button>
+    </div>
+  </GateOptionsDock>
 </template>
 <script lang="ts" setup>
+import GateOptionsDock from '~/components/challenge/individual/GateOptionsDock.vue'
 import CountryFlag from '~/components/country/CountryFlag.vue'
 import { countryName, getCountry } from '~~/lib/country'
 import { useGateChallenge } from '~~/lib/use-gate-challenge'

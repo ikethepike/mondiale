@@ -17,6 +17,7 @@ import {
   connectionsOf,
   isStraitHop,
   liveChain,
+  openCrossings,
   openMoves,
   pickChainSeed,
   scoreChainRound,
@@ -114,6 +115,21 @@ describe('openMoves', () => {
   it('only reads the live chain, not earlier ones', () => {
     const redealt = state({ chains: [['PT', 'ES', 'FR'], ['DE']] })
     expect(openMoves(redealt, WORLD)).toContain('FR')
+  })
+})
+
+describe('openCrossings', () => {
+  it('lists the unwalked countries over water, never a land border', () => {
+    const crossings = openCrossings(state({ chains: [['SE', 'DK']] }), WORLD)
+    expect(crossings).toContain('NO')
+    expect(crossings).not.toContain('SE')
+    expect(crossings).not.toContain('DE')
+  })
+
+  it('is empty inland, and where the only crossing leaves the board', () => {
+    expect(openCrossings(state({ chains: [['CH']] }), WORLD)).toEqual([])
+    expect(openCrossings(state({ chains: [['RU']] }), WORLD)).toContain('JP')
+    expect(openCrossings(state({ chains: [['RU']] }), EUROPE)).toEqual([])
   })
 })
 

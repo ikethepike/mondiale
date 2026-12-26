@@ -51,18 +51,21 @@
       </ol>
       <div class="guess-box">
         <GuessTicker :entries="entries" :players="gameStore.game?.players ?? {}" />
-        <CountryGuessInput
-          ref="guessInput"
-          :disabled="submitted"
-          :excluded="excluded"
-          @guess="submitGuess"
-          @miss="announce({ hint: 'No country by that name' })"
-        />
+        <ChallengeConsole :value="secondsLeft" :total="duration">
+          <CountryGuessInput
+            ref="guessInput"
+            :disabled="submitted"
+            :excluded="excluded"
+            @guess="submitGuess"
+            @miss="announce({ hint: 'No country by that name' })"
+          />
+        </ChallengeConsole>
       </div>
     </footer>
   </div>
 </template>
 <script lang="ts" setup>
+import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import CountryChip from '~/components/country/CountryChip.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
@@ -90,6 +93,8 @@ const {
   currentRound,
   showInterstitial,
   submitted,
+  secondsLeft,
+  duration,
   begin,
   hint,
   hintTone,
@@ -253,7 +258,7 @@ const submitGuess = (country: Country) => {
 }
 
 const onInterstitialDone = () => {
-  begin()
+  begin({ onTimeout: submitRound })
   nextTick(() => guessInput.value?.focus({ auto: true }))
 }
 </script>

@@ -235,21 +235,6 @@
     z-index: 3;
   }
 
-  // An action button with the round clock docked beside it — the action and
-  // the time to act read as one row, as in the guess consoles.
-  .lock-row {
-    gap: 1rem;
-    display: flex;
-    align-items: center;
-    pointer-events: auto;
-
-    .lock-clock {
-      flex: none;
-      --clock-size: 4.6rem;
-      --clock-seconds-size: 1.5rem;
-    }
-  }
-
   @media screen and (max-width: $tablet) {
     > footer,
     .shell-footer {
@@ -288,5 +273,20 @@
     .shell-footer.suggest-berth {
       --suggest-berth: calc(1.2rem + var(--safe-bottom));
     }
+  }
+}
+
+// An action button with the round clock docked beside it — the action and
+// the time to act read as one row, as in the guess consoles.
+.lock-row {
+  gap: 1rem;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+
+  .lock-clock {
+    flex: none;
+    --clock-size: 4.6rem;
+    --clock-seconds-size: 1.5rem;
   }
 }

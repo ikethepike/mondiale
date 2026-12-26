@@ -1243,6 +1243,25 @@ export const isMultiPick = (item: FinalChallengeItem | undefined): item is Multi
   item?._type === 'endonym-challenge' ||
   item?._type === 'diaspora-challenge'
 
+/** A question one country on the map answers: the first tap selects it, a
+ *  second locks it in. */
+export const confirmsMapTap = (item: FinalChallengeItem): boolean => {
+  switch (item._type) {
+    case 'region-challenge':
+    case 'max-challenge':
+    case 'min-challenge':
+    case 'language-challenge':
+    case 'made-challenge':
+    case 'membership-challenge':
+    case 'treaty-challenge':
+      return true
+    case 'change-challenge':
+      return item.decadeTolerance === undefined
+    default:
+      return false
+  }
+}
+
 /** One multi-pick tap as `spend-pick` carries it: beats may repeat a country. */
 export const finalPick = (beat: number, isoCode: ISOCountryCode): string => `${beat}:${isoCode}`
 
@@ -1469,24 +1488,24 @@ export const finalChallengeBriefing = (
     case 'region-challenge':
       return {
         name: 'Home Region',
-        rule: 'Tap any country in the right region. One tap decides it.',
+        rule: 'Tap any country in the right region, then tap again to lock it in.',
       }
     case 'min-challenge':
     case 'max-challenge':
       return {
         name: 'Highs and Lows',
-        rule: `Tap the one country that ranks ${challenge._type === 'max-challenge' ? 'highest' : 'lowest'}. One tap decides it.`,
+        rule: `Tap the one country that ranks ${challenge._type === 'max-challenge' ? 'highest' : 'lowest'}, then tap it again to lock it in.`,
       }
     case 'language-challenge':
       return {
         name: 'Mother Tongue',
-        rule: 'Any country where the language is widely spoken counts. One tap decides it.',
+        rule: 'Any country where the language is widely spoken counts. Tap it, then tap again to lock it in.',
       }
     case 'membership-challenge':
     case 'treaty-challenge':
       return {
         name: 'Odd One Out',
-        rule: 'Every country lit on the map belongs, except one. Find it: one tap decides it.',
+        rule: 'Every country lit on the map belongs, except one. Tap it twice to lock it in, or pick it from the list.',
       }
     case 'birth-order-challenge':
       return {
@@ -1496,7 +1515,7 @@ export const finalChallengeBriefing = (
     case 'made-challenge':
       return {
         name: 'Made In',
-        rule: 'Tap any of the world’s big exporters of the goods shown. One tap decides it.',
+        rule: 'Tap any of the world’s big exporters of the goods shown, then tap again to lock it in.',
       }
     case 'scales-challenge':
       return {
@@ -1538,7 +1557,7 @@ export const finalChallengeBriefing = (
         name: 'World of Change',
         rule:
           challenge.decadeTolerance === undefined
-            ? 'Two satellite photos of one place, years apart. Tap the country it is in.'
+            ? 'Two satellite photos of one place, years apart. Tap the country it is in, then tap again to lock it in.'
             : 'Two satellite photos of one place, years apart. Tap the country and dial the decade the change began. Both must be right.',
       }
   }

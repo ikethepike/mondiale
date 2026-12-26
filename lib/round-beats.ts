@@ -183,6 +183,8 @@ export const NEW_ROUND_PAUSE_MS = 2000
 export const TUTORIAL_CAP_MS = 90000
 /** An unanswered stop-tile gate forfeits. */
 export const INDIVIDUAL_GATE_CAP_MS = 90000
+/** An untimed gate shows its clock for this much of the cap's tail. */
+export const GATE_CAP_WARNING_SECONDS = 30
 /** An unanswered final-gauntlet question burns its miss. */
 export const FINAL_QUESTION_CAP_MS = 90000
 /** A gate's result beat: how long the seat basks in its verdict before the
@@ -695,11 +697,14 @@ export const classicPlaySeconds = (challenge: RoundChallenge | undefined): numbe
 }
 
 /** The seat's countdown on a classic round: the challenge's own
- *  `durationSeconds`, or undefined for a kind with no shot clock. */
-export const seatClockSeconds = (challenge: RoundChallenge | undefined): number | undefined =>
-  challenge && 'durationSeconds' in challenge && challenge.durationSeconds
-    ? challenge.durationSeconds
-    : undefined
+ *  `durationSeconds`, or the server's cap on a kind that carries no clock.
+ *  Undefined where a derived schedule (`playSeconds`) paces the round. */
+export const seatClockSeconds = (challenge: RoundChallenge | undefined): number | undefined => {
+  if (!challenge) return undefined
+  if ('durationSeconds' in challenge && challenge.durationSeconds) return challenge.durationSeconds
+  if (!SERVER_CONTROLLED_CAPS || !isClassicGroupRound(challenge)) return undefined
+  return roundBeats(challenge).playSeconds ? undefined : UNTIMED_CLASSIC_CAP_SECONDS
+}
 
 /**
  * When a seat's countdown reaches zero, in server time: the round's play start

@@ -78,6 +78,11 @@ export interface GateView {
   /** With `suggestions: false`: easy mode alone gets the dropdown back (from
    *  the third typed character), so the footer re-earns its berth there. */
   easySuggestions?: boolean
+  /** Answers on cards (GateOptionsDock): the shell gives them the footer on a
+   *  phone, and blanks the map — it isn't part of the question. */
+  cardOptions?: boolean
+  /** Answers on the map: the shell parks the clock in the corner. */
+  mapAnswer?: boolean
   /** Teleports a wide-screen subject into the shell's side stage. */
   sideStage?: boolean
   /** Steps the prompt down a notch so the gate's own stage gets the room
@@ -100,18 +105,20 @@ export interface GateView {
  * layout with three subjects (the `lay-of-the-land` precedent).
  */
 export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
-  find: { component: GateFind, sideStage: true },
+  find: { component: GateFind, sideStage: true, mapAnswer: true },
   'flag-pick': {
     component: GateFlagPick,
+    cardOptions: true,
     reveal: FlagMeaningGateReveal,
     revealProps: ({ challenge }) => ({ challenge }),
   },
-  'flag-twins': { component: GateFlagPick },
+  'flag-twins': { component: GateFlagPick, cardOptions: true },
   'border-detective': { component: GateBorderDetective, typedConsole: true },
-  'money-match': { component: GateMoneyMatch },
+  'money-match': { component: GateMoneyMatch, cardOptions: true },
   'zoom-out': { component: GateZoomOut, typedConsole: true },
   'capital-match': {
     component: GatePhotoPick,
+    cardOptions: true,
     reveal: CapitalReveal,
     revealProps: ({ challenge, submittedISOCode }) => ({
       country: challenge.country,
@@ -120,6 +127,7 @@ export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
   },
   'landmark-quiz': {
     component: GatePhotoPick,
+    cardOptions: true,
     reveal: PlaceReveal,
     revealProps: ({ challenge }) => {
       const place = challenge.landmarkSlug ? PLACES[challenge.landmarkSlug] : undefined
@@ -128,10 +136,11 @@ export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
   },
   // The option table fills the column on a phone — the prompt names the
   // shared trait and asks for the odd one, and the cards are the round.
-  'odd-one-out': { component: GateOddOneOut, compactPrompt: true },
-  rulers: { component: GateRulers },
+  'odd-one-out': { component: GateOddOneOut, compactPrompt: true, cardOptions: true },
+  rulers: { component: GateRulers, mapAnswer: true },
   'higher-lower': {
     component: GateHigherLower,
+    cardOptions: true,
     reveal: DuelReveal,
     revealProps: ({ challenge, duelOutcomes }) => {
       const accessorId = challenge.higherLower?.accessorId
@@ -146,6 +155,7 @@ export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
   },
   'trend-duel': {
     component: GateTrendDuel,
+    cardOptions: true,
     reveal: TrendDuelReveal,
     wideReveal: true,
     revealProps: ({ trendDuelOutcomes }) =>
@@ -166,15 +176,17 @@ export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
   },
   // No bespoke reveal: the answer is a country, which the shared flag verdict
   // already names, and `gateLesson` supplies the party behind the logo.
-  'logo-politics': { component: GateLogoPolitics },
+  'logo-politics': { component: GateLogoPolitics, cardOptions: true },
   'outline-reveal': { component: GateOutlineReveal, typedConsole: true },
   'leader-portrait': {
     component: GatePhotoPick,
+    cardOptions: true,
     reveal: LeaderReveal,
     revealProps: ({ challenge }) => ({ country: challenge.country }),
   },
   errata: {
     component: GateErrata,
+    mapAnswer: true,
     reveal: ErrataReveal,
     // Empty when the payload is missing, so the shell falls through to its
     // lesson line — the landmark gate's contract, and the reason a card with

@@ -389,6 +389,7 @@ footer {
     padding: 0 1.6rem;
     // Build from the top; desktop keeps the vertically-centred grid.
     margin: 0 auto;
+    align-content: start;
   }
   // Older clues fade and shrink gently down the pile — depth counts back
   // from the newest card.

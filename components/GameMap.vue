@@ -202,12 +202,12 @@
         <g v-for="(arc, index) in seaLinkArcs" :key="`sea-link-${index}`">
           <path class="map-sea-link" :d="arc.d" />
           <g
-            v-if="showSailChips"
+            v-if="chippedArcs.includes(arc)"
             class="map-sea-chip"
             :transform="`translate(${arc.mid.x} ${arc.mid.y})`"
           >
-            <g class="map-sea-chip-scale">
-              <circle class="chip-disc" r="10" />
+            <g class="map-sea-chip-fit">
+              <circle class="chip-disc" :r="SEA_CHIP_RADIUS_PX" />
               <!-- The cargo ship from the shared stat-glyph stroke language,
                    centred from its 24×24 box (artwork centre ≈ 12, 14.75). -->
               <g class="chip-ship" transform="translate(-10.2 -12.5) scale(0.85)">
@@ -251,6 +251,7 @@ import {
 } from '~~/lib/geo'
 import { DEPARTMENT_GLYPHS } from '~~/lib/stat-glyphs'
 import { prefersReducedMotion } from '~~/lib/motion'
+import { SEA_CHIP_RADIUS_PX, seaChipFit } from '~~/lib/sea-chip'
 import { clamp } from '~~/lib/number'
 import { type MapTint, useGameStore } from '~~/store/game.store'
 import type { MapClickEvent } from '~~/types/events.types'
@@ -690,12 +691,18 @@ const chainIndices = computed<Partial<Record<string, number>>>(() => {
  *  the map speaks the same glyph language as the stat cards. */
 const SEA_CHIP_SHIP = DEPARTMENT_GLYPHS['department.trade'].paths ?? []
 
+interface SeaArc {
+  origin: ISOCountryCode
+  d: string
+  mid: { x: number; y: number }
+  /** Unit normal to the crossing, on the side the arc bows toward. */
+  normal: { x: number; y: number }
+  length: number
+}
+
 /** One gently north-bowed arc between a directed or sorted pair key.
  *  'FROM>TO' keys carry travel direction; legacy 'A-B' keys stay sorted. */
-const arcForPair = (
-  pair: string,
-  { acrossAntimeridian = false } = {}
-): { d: string; mid: { x: number; y: number } } | undefined => {
+const arcForPair = (pair: string, { acrossAntimeridian = false } = {}): SeaArc | undefined => {
   const directed = pair.includes('>')
   const [a, b] = (directed ? pair.split('>') : pair.split('-')) as ISOCountryCode[]
   const sortedKey = a < b ? `${a}-${b}` : `${b}-${a}`
@@ -730,12 +737,15 @@ const arcForPair = (
   const controlX = (from.x + to.x) / 2 + perpX * bow
   const controlY = (from.y + to.y) / 2 + perpY * bow
   return {
+    origin: a,
     d: `M ${from.x} ${from.y} Q ${controlX} ${controlY} ${to.x} ${to.y}`,
     // The quadratic's own midpoint (t = 0.5) — the crown of the arc.
     mid: {
       x: (from.x + 2 * controlX + to.x) / 4,
       y: (from.y + 2 * controlY + to.y) / 4,
     },
+    normal: { x: perpX, y: perpY },
+    length,
   }
 }
 
@@ -805,10 +815,27 @@ onMounted(() => {
   applyCountryClass('sea-glow-country', new Set(), appliedSeaGlow)
 })
 
-/** The sail chip earns its place on a lone arc (a hover preview, a walked
- *  leg); on a fanned-out reach the dashes already say water, and a chip per
- *  arc is chart junk. */
-const showSailChips = computed(() => seaLinkArcs.value.length <= 3)
+/** The sail chip earns its place on a walked leg; on a reach fanned out of
+ *  one country the dashes already say water. */
+const chippedArcs = computed(() =>
+  seaLinkArcs.value.filter(
+    (arc, _, arcs) => arcs.filter(other => other.origin === arc.origin).length <= 3
+  )
+)
+
+const fitSeaChips = (unitsPerPx = userUnitsPerPixel()) => {
+  svg.value?.querySelectorAll<SVGGElement>('.map-sea-chip-fit').forEach((chip, index) => {
+    const arc = chippedArcs.value[index]
+    if (!arc) return
+    const { scale, asidePx } = seaChipFit(arc.length / unitsPerPx, markerGrowth())
+    const aside = asidePx * unitsPerPx
+    chip.setAttribute(
+      'transform',
+      `translate(${arc.normal.x * aside} ${arc.normal.y * aside}) scale(${scale * unitsPerPx})`
+    )
+  })
+}
+watch(seaLinkArcs, () => fitSeaChips(), { flush: 'post' })
 
 // --- Camera: one viewBox drives everything ----------------------------------
 // Gestures and reveal tweens all write the viewBox directly, repainting one
@@ -982,6 +1009,7 @@ const writeViewBox = () => {
     `${viewState.x} ${viewState.y} ${viewState.width} ${viewState.height}`
   )
   if (props.inset) echoViewBox()
+  if (Math.abs(viewState.width / fittedWidth - 1) > REFIT_RATIO) fitCameraUnits()
 }
 
 const clampView = (view: typeof WORLD_VIEW, minWidth = WORLD_VIEW.width / MAX_ZOOM) => {
@@ -1741,35 +1769,15 @@ let haloLive = false
 /** How far a screen-sized marker may grow with the camera. Uncapped, a ring
  *  pinned to a nine-metre rock ends up larger than the island. */
 const MARKER_MAX_GROWTH = 2
+const markerGrowth = () => clamp(WORLD_VIEW.width / viewState.width, 1, MARKER_MAX_GROWTH)
 
-const updateEffectiveZoom = () => {
-  if (!wrapper.value || !svg.value) return
+/** A pan moves nothing here, and a zoom step this small is not worth a restyle. */
+const REFIT_RATIO = 0.01
+let fittedWidth = 0
+
+const sizeMicroMarkers = (unitsPerPx: number) => {
+  if (!svg.value) return
   const effectiveZoom = WORLD_VIEW.width / viewState.width
-  const pxPerUnit = (mapRect()?.width ?? viewState.width) / viewState.width
-  svg.value.classList.toggle('deep-zoom', effectiveZoom >= RING_ZOOM)
-  // THREE sizing registers, and picking the wrong one is the recurring bug
-  // here — pick by what the element IS, not by which var is nearest:
-  //
-  //   --stroke-zoom  a share of the FRAME. Hairlines that must thin out as
-  //                  the camera closes in: coastlines, borders, dashes.
-  //   --screen-unit  real CSS pixels, fixed at any zoom or viewport. Type,
-  //                  which should never grow with the camera.
-  //   --marker-unit  screen pixels that still grow with the camera (capped).
-  //                  Anything the eye must FIND: the no-man's-land marker,
-  //                  the sea chip.
-  //
-  // The trap: --stroke-zoom is `1` at world view, so a frame-sized element
-  // comes out `r * cssWidth / 2000` — fine on the 1280px desktop it was tuned
-  // on, a speck on a 430px phone.
-  svg.value.style.setProperty('--stroke-zoom', String(1 / Math.max(1, effectiveZoom)))
-  svg.value.style.setProperty('--screen-unit', String(userUnitsPerPixel()))
-  // The third register, for anything the eye must FIND (the no-man's-land
-  // marker, the sea chip): a screen-pixel floor that still grows
-  // with the camera, so zooming in feels like approaching the thing rather
-  // than watching it hold still. Capped — past MARKER_MAX_GROWTH the ring
-  // would swallow the nine-metre rock it points at.
-  const markerGrowth = clamp(Math.max(1, effectiveZoom), 1, MARKER_MAX_GROWTH)
-  svg.value.style.setProperty('--marker-unit', String(userUnitsPerPixel() * markerGrowth))
   const dotRadius = 3.5 / Math.max(1, effectiveZoom)
   svg.value.querySelectorAll<SVGCircleElement>('.micro-marker').forEach(dot => {
     const footprint = Number(dot.dataset.footprint) || 0
@@ -1782,8 +1790,47 @@ const updateEffectiveZoom = () => {
     ? HIT_SLOP_PX
     : clamp(FINE_SLOP_PX * effectiveZoom, FINE_SLOP_PX, HIT_SLOP_PX)
   svg.value.querySelectorAll<SVGCircleElement>('.micro-hit').forEach(halo => {
-    halo.setAttribute('r', String(dotRadius + slopPx / Math.max(1, pxPerUnit)))
+    halo.setAttribute('r', String(dotRadius + slopPx * Math.min(1, unitsPerPx)))
   })
+}
+
+const fitCameraUnits = () => {
+  if (!svg.value) return
+  const unitsPerPx = userUnitsPerPixel()
+  // THREE sizing registers, and picking the wrong one is the recurring bug
+  // here — pick by what the element IS, not by which var is nearest:
+  //
+  //   --stroke-zoom  a share of the FRAME. Hairlines that must thin out as
+  //                  the camera closes in: coastlines, borders, dashes.
+  //   --screen-unit  real CSS pixels, fixed at any zoom or viewport. Type,
+  //                  which should never grow with the camera.
+  //   --marker-unit  screen pixels that still grow with the camera (capped).
+  //                  Anything the eye must FIND: the no-man's-land marker.
+  //
+  // The trap: --stroke-zoom is `1` at world view, so a frame-sized element
+  // comes out `r * cssWidth / 2000` — fine on the 1280px desktop it was tuned
+  // on, a speck on a 430px phone.
+  svg.value.style.setProperty(
+    '--stroke-zoom',
+    String(1 / Math.max(1, WORLD_VIEW.width / viewState.width))
+  )
+  svg.value.style.setProperty('--screen-unit', String(unitsPerPx))
+  // The third register, for anything the eye must FIND (the no-man's-land
+  // marker): a screen-pixel floor that still grows
+  // with the camera, so zooming in feels like approaching the thing rather
+  // than watching it hold still. Capped — past MARKER_MAX_GROWTH the ring
+  // would swallow the nine-metre rock it points at.
+  svg.value.style.setProperty('--marker-unit', String(unitsPerPx * markerGrowth()))
+  fitSeaChips(unitsPerPx)
+  sizeMicroMarkers(unitsPerPx)
+  fittedWidth = viewState.width
+}
+
+const updateEffectiveZoom = () => {
+  if (!wrapper.value || !svg.value) return
+  const effectiveZoom = WORLD_VIEW.width / viewState.width
+  svg.value.classList.toggle('deep-zoom', effectiveZoom >= RING_ZOOM)
+  fitCameraUnits()
   // Out at world view the halo is a region-sized disc sitting ON TOP of the
   // country paths, so it answers for whatever the player was actually aiming
   // at. It only becomes a target once the camera has committed to a region.
@@ -1967,7 +2014,7 @@ const settleSoon = () => {
 
 // The gesture loop eases the rendered view toward targetView every frame and
 // carries pan momentum after release — this is where the "zip" lives. It
-// re-arms the settle timer while moving so strokes/LOD/dots update once the
+// re-arms the settle timer while moving so LOD and labels update once the
 // glide actually ends.
 const ZOOM_SMOOTHING = 0.35
 const MOMENTUM_DECAY_MS = 260
@@ -2591,13 +2638,9 @@ path.sea-glow-country {
 }
 
 // The sail chip at the arc's crown: same cream-disc language as the walk
-// numbers (MapYearLabels), sized in screen pixels via --marker-unit.
+// numbers (MapYearLabels), fitted to its crossing by fitSeaChips.
 .map-sea-chip {
   pointer-events: none;
-}
-
-.map-sea-chip-scale {
-  transform: scale(var(--marker-unit, 1));
 }
 
 .chip-disc {

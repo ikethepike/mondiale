@@ -2,7 +2,12 @@
   <template v-if="entry">
     <h1 class="map-caption">This is a far-flung piece of one country</h1>
     <span class="map-caption sub">Name it — the longer you wait, the more world you'll see.</span>
-    <ChallengeTimerRadial class="gate-clock" :value="secondsLeft" :total="FAR_FLUNG_SECONDS" />
+    <ChallengeTimerRadial
+      v-if="challenge.options"
+      class="gate-clock"
+      :value="secondsLeft"
+      :total="FAR_FLUNG_SECONDS"
+    />
 
     <!-- Both consoles stand in the shell footer: its berth keeps the camera's
          subject band CLEAR — a centre-floating card grid sat exactly on top
@@ -21,12 +26,15 @@
         </button>
       </div>
       <div v-else class="guess-box">
-        <CountryGuessInput placeholder="Type the country it belongs to" @guess="onGuess" />
+        <ChallengeConsole :value="secondsLeft" :total="FAR_FLUNG_SECONDS">
+          <CountryGuessInput placeholder="Type the country it belongs to" @guess="onGuess" />
+        </ChallengeConsole>
       </div>
     </Teleport>
   </template>
 </template>
 <script lang="ts" setup>
+import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import CountryTileFlag from '~/components/country/CountryTileFlag.vue'

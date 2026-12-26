@@ -42,6 +42,10 @@
         :total="consoleShown ? undefined : turnTotal"
         :seats="seats"
       />
+      <span v-if="canCross" class="map-caption sub crossing">
+        <StatTopicIcon topic="department.trade" />
+        Sea crossing open
+      </span>
       <span v-if="!finished && iAmOut" class="map-caption sub out"> You're out — spectating </span>
     </ChallengePrompt>
 
@@ -69,7 +73,10 @@
           One chain, in turns: name a country that borders the head —
           {{ challenge.turnSeconds }} seconds a move.
         </li>
-        <li>〜 Named strait crossings count as borders.</li>
+        <li>
+          Short sea crossings count as borders — a dashed coast and “Sea crossing open” mean there
+          is one.
+        </li>
         <li>No repeats — every country walks once.</li>
         <li v-if="challenge.strikes > 0">
           A wrong name or a dead clock burns your strike; the next puts you out.
@@ -121,22 +128,38 @@ import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import CountryChip from '~/components/country/CountryChip.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
+import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import ChainReveal from '~/components/challenge/ChainReveal.vue'
 import MapYearLabels from '~/components/challenge/MapYearLabels.vue'
 import BriefingCard from '~/components/challenge/BriefingCard.vue'
 import Interstitial from '~/components/feedback/Interstitial.vue'
 import TrapSprung from '~/components/feedback/TrapSprung.vue'
 import { datasetAttribution, dedupeAttributions } from '~~/lib/attribution'
-import { isStraitHop, liveChain, openMoves, walkColor } from '~~/lib/chain'
+import {
+  chainHead,
+  isStraitHop,
+  liveChain,
+  openCrossings,
+  openMoves,
+  walkColor,
+} from '~~/lib/chain'
 import { countryName, getCountry } from '~~/lib/country'
+import { useClientEvents } from '~~/lib/events/client-side'
 import { unplayableCountries } from '~~/lib/game-rules'
 import { useChainTurnView } from '~~/lib/use-chain-turn-view'
-import type { Country } from '~~/types/geography.types'
+import type { BorderChainState } from '~~/types/challenges/group-modes.type'
+import type { Country, ISOCountryCode } from '~~/types/geography.types'
 
 const promptSources = dedupeAttributions([
   ...datasetAttribution('borders'),
   ...datasetAttribution('straits'),
 ])
+
+const { gameStore } = useClientEvents()
+const rules = computed(() => gameStore.game ?? { regions: [], difficulty: 'normal' as const })
+const isEasy = computed(() => rules.value.difficulty === 'easy')
+const liveCrossings = (current: BorderChainState) =>
+  current.briefing || current.finished ? [] : openCrossings(current, rules.value)
 
 const {
   challenge,
@@ -146,7 +169,6 @@ const {
   hint,
   hintTone,
   announce,
-  gameStore,
   viewerId,
   seatName,
   sentReady,
@@ -184,9 +206,13 @@ const {
         if (isStraitHop(a, b)) seaLinks.push(`${a}>${b}`)
       }
     }
+    const from = chainHead(current)
+    if (isEasy.value && from) {
+      seaLinks.push(...liveCrossings(current).map(to => `${from}>${to}`))
+    }
     return { seaLinks }
   },
-  frame: current => current.chains.flat(),
+  frame: current => liveChain(current).slice(-2),
   trapProof: sprung => sprung.doors.map(door => door.isoCode),
 })
 
@@ -195,12 +221,11 @@ const chainCount = computed(() => state.value?.chains.length ?? 0)
 // Countries out of this game — off a continental board, or benched
 // micro-nations — are illegal moves; fade them so the rule is visible
 // before someone walks Spain → Morocco into it.
-const rules = computed(() => gameStore.game ?? { regions: [], difficulty: 'normal' as const })
 gameStore.map.dimmed = unplayableCountries(rules.value)
 
 /** The head's open connections — easy mode rings and labels them. */
 const easyOpen = computed(() =>
-  rules.value.difficulty === 'easy' && !finished.value && challenge.value
+  isEasy.value && !finished.value && challenge.value
     ? openMoves(challenge.value.state, rules.value)
     : []
 )
@@ -216,6 +241,14 @@ const sequenceEntries = computed(() => [
 // Easy mode's open moves also get the shared action ring (the stroke channel
 // manhunt speaks). Harder difficulties stay unassisted.
 watch(easyOpen, open => (gameStore.map.ringed = open), { immediate: true })
+
+const canCross = computed(
+  () => !!challenge.value && liveCrossings(challenge.value.state).length > 0
+)
+const crossingCoast = computed<ISOCountryCode[]>(() =>
+  canCross.value && head.value ? [head.value] : []
+)
+watch(crossingCoast, coast => (gameStore.map.seaGlow = coast), { immediate: true })
 
 const stakes = computed(() => {
   const grace =
@@ -254,6 +287,12 @@ const submitGuess = (country: Country) => {
   stroke: var(--dark-blue);
   stroke-width: 2;
   stroke-linecap: round;
+}
+
+.crossing {
+  gap: 0.6rem;
+  align-items: center;
+  display: inline-flex;
 }
 
 .out {

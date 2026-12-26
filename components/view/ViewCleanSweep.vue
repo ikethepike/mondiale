@@ -366,22 +366,6 @@ const verdictLine = computed(() => {
   return `You took ${mine} · ${left} nobody reached`
 })
 
-// The world map is the second stage: one grouping per claimant, in that
-// player's own colour, so the round reads as territory changing hands. The
-// verdict tints (MapTint) stay untouched — these fills mean OWNERSHIP, and
-// borrowing the right/wrong palette for them would say something false.
-watchEffect(() => {
-  const byPlayer = new Map<string, ISOCountryCode[]>()
-  for (const claim of state.value.claims) {
-    const colour = gameStore.game?.players[claim.playerId]?.color
-    if (!colour) continue
-    byPlayer.set(colour, [...(byPlayer.get(colour) ?? []), claim.isoCode])
-  }
-  gameStore.map.countryGroupings = byPlayer.size
-    ? [...byPlayer.entries()].map(([color, countries]) => ({ color, countries }))
-    : undefined
-})
-
 const consoleFooter = ref<HTMLElement>()
 useFooterBerth(consoleFooter)
 </script>
@@ -407,6 +391,7 @@ useFooterBerth(consoleFooter)
   display: flex;
   align-items: center;
   padding: 0.15rem 0.7rem;
+  background: milk(0.92);
 
   .standings-pawn {
     width: 1.3rem;
@@ -447,8 +432,9 @@ useFooterBerth(consoleFooter)
 // The shell's column stretches its children, so the grid centres ITSELF rather
 // than the section carrying a width and drifting to the left edge.
 .slot-grid {
+  @include caption-surface($cardRadius);
   margin: 0 auto;
-  padding: 0;
+  padding: 1rem;
   gap: 0.4rem;
   display: grid;
   list-style: none;
@@ -492,6 +478,11 @@ useFooterBerth(consoleFooter)
   flex: 1;
   padding: 0;
   min-width: 0;
+
+  :deep(.chip-name) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .slot-pawn {
@@ -561,7 +552,7 @@ useFooterBerth(consoleFooter)
   }
 
   .slot-grid {
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   }
 
   .slot {
