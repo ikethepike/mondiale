@@ -89,7 +89,7 @@ import type { IndividualChallenge } from '~~/types/challenges/individual-challen
 
 const props = defineProps<{ challenge: IndividualChallenge }>()
 
-const { status, submitAnswer, recordHint, chronicleOrder } = useGateChallenge()
+const { status, submitAnswer, recordHint, gateSteps } = useGateChallenge()
 
 const dealt = computed(() => props.challenge.chronicle?.events ?? [])
 const order = ref<string[]>([...dealt.value])
@@ -136,7 +136,7 @@ const hintUnlocked = computed(() => elapsedFraction.value >= HINT_UNLOCK_FIRST_E
 const resolve = () => {
   if (status.value) return
   stop()
-  chronicleOrder.value = [...order.value]
+  gateSteps.value = [...order.value]
   const correct = isChronicleOrdered(order.value)
   submitAnswer(correct ? props.challenge.country : wrongTokenFor(props.challenge), [...order.value])
 }

@@ -45,7 +45,7 @@ const props = defineProps<{ challenge: IndividualChallenge }>()
  *  flip to sparklines, hold, then the next pair slides in — or, on the
  *  deciding pick, the gate resolves under the flip. */
 
-const { status, missNote, trendDuelOutcomes, submitAnswer } = useGateChallenge()
+const { status, missNote, gateSteps, submitAnswer } = useGateChallenge()
 
 const index = ref(0)
 const reveal = ref<{ picked: ISOCountryCode; correct: boolean }>()
@@ -76,18 +76,11 @@ const answerDuel = (picked: ISOCountryCode) => {
   reveal.value = { picked, correct }
 
   const unpicked = picked === duel.a ? duel.b : duel.a
-  trendDuelOutcomes.value.push({
-    metric: duel.metric,
-    seek: duel.seek,
-    picked,
-    answer: correct ? picked : unpicked,
-    other: correct ? unpicked : picked,
-    correct,
-  })
+  gateSteps.value.push(picked)
 
   // The decisive pick is sent at once — a lost duel or the streak's last win;
   // its flip holds on the question for the variant's verdict lead.
-  const steps = trendDuelOutcomes.value.map(outcome => outcome.picked)
+  const steps = [...gateSteps.value]
   if (!correct) {
     missNote.value = `${countryName(unpicked)} is the one ${duel.seek}`
     // Any lost duel fails the challenge: submit a token that can't match

@@ -1,6 +1,6 @@
 import { isCorrectIndividualAnswer } from '~~/lib/challenges'
 import { gateVerdictLeadMs } from '~~/lib/gate-timing'
-import { gradeGateSteps, isStepGraded } from '~~/lib/gate-steps'
+import { gradeGateSteps, isStepGraded, revealableGateSteps } from '~~/lib/gate-steps'
 import { gatePot } from '~~/lib/scoring'
 import { gateResultHoldMsFor, isBrowsableGateVariant } from '~~/lib/round-beats'
 import { applySeatMove } from '~~/lib/seat-transitions'
@@ -33,6 +33,7 @@ export const settleGate = async (
         correct,
         timedOut: false,
         submitted: answer.isoCode,
+        gateSteps: revealableGateSteps(challenge, answer.steps),
         steps: correct ? gatePot(challenge.variant) : 0,
         browsable: isBrowsableGateVariant(challenge.variant),
       },

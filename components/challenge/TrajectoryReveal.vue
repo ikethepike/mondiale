@@ -15,7 +15,7 @@
             mode="background"
           />
           <span class="candidate-name">{{ countryName(candidate.isoCode) }}</span>
-          <span v-if="candidate.pickedMark" class="candidate-picked">your pick</span>
+          <span v-if="candidate.pickedMark" class="candidate-picked">{{ pickLabel }}</span>
         </span>
         <!-- The sparkline's own caption carries both endpoints, their years and
              the provenance — a value row here would just print the last one twice. -->
@@ -45,12 +45,16 @@ import type { ISOCountryCode } from '~~/types/geography.types'
  *
  * The dealer only admits options with a readable series, so no column is empty.
  */
-const props = defineProps<{
-  metric: TrendMetricId
-  options: ISOCountryCode[]
-  answer: ISOCountryCode
-  picked?: ISOCountryCode
-}>()
+const props = withDefaults(
+  defineProps<{
+    metric: TrendMetricId
+    options: ISOCountryCode[]
+    answer: ISOCountryCode
+    picked?: ISOCountryCode
+    pickLabel?: string
+  }>(),
+  { picked: undefined, pickLabel: 'your pick' }
+)
 
 const candidates = computed(() =>
   props.options.map(isoCode => ({

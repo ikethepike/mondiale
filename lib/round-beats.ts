@@ -247,8 +247,7 @@ export const finalRevealHoldMsFor = (verdict: {
 export const UNTIMED_CLASSIC_CAP_SECONDS = 180
 /** Settle grace behind a classic round's deadline + reveal budget, so a live
  *  client's own timeout submit always wins the race against the backstop —
- *  generous, because a throttled-but-alive tab's intervals drift late and a
- *  browse cap's 60 one-second ticks compound that drift. */
+ *  generous, because a throttled-but-alive tab's intervals drift late. */
 export const CLASSIC_SETTLE_SLACK_MS = 8000
 
 /** Empire's beat-1 → beat-2 memorize hold (the sweep freezing at the peak). */
@@ -637,13 +636,17 @@ export const isClassicGroupRound = (challenge: RoundChallenge | undefined): bool
 export const revealHoldMsFor = (challenge: RoundChallenge | undefined): number =>
   roundBeats(challenge).revealHoldMs
 
-/** The full reveal allowance — the seat's `round-verdict` hold, and what the
- *  settle backstop budgets with: the server-paced hold plus any player-paced
- *  browse cap. */
+/** The full reveal allowance — the seat's `round-verdict` hold: the
+ *  server-paced hold plus any player-paced browse cap. */
 export const revealBudgetMsFor = (challenge: RoundChallenge | undefined): number => {
   const spec = roundBeats(challenge)
   return spec.revealHoldMs + (spec.browseCapMs ?? 0)
 }
+
+/** When a classic round banks whoever never answered. A browse cap is not
+ *  waited out: it is a verdict seat's own hold, and an absentee has nothing to read. */
+export const classicSettleAt = (round: { deadline: number; groupChallenge?: RoundChallenge }) =>
+  round.deadline + revealHoldMsFor(round.groupChallenge) + CLASSIC_SETTLE_SLACK_MS
 
 /** A classic round whose reveal the player browses and leaves by Continue
  *  (`round-reveal-done`) — the hold is only the cap. */

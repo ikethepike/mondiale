@@ -135,11 +135,9 @@ const {
   showInterstitial,
   missNote,
   timedOut,
-  duelOutcomes,
-  trendDuelOutcomes,
+  gateSteps,
   atlasChain,
   atlasSpellings,
-  chronicleOrder,
   browseReveal,
   holdUntil,
   finishBeat,
@@ -336,11 +334,9 @@ const reveal = computed(() => {
   return gateRevealFor(variant.value, {
     challenge: active,
     submittedISOCode: submittedISOCode.value,
-    duelOutcomes: duelOutcomes.value,
-    trendDuelOutcomes: trendDuelOutcomes.value,
+    gateSteps: gateSteps.value,
     atlasChain: atlasChain.value,
     atlasSpellings: atlasSpellings.value,
-    chronicleOrder: chronicleOrder.value,
   })
 })
 

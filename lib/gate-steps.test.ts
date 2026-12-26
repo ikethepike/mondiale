@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { EVENTS } from '~~/data/events.gen'
 import { isAtlasLink } from '~~/lib/atlas-chain'
-import { gradeGateSteps, LOGO_RULING_STEPS, solveGateSteps } from '~~/lib/gate-steps'
+import {
+  gradeGateSteps,
+  LOGO_RULING_STEPS,
+  revealableGateSteps,
+  solveGateSteps,
+} from '~~/lib/gate-steps'
 import { readTrend } from '~~/lib/trends'
 import { TRENDS } from '~~/lib/trends-data'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'
@@ -14,6 +19,33 @@ const gate = (extra: Partial<IndividualChallenge>): IndividualChallenge =>
 
 const RULES: GameRules = { regions: [], difficulty: 'normal' }
 const pool = playableWorldCountries(RULES)
+
+describe('the steps a verdict publishes', () => {
+  it('carries only picks that answer the dealt duels, a lost streak included', () => {
+    const challenge = gate({
+      variant: 'higher-lower',
+      higherLower: {
+        accessorId: 'geography.area.total',
+        pairs: [
+          { a: 'LU', b: 'RU' },
+          { a: 'US', b: 'PT' },
+        ],
+      },
+    })
+    expect(revealableGateSteps(challenge, ['RU', 'PT'])).toEqual(['RU', 'PT'])
+    expect(revealableGateSteps(challenge, ['LU'])).toEqual(['LU'])
+    expect(revealableGateSteps(challenge, ['US'])).toBeUndefined()
+    expect(revealableGateSteps(challenge, ['RU', 'US', 'US'])).toBeUndefined()
+    expect(revealableGateSteps(challenge, ['<b>'])).toBeUndefined()
+    expect(revealableGateSteps(gate({ variant: 'find' }), ['SE'])).toBeUndefined()
+  })
+
+  it('carries a chronicle only as a full arrangement of the dealt hand', () => {
+    const challenge = gate({ variant: 'chronicle', chronicle: { events: ['x', 'y'] } as never })
+    expect(revealableGateSteps(challenge, ['y', 'x'])).toEqual(['y', 'x'])
+    expect(revealableGateSteps(challenge, ['x', 'x'])).toBeUndefined()
+  })
+})
 
 describe('step-graded gates are graded from their steps, never the token', () => {
   it('higher-lower wants every duel won, in order', async () => {

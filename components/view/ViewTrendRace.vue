@@ -191,7 +191,6 @@ const cardClass = (isoCode: ISOCountryCode) => {
  * the whole shell. Layout offsets, not rects: the FLIP moves lie mid-glide.
  */
 const scrollToOutcome = () => {
-  // Desktop's .race-stage has no overflow — the grid is centred and whole.
   if (!isPhone.value) return
   const target = picked.value ?? winner.value
   if (!target) return
@@ -248,7 +247,15 @@ const pick = (isoCode: ISOCountryCode) => {
   position: relative;
   align-items: center;
   flex-flow: column nowrap;
-  justify-content: center;
+  // Centring an overflowing column puts its top above the scroll origin.
+  justify-content: safe center;
+  overflow-y: auto;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+
+  > * {
+    flex: none;
+  }
 }
 
 .spread {
@@ -281,7 +288,9 @@ const pick = (isoCode: ISOCountryCode) => {
 }
 
 .continue-button {
-  flex: none;
+  bottom: 0;
+  z-index: 7;
+  position: sticky;
   align-self: center;
   pointer-events: auto;
 }
@@ -369,21 +378,8 @@ const pick = (isoCode: ISOCountryCode) => {
 
 @media screen and (max-width: $tablet) {
   .race-stage {
-    overflow-y: auto;
-    // Centering + overflow pushes content above the scroll origin, where it
-    // can never be scrolled back into view — anchor to the top instead.
     justify-content: flex-start;
-    // .main-board kills pointer events; the scroll container must take
-    // touches itself or drags on gaps between cards won't scroll.
-    pointer-events: auto;
-    overscroll-behavior: contain;
     padding: 0.4rem 1.6rem calc(1.2rem + var(--safe-bottom));
-  }
-
-  .continue-button {
-    bottom: 0;
-    z-index: 7;
-    position: sticky;
   }
 
   // 94vw is wider than the stage's padded inner width — with the stage now a

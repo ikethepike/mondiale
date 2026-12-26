@@ -16,6 +16,7 @@ import UnmaskScorecard from '~/components/challenge/UnmaskScorecard.vue'
 import VintageScorecard from '~/components/challenge/VintageScorecard.vue'
 import SketchOverlay from '~/components/country/SketchOverlay.vue'
 import type { FlagMeaning } from '~~/data/flag-meanings.gen'
+import { playerDisplayName } from '~~/lib/player'
 import { isChallengeOfType, pointsBySeat } from '~~/lib/rounds'
 import type { AnthemLyrics } from '~~/types/challenges/group-modes.type'
 import type {
@@ -266,13 +267,16 @@ export const SCORECARD_REVEALS: Partial<Record<RoundChallengeKind, ScorecardReve
       eyebrow: 'The Curves',
       padded: true,
       mode: 'append',
-      props: ({ challenge, answers }) =>
+      props: ({ challenge, answers, players, playerId, viewerId }) =>
         isChallengeOfType(challenge, 'trend-race-challenge')
           ? {
               metric: challenge.metric,
               options: challenge.standings,
               answer: challenge.standings[0],
               picked: answers.submitted?.[0],
+              ...(playerId === viewerId
+                ? {}
+                : { pickLabel: `${playerDisplayName(players[playerId])}'s pick` }),
             }
           : undefined,
     },

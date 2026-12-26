@@ -4,7 +4,11 @@ import { playableWorldCountries } from './game-rules'
 import { readTrend, type TrendMapping } from './trends'
 import { getValueByAccessorID } from './values'
 import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challenge.type'
-import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'
+import type {
+  DuelOutcome,
+  IndividualChallenge,
+  TrendDuelOutcome,
+} from '~~/types/challenges/individual-challenge.type'
 import type { GameRules } from '~~/types/game.types'
 import { isValidISOCode, type ISOCountryCode } from '~~/types/geography.types'
 
@@ -40,6 +44,16 @@ export const higherLowerWon = (
   return value(picked) > value(other)
 }
 
+export const higherLowerOutcome = (
+  accessorId: GroupChallengeAccessorId,
+  pair: { a: ISOCountryCode; b: ISOCountryCode },
+  picked: ISOCountryCode
+): DuelOutcome => {
+  const other = picked === pair.a ? pair.b : pair.a
+  const correct = higherLowerWon(accessorId, pair, picked)
+  return { picked, higher: correct ? picked : other, lower: correct ? other : picked, correct }
+}
+
 /** Whether `picked` is the one of its duel whose stat trends `seek`-ward. */
 export const trendDuelWon = (
   duel: NonNullable<IndividualChallenge['trendDuels']>[number],
@@ -48,6 +62,23 @@ export const trendDuelWon = (
 ): boolean =>
   (picked === duel.a || picked === duel.b) &&
   readTrend(trends[picked]?.[duel.metric], duel.metric)?.direction === duel.seek
+
+export const trendDuelOutcome = (
+  duel: NonNullable<IndividualChallenge['trendDuels']>[number],
+  picked: ISOCountryCode,
+  trends: TrendMapping
+): TrendDuelOutcome => {
+  const unpicked = picked === duel.a ? duel.b : duel.a
+  const correct = trendDuelWon(duel, picked, trends)
+  return {
+    metric: duel.metric,
+    seek: duel.seek,
+    picked,
+    answer: correct ? picked : unpicked,
+    other: correct ? unpicked : picked,
+    correct,
+  }
+}
 
 /** Logo Politics' ruling answers as they travel; the spectrum answers with a band. */
 export const LOGO_RULING_STEPS = { governs: 'governs', out: 'out' } as const
@@ -81,16 +112,41 @@ export const atlasStepsBank = (
   )
 }
 
+const isDealtHand = (dealt: readonly string[], steps: string[]): boolean =>
+  steps.length === dealt.length && [...steps].sort().join('|') === [...dealt].sort().join('|')
+
 /** Whether an arranged hand is the dealt hand, earliest → latest. */
 export const chronicleStepsOrdered = (dealt: readonly string[], steps: string[]): boolean =>
-  steps.length === dealt.length &&
-  [...steps].sort().join('|') === [...dealt].sort().join('|') &&
-  isChronicleOrdered(steps)
+  isDealtHand(dealt, steps) && isChronicleOrdered(steps)
 
 const isSteps = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(step => typeof step === 'string')
 
 const isCountrySteps = (steps: string[]): steps is ISOCountryCode[] => steps.every(isValidISOCode)
+
+/** The submitted steps a verdict may publish for its reveal: only ones that
+ *  answer what was dealt, since the whole room receives them. */
+export const revealableGateSteps = (
+  challenge: IndividualChallenge,
+  steps: unknown
+): string[] | undefined => {
+  if (!isSteps(steps) || !steps.length) return undefined
+  if (challenge.variant === 'chronicle') {
+    const dealt = challenge.chronicle?.events ?? []
+    return isDealtHand(dealt, steps) ? steps : undefined
+  }
+  const duels =
+    challenge.variant === 'higher-lower'
+      ? challenge.higherLower?.pairs
+      : challenge.variant === 'trend-duel'
+        ? challenge.trendDuels
+        : undefined
+  const answersDuels =
+    !!duels &&
+    steps.length <= duels.length &&
+    steps.every((step, index) => step === duels[index].a || step === duels[index].b)
+  return answersDuels ? steps : undefined
+}
 
 /** THE verdict on a step-graded gate's submitted steps. */
 export const gradeGateSteps = async (

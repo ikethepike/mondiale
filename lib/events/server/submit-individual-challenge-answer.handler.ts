@@ -1,7 +1,7 @@
 import { isCorrectIndividualAnswer } from '~~/lib/challenges'
 import { gateRemainingFraction, gateVerdictLeadMs } from '~~/lib/gate-timing'
 import { gateHintsOnSale, hintsBought } from '~~/lib/hints'
-import { gradeGateSteps, isStepGraded } from '~~/lib/gate-steps'
+import { gradeGateSteps, isStepGraded, revealableGateSteps } from '~~/lib/gate-steps'
 import { gateResultHoldMsFor, isBrowsableGateVariant } from '~~/lib/round-beats'
 import { gateLeapSteps, gatePot } from '~~/lib/scoring'
 import { defineGameHandler } from '../server-side'
@@ -47,7 +47,13 @@ export const submitIndividualChallengeAnswersHandler = defineGameHandler(
     gateVerdict(
       game,
       player,
-      { correct, timedOut: false, submitted: eventData.isoCode, steps },
+      {
+        correct,
+        timedOut: false,
+        submitted: eventData.isoCode,
+        gateSteps: revealableGateSteps(challenge, eventData.steps),
+        steps,
+      },
       gateResultHoldMsFor(challenge.variant) + gateVerdictLeadMs(challenge),
       isBrowsableGateVariant(challenge.variant),
       'event:submit-individual-challenge-answer'

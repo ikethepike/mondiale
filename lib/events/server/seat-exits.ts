@@ -188,7 +188,13 @@ export const land = (game: Game, seat: Player) => {
 export const gateVerdict = (
   game: Game,
   seat: Player,
-  verdict: { correct: boolean; timedOut: boolean; submitted?: ISOCountryCode; steps: number },
+  verdict: {
+    correct: boolean
+    timedOut: boolean
+    submitted?: ISOCountryCode
+    gateSteps?: string[]
+    steps: number
+  },
   holdMs: number,
   browsable: boolean,
   cause: SeatCause
@@ -209,6 +215,7 @@ export const gateVerdict = (
         steps: verdict.steps,
         browsable,
         ...(verdict.submitted ? { submitted: verdict.submitted } : {}),
+        ...(verdict.gateSteps ? { gateSteps: verdict.gateSteps } : {}),
       },
     },
     cause
@@ -315,7 +322,13 @@ const gradeGauntlet = async (
 export const finalVerdict = async (
   game: Game,
   seat: Player,
-  answer: { correct: boolean; timedOut: boolean; submittedAnswer?: FinalChallengeAnswer },
+  answer: {
+    correct: boolean
+    timedOut: boolean
+    /** The stage's own clock submitted it, so the hold is a timeout's. */
+    ranOut?: boolean
+    submittedAnswer?: FinalChallengeAnswer
+  },
   cause: SeatCause
 ) => {
   const gauntlet = seat.moves[0]?.challenge
@@ -328,7 +341,12 @@ export const finalVerdict = async (
     {
       step: 'final-verdict',
       subject,
-      holdUntil: Date.now() + finalRevealHoldMsFor({ timedOut: answer.timedOut, ...outcome }),
+      holdUntil:
+        Date.now() +
+        finalRevealHoldMsFor({
+          timedOut: answer.timedOut || !!answer.ranOut,
+          ...outcome,
+        }),
       verdict: {
         kind: 'final',
         subject,
