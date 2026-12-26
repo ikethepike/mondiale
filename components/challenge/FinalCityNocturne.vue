@@ -173,7 +173,6 @@ const tryEntry = (): boolean => {
   named.value.add(hit.name)
   light(hit.name)
   entry.value = ''
-  if (named.value.size >= props.challenge.quota) finish()
   return true
 }
 
@@ -189,6 +188,14 @@ watch(
   lit => {
     for (const name of lit ?? []) named.value.add(name)
   }
+)
+// A reload can land between the last light and its submit: the restored record finishes it.
+watch(
+  () => running.value && !props.revealed && named.value.size >= props.challenge.quota,
+  passed => {
+    if (passed) finish()
+  },
+  { immediate: true }
 )
 watch(
   () => props.revealed,

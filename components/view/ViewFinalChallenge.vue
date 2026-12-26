@@ -74,6 +74,17 @@
           <span v-if="progressLine" class="progress map-caption" aria-live="polite">{{
             progressLine
           }}</span>
+          <ul v-if="bornPicks.length" class="country-chip-list">
+            <CountryChip
+              v-for="country in bornPicks"
+              :key="country.isoCode"
+              class="map-caption"
+              compact
+              :country="country"
+            >
+              <span>{{ country.government.independence?.amount }}</span>
+            </CountryChip>
+          </ul>
           <!-- The live beat's endonym rides the top of a staggered card deck —
                the fanned cards behind it are the endonyms still to come -->
           <Transition name="caption" mode="out-in">
@@ -174,8 +185,7 @@
       :time-up="timeUp"
       @finished="onChangeFinished"
     />
-    <!-- Born In: picks wear their independence year as they land; the reveal
-         extends the chips to every qualifying country -->
+    <!-- Born In: every qualifying country wears its independence year at the reveal -->
     <MapYearLabels
       v-if="currentFinalChallenge?._type === 'born-challenge' && bornYearEntries.length"
       :entries="bornYearEntries"
@@ -244,6 +254,7 @@ import FinalChangeStage from '~/components/challenge/FinalChangeStage.vue'
 import FinalYearbook from '~/components/challenge/FinalYearbook.vue'
 import MapYearLabels from '~/components/challenge/MapYearLabels.vue'
 import TreatySeal from '~/components/challenge/TreatySeal.vue'
+import CountryChip from '~/components/country/CountryChip.vue'
 import MembershipSheet from '~/components/challenge/MembershipSheet.vue'
 import OrganizationLogo from '~/components/challenge/OrganizationLogo.vue'
 import ChallengeResult from '~/components/feedback/ChallengeResult.vue'
@@ -538,19 +549,18 @@ const endonymLabelEntries = computed(() => {
     .map(isoCode => ({ isoCode, label: countryEndonym(isoCode)! }))
 })
 
-// Year chips: during the hunt only the player's picks wear them; at the
-// reveal every qualifying country does — biggest populations first so the
-// collision skip drops the least-known chips
+const bornPicks = computed(() =>
+  currentFinalChallenge.value?._type === 'born-challenge' && !status.value
+    ? picks.value.map(isoCode => COUNTRIES[isoCode])
+    : []
+)
+
+// Biggest populations first, so the collision skip drops the least-known chips
 const bornYearEntries = computed(() => {
   const challenge = currentFinalChallenge.value
-  if (challenge?._type !== 'born-challenge') return []
-  const revealAll = !!status.value
+  if (challenge?._type !== 'born-challenge' || !status.value) return []
   return Object.values(COUNTRIES)
-    .filter(
-      country =>
-        bornAfter(country.isoCode, challenge.year) &&
-        (revealAll || picks.value.includes(country.isoCode))
-    )
+    .filter(country => bornAfter(country.isoCode, challenge.year))
     .sort((a, b) => (b.people.population?.amount ?? 0) - (a.people.population?.amount ?? 0))
     .map(country => ({
       isoCode: country.isoCode,
@@ -680,17 +690,17 @@ const promptSources = computed<Attribution[] | undefined>(() =>
   finalPromptSources(currentFinalChallenge.value)
 )
 
+/** The single country the graded answer names, the runner's and the booth's alike. */
+const pickedCountry = computed(() =>
+  answer.value && 'isoCode' in answer.value ? answer.value.isoCode : undefined
+)
+
 /**
  * The item's reveal card, resolved through the registry. Undefined when the
  * item has no bespoke card, or when its subject (a lazily-loaded exporter
  * table, a per-round tally) has not landed yet — either way the shell falls
  * through to its lesson line.
  */
-/** The single country the graded answer names, the runner's and the booth's alike. */
-const pickedCountry = computed(() =>
-  answer.value && 'isoCode' in answer.value ? answer.value.isoCode : undefined
-)
-
 const finalReveal = computed(() => {
   const challenge = currentFinalChallenge.value
   if (!challenge) return undefined
@@ -811,10 +821,15 @@ watch(verdict, landed => {
   if (landed) previewVerdict(landed.correct ? 'correct' : 'incorrect', landed.subject)
 })
 watch(picks, paintPicks)
-watch([status, answer], () => {
-  paintPicks()
-  drawReveal()
-})
+// By content, not identity: every snapshot rebuilds the verdict, and a redraw re-aims
+// the camera the player may have moved.
+watch(
+  () => JSON.stringify([status.value, answer.value]),
+  () => {
+    paintPicks()
+    drawReveal()
+  }
+)
 
 // The heart that just emptied — only a LIVE drop breaks one, so a remount
 // with lives already spent (rejoin, reload) never replays old heartbreak.
