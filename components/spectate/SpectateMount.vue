@@ -1,8 +1,9 @@
 <template>
-  <div class="spectate-mount">
+  <div ref="mount" class="spectate-mount">
     <!-- `inert` is the central interaction kill: clicks, focus, tab order and
          round-start autofocus all die at this boundary, so mounted views need
-         no per-view read-only discipline. pointer-events is the belt for
+         no per-view read-only discipline. Scrolling alone is handed back
+         (lib/use-inert-scroll.ts). pointer-events is the belt for
          engines without inert support. -->
     <div class="mounted-view" inert>
       <component :is="view.component" :key="view.key" />
@@ -19,8 +20,12 @@
 
 <script lang="ts" setup>
 import type { ResolvedView } from '~/components/view/dispatch'
+import { useInertScroll } from '~~/lib/use-inert-scroll'
 
 defineProps<{ view: ResolvedView; veiled: boolean }>()
+
+const mount = ref<HTMLElement>()
+useInertScroll(mount)
 </script>
 
 <style lang="scss" scoped>
@@ -29,7 +34,8 @@ defineProps<{ view: ResolvedView; veiled: boolean }>()
 .spectate-mount {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  touch-action: none;
+  pointer-events: auto;
 }
 
 .mounted-view {
