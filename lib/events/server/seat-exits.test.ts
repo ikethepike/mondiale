@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import {
   FINAL_QUESTION_CAP_MS,
   FINAL_REVEAL_HOLD_MS,
+  GATE_BROWSE_CAP_MS,
   GATE_RESULT_HOLD_MS,
   SEAT_DEADLINE_GRACE_MS,
 } from '~~/lib/round-beats'
@@ -216,11 +217,11 @@ describe('the final question cap', () => {
       subject,
       seq,
     })
-    await vi.advanceTimersByTimeAsync(FINAL_REVEAL_HOLD_MS + 10)
+    await vi.advanceTimersByTimeAsync(GATE_BROWSE_CAP_MS + 10)
     const next = await seatA(table)
     expect(next.cursor.subject).toBe(seatSubject.final(1, 1))
     // The first question's cap moment passes over the second question untouched.
-    await vi.advanceTimersByTimeAsync(FINAL_QUESTION_CAP_MS - FINAL_REVEAL_HOLD_MS)
+    await vi.advanceTimersByTimeAsync(FINAL_QUESTION_CAP_MS - GATE_BROWSE_CAP_MS)
     expect((await seatA(table)).cursor.seq).toBe(next.cursor.seq)
   })
 })

@@ -164,11 +164,16 @@ export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
   'trajectory-match': {
     component: GateTrajectoryMatch,
     reveal: TrajectoryReveal,
+    wideReveal: true,
     revealProps: ({ challenge, submittedISOCode }) =>
       challenge.trajectory
         ? {
             metric: challenge.trajectory.metric,
-            options: challenge.trajectory.options,
+            options: [...challenge.trajectory.options].sort(
+              (a, b) =>
+                Number(b === challenge.country) - Number(a === challenge.country) ||
+                Number(b === submittedISOCode) - Number(a === submittedISOCode)
+            ),
             answer: challenge.country,
             picked: submittedISOCode,
           }

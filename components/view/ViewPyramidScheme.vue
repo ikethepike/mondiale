@@ -104,17 +104,13 @@
           <span>{{ countryName(option) }}</span>
         </button>
       </div>
-      <BrowseContinue
-        v-else-if="browseHold !== undefined"
-        :seconds-left="browseSecondsLeft"
-        @continue="finish"
-      />
+      <RoundContinue v-else :subject="subject" />
     </footer>
   </div>
 </template>
 
 <script lang="ts" setup>
-import BrowseContinue from '~/components/challenge/BrowseContinue.vue'
+import RoundContinue from '~/components/challenge/RoundContinue.vue'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import PopulationPyramid from '~/components/challenge/PopulationPyramid.vue'
@@ -126,7 +122,6 @@ import Interstitial from '~/components/feedback/Interstitial.vue'
 import { datasetAttribution } from '~~/lib/attribution'
 import { attemptPicksScore } from '~~/lib/challenges'
 import { countryName, getCountry } from '~~/lib/country'
-import { useClientEvents } from '~~/lib/events/client-side'
 import {
   PYRAMID_CHART,
   pyramidFrameAt,
@@ -135,9 +130,7 @@ import {
   pyramidScars,
   pyramidYearAt,
 } from '~~/lib/pyramids'
-import { useAckOnce } from '~~/lib/use-ack-once'
 import { useAttemptOptions } from '~~/lib/use-attempt-options'
-import { useDeadlineClock } from '~~/lib/use-deadline-clock'
 import { useFooterBerth } from '~~/lib/use-footer-berth'
 import { useScrollEdges } from '~~/lib/use-scroll-edges'
 import { useIsPhone, useIsShortViewport } from '~~/lib/use-viewport'
@@ -163,11 +156,9 @@ const {
   boothAnswer,
   outcomeShown,
   subject,
-  seatEcho,
   spentPicks,
   spendPick,
 } = useGroupChallenge('pyramid-scheme-challenge')
-const { seatCursor } = useClientEvents()
 
 const footerEl = ref<HTMLElement>()
 useFooterBerth(footerEl)
@@ -259,16 +250,6 @@ const { spent, pending, onGuess, expire } = useAttemptOptions({
   recorded: spentPicks,
   record: spendPick,
 })
-
-const browseHold = computed(() =>
-  !gameStore.watching &&
-  seatCursor.value?.subject === subject &&
-  seatCursor.value.step === 'round-verdict'
-    ? seatCursor.value.holdUntil
-    : undefined
-)
-const { secondsOnClock: browseSecondsLeft } = useDeadlineClock(browseHold)
-const { send: finish } = useAckOnce(() => ({ event: 'round-reveal-done', ...seatEcho(subject) }))
 </script>
 
 <style lang="scss" scoped>

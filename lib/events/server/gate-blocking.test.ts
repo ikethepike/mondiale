@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   BOARD_TO_CHALLENGE_HOLD_MS,
+  GATE_BROWSE_CAP_MS,
   GATE_RESULT_HOLD_MS,
   STEP_INTERVAL_MS,
   WALK_RESUME_LEAD_MS,
@@ -11,7 +12,7 @@ import type { Game, PlayerMove, Tile } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
 import type { Player } from '~~/types/player.type'
 import { dropArmedTimersForTests, rearmSeats } from './seat-cursor'
-import { enterScores } from './seat-exits'
+import { enterScores, gateTimeout } from './seat-exits'
 import { createTestTable, uniqueGameId, type TestTable } from './test-table'
 import { testCursor, testSeat } from './test-seat'
 
@@ -112,6 +113,24 @@ describe('a failed gate blocks the walk', () => {
     expect(settled.moves).toEqual([])
     expect(settled.currentPosition).toBe(4)
     expect(settled.cursor.step).toBe('settled')
+  })
+
+  it('lets a seat browse a chart gate it timed out on, but not one it walked away from', async () => {
+    for (const [variant, browsable] of [
+      ['trajectory-match', true],
+      ['trend-duel', false],
+    ] as const) {
+      const game = failedGame()
+      const seat = game.players.a!
+      const { challenge } = seat.moves[0]!
+      if (challenge?._type !== 'individual-challenge') throw new Error('no gate')
+      challenge.variant = variant
+      gateTimeout(game, seat, 'timer:gate-cap')
+      expect(seat.cursor.verdict, variant).toMatchObject({ timedOut: true, browsable })
+      expect(seat.cursor.holdUntil, variant).toBe(
+        Date.now() + (browsable ? GATE_BROWSE_CAP_MS : GATE_RESULT_HOLD_MS)
+      )
+    }
   })
 
   it('leaves no block on a correct answer and pays the leap when the verdict ends', async () => {

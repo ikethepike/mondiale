@@ -260,6 +260,7 @@ import { datasetAttribution } from '~~/lib/attribution'
 import { countryName } from '~~/lib/country'
 import { BEAT_POINTS, BEAT_SECONDS, majorityOf } from '~~/lib/government'
 import { placedTotalFor } from '~~/lib/live-guess-policy'
+import { pointsBySeat } from '~~/lib/rounds'
 import { useAckOnce } from '~~/lib/use-ack-once'
 import { useDeadlineClock } from '~~/lib/use-deadline-clock'
 import { useScrollEdges } from '~~/lib/use-scroll-edges'
@@ -445,14 +446,7 @@ const settledRound = computed(() => {
   const rounds = gameStore.game?.rounds ?? []
   return rounds[rounds.length - 1]
 })
-const revealScores = computed(() =>
-  Object.fromEntries(
-    Object.entries(settledRound.value?.playerTurns ?? {}).map(([playerId, turn]) => [
-      playerId,
-      turn.points,
-    ])
-  )
-)
+const revealScores = computed(() => (settledRound.value ? pointsBySeat(settledRound.value) : {}))
 const revealAnswers = computed(() => settledRound.value?.groupAnswers ?? {})
 
 /**

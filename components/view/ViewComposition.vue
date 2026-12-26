@@ -11,7 +11,9 @@
 
     <ChallengePrompt :hint="hint" :hint-tone="hintTone">
       <h1 class="map-caption">{{ countryName(challenge.country) }}'s residents born abroad</h1>
-      <span class="map-caption sub">Put each country on the group born there</span>
+      <span class="map-caption sub">
+        {{ revealed ? 'Where they were born' : 'Put each country on the group born there' }}
+      </span>
       <GuessTicker :entries="entries" :players="gameStore.game?.players ?? {}" />
     </ChallengePrompt>
 
@@ -96,7 +98,8 @@
         </p>
       </div>
 
-      <div class="console">
+      <RoundContinue v-if="revealed" :subject="subject" />
+      <div v-else class="console">
         <Sortable
           :key="`tray-${revision}`"
           :list="challenge.options"
@@ -138,6 +141,7 @@
 import { Sortable } from 'sortablejs-vue3'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
+import RoundContinue from '~/components/challenge/RoundContinue.vue'
 import CountryFlag from '~/components/country/CountryFlag.vue'
 import CountryTileFlag from '~/components/country/CountryTileFlag.vue'
 import GuessTicker from '~/components/feedback/GuessTicker.vue'

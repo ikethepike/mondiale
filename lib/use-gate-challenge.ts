@@ -37,7 +37,6 @@ import {
   gateInterstitialEndsAt,
   gateVerdictLeadMs,
 } from './gate-timing'
-import { isBrowsableGateVariant } from './round-beats'
 import { isEasyMode, isHardMode } from './game-rules'
 import { seatVerdictOn } from './seat-view'
 import { secondsOnDeadline } from './use-deadline-clock'
@@ -47,13 +46,14 @@ import { useSeatClockStart } from './use-seat-clock'
 import { useServerNow } from './use-server-now'
 import { gateAnswerOnHand } from './wire-view'
 
-/** Gates whose own reveal is the answer: the duels paint their board, atlas
+/** Gates whose own reveal is the answer: the duels and the trajectory ledger paint their board, atlas
  *  draws its chain, chronicle sets its record — the map's country card would
  *  land on top of it. Read by the submit AND the verdict, which every watcher
  *  of the seat receives, so neither path can bring the card back. */
 const OWN_REVEAL_VARIANTS = new Set<IndividualChallengeVariant>([
   'higher-lower',
   'trend-duel',
+  'trajectory-match',
   'atlas',
   'chronicle',
 ])
@@ -103,8 +103,8 @@ export interface GateChallengeContext {
   /** The chronicle gate's submitted order (event slugs), kept for the same
    *  reason — the reveal ghosts where each card had been placed. */
   chronicleOrder: Ref<string[]>
-  /** The variant's reveal is browsable (round-beats' one home decides): the
-   *  result beat runs the browse cap and the view offers `finishBeat`. */
+  /** The server's verdict is browsable: the result beat runs the browse cap
+   *  and the view offers `finishBeat`. */
   browseReveal: Ref<boolean>
   /** When the verdict's hold ends — the server's stamp, the view's countdown. */
   holdUntil: ComputedRef<number | undefined>
@@ -221,7 +221,7 @@ export const provideGateChallenge = (): GateChallengeContext => {
   const atlasChain = ref<ISOCountryCode[]>([])
   const atlasSpellings = ref<AtlasSpellings>({})
   const chronicleOrder = ref<string[]>([])
-  const browseReveal = computed(() => isBrowsableGateVariant(variant.value))
+  const browseReveal = computed(() => !!verdict.value?.browsable)
 
   // The server's verdict paints the map wash for everyone watching this seat,
   // the booth included, whether or not this tab answered. Its snapshot is the

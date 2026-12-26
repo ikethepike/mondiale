@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import {
   BOARD_TO_CHALLENGE_HOLD_MS,
   FINAL_REVEAL_HOLD_MS,
+  GATE_BROWSE_CAP_MS,
   GATE_RESULT_HOLD_MS,
   GROUP_SCORES_CAP_MS,
   INDIVIDUAL_GATE_CAP_MS,
@@ -444,7 +445,7 @@ describe('the #170 class, closed by construction', () => {
     expect(held.lives).toBe(0)
     expect(held.challenges[0]).toMatchObject({ country: 'FR' })
 
-    await vi.advanceTimersByTimeAsync(FINAL_REVEAL_HOLD_MS - 100)
+    await vi.advanceTimersByTimeAsync(GATE_BROWSE_CAP_MS - 100)
     expect(await stepOf(table, 'a')).toBe('final-verdict')
     await vi.advanceTimersByTimeAsync(200)
     const next = await seatOf(table, 'a')
@@ -461,7 +462,7 @@ describe('the #170 class, closed by construction', () => {
       ...(await echo(table, 'a')),
     } as ClientEventData)
     expect((await seatOf(table, 'a')).cursor.verdict).toMatchObject({ knockedOut: true })
-    await vi.advanceTimersByTimeAsync(GATE_RESULT_HOLD_MS + 10)
+    await vi.advanceTimersByTimeAsync(GATE_BROWSE_CAP_MS + 10)
     const out = await seatOf(table, 'a')
     expect(out.cursor.step).toBe('settled')
     expect(out.moves).toEqual([])

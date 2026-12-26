@@ -17,6 +17,12 @@ export type TypedRoundChallenge = Extract<RoundChallenge, { _type: string }>
 export const latestRound = (game: Pick<Game, 'rounds'>): Round | undefined =>
   game.rounds[game.rounds.length - 1]
 
+/** Every seat's points on a settled round. */
+export const pointsBySeat = (round: Pick<Round, 'playerTurns'>) =>
+  Object.fromEntries(
+    Object.entries(round.playerTurns).map(([playerId, turn]) => [playerId, turn.points])
+  )
+
 /** Guard: is this the round-challenge kind the caller runs? */
 export const isChallengeOfType = <T extends TypedRoundChallenge['_type']>(
   challenge: unknown,

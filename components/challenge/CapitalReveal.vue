@@ -9,7 +9,7 @@
     <span v-if="factLine" class="capital-facts">{{ factLine }}</span>
     <span v-if="facts?.etymology" class="capital-etymology">
       <span class="line-label">The name</span>
-      {{ facts.etymology }}
+      {{ sentenceCase(facts.etymology) }}
     </span>
     <span v-if="pickedLine" class="capital-picked">{{ pickedLine }}</span>
     <span class="source-line">
@@ -23,6 +23,7 @@ import { datasetAttribution } from '~~/lib/attribution'
 import { capitalCityLight } from '~~/lib/capitals'
 import { countryName, getCountry } from '~~/lib/country'
 import { formatCompact } from '~~/lib/number'
+import { sentenceCase } from '~~/lib/strings'
 import type { CapitalFacts } from '~~/data/capital-facts.gen'
 import type { ISOCountryCode } from '~~/types/geography.types'
 
@@ -62,7 +63,7 @@ const nativeName = computed(() => {
 
 const factLine = computed(() => {
   const parts = [
-    `capital of ${countryName(props.country)}`,
+    `Capital of ${countryName(props.country)}`,
     cityLight.value ? `${formatCompact(cityLight.value.population)} people` : undefined,
     facts.value?.timezone,
   ].filter(Boolean)

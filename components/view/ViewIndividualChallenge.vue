@@ -31,7 +31,7 @@
         >
           <component :is="reveal.component" v-if="reveal" v-bind="reveal.props" />
           <span v-else-if="gateLesson">{{ gateLesson }}</span>
-          <!-- A browsable reveal (Chronicle's storied record) holds the walk
+          <!-- A browsable reveal (a storied record, a ledger of charts) holds the walk
                until the reader is done — or the browse cap. The beat is solo,
                so Continue delays nobody else. -->
           <div
@@ -114,7 +114,7 @@ import { useClientEvents } from '~~/lib/events/client-side'
 import { BERTH_GAP_PX, claimMapBerth } from '~~/lib/map-berth'
 import { useFooterBerth } from '~~/lib/use-footer-berth'
 import { formatAmount } from '~~/lib/number'
-import { listJoin } from '~~/lib/strings'
+import { listJoin, withArticle } from '~~/lib/strings'
 import { useDeadlineClock } from '~~/lib/use-deadline-clock'
 import { provideGateChallenge } from '~~/lib/use-gate-challenge'
 import { useIsPhone } from '~~/lib/use-viewport'
@@ -358,32 +358,38 @@ const incorrectMessage = computed(() => {
   const picked = submittedCountry.value
   switch (variant.value) {
     case 'flag-pick':
-      return picked ? `That flag belongs to ${countryName(picked)}` : 'Not that flag.'
+      return picked ? `That flag belongs to ${withArticle(countryName(picked))}` : 'Not that flag.'
     case 'flag-twins':
-      return picked ? `That's ${countryName(picked)} — a close twin` : 'Not that one.'
+      return picked ? `That's ${withArticle(countryName(picked))} — a close twin` : 'Not that one.'
     case 'border-detective':
-      return active ? `It was ${countryName(active.country)}` : 'Not quite.'
+      return active ? `It was ${withArticle(countryName(active.country))}` : 'Not quite.'
     case 'money-match':
       return active
         ? `That's the ${currencyName(getCountry(active.country).currency)} (${getCountry(active.country).currency})`
         : 'Not quite.'
     case 'zoom-out':
-      return active ? `It was ${countryName(active.country)}` : 'Not quite.'
+      return active ? `It was ${withArticle(countryName(active.country))}` : 'Not quite.'
     case 'capital-match':
       return active
         ? `That's ${getCountry(active.country).geography.capital.name}, ${countryName(active.country)}`
         : 'Not quite.'
     case 'landmark-quiz':
       // The dossier below carries the landmark's name and story.
-      return active ? `It's in ${countryName(active.country)}` : 'Not quite.'
+      return active ? `It's in ${withArticle(countryName(active.country))}` : 'Not quite.'
     case 'odd-one-out':
-      return active ? `The odd one out was ${countryName(active.country)}` : 'Not quite.'
+      return active
+        ? `The odd one out was ${withArticle(countryName(active.country))}`
+        : 'Not quite.'
     case 'logo-politics':
-      return picked ? `That's a party of ${countryName(picked)}` : 'Not that one.'
+      return picked ? `That's a party of ${withArticle(countryName(picked))}` : 'Not that one.'
     case 'trajectory-match':
-      return active ? `That trajectory belongs to ${countryName(active.country)}` : 'Time ran out.'
+      return active
+        ? `That trajectory belongs to ${withArticle(countryName(active.country))}`
+        : 'Time ran out.'
     case 'outline-reveal':
-      return active ? `That border belongs to ${countryName(active.country)}` : 'Time ran out.'
+      return active
+        ? `That border belongs to ${withArticle(countryName(active.country))}`
+        : 'Time ran out.'
     case 'leader-portrait':
       return active?.portrait
         ? `That's ${active.portrait.name} — ${countryName(active.country)}'s leader`
@@ -404,7 +410,9 @@ const incorrectMessage = computed(() => {
       // The reveal below sets the record straight, year by year.
       return 'History disagrees.'
     case 'far-flung':
-      return active ? `That piece belongs to ${countryName(active.country)}` : 'Time ran out.'
+      return active
+        ? `That piece belongs to ${withArticle(countryName(active.country))}`
+        : 'Time ran out.'
     case 'rulers': {
       const rulers = active?.rulers
       if (!rulers || !active) return 'Not quite.'
@@ -604,6 +612,8 @@ header .result {
 // pointer-events: none. The play-state .question stays pass-through so
 // map-tap variants keep working.
 header .result {
+  // Centred, an overflowing reveal puts its own top above the scroll origin.
+  justify-content: safe center;
   pointer-events: auto;
   overscroll-behavior: contain;
 }
@@ -622,7 +632,10 @@ header .result {
 // owns its own width discipline.
 .browse-continue {
   display: flex;
+  bottom: 0;
+  z-index: 7;
   margin-top: 1.2rem;
+  position: sticky;
   justify-content: center;
 }
 
@@ -633,5 +646,9 @@ header .result {
 header.on-verdict :deep(.prompt .prompt-corner) {
   top: 1.1rem;
   right: 1.2rem;
+}
+
+header.on-verdict :deep(.prompt.has-source .verdict) {
+  padding-right: 5.2rem;
 }
 </style>

@@ -1,15 +1,17 @@
 import { finalQuestionDeadline } from '~~/lib/final-timing'
-import { gateDeadline } from '~~/lib/gate-timing'
+import { gateClockFor, gateDeadline } from '~~/lib/gate-timing'
 import { gateStopTile, moveStopTile } from '~~/lib/player-status'
 import {
   BOARD_TO_CHALLENGE_HOLD_MS,
-  FINAL_REVEAL_HOLD_MS,
   GATE_RESULT_HOLD_MS,
   GROUP_SCORES_CAP_MS,
   STEP_INTERVAL_MS,
   WALK_LEAD_MS,
   WALK_RESUME_LEAD_MS,
+  finalRevealHoldMsFor,
+  gateResultHoldMsFor,
   isBriefedClassic,
+  isBrowsableGateVariant,
 } from '~~/lib/round-beats'
 import { latestRound } from '~~/lib/rounds'
 import { seatSubject, tableOwesNextRound, type SeatTimerKind } from '~~/lib/seat-transitions'
@@ -213,16 +215,21 @@ export const gateVerdict = (
   )
 }
 
-/** The gate's clock ran out unanswered. */
-export const gateTimeout = (game: Game, seat: Player, cause: SeatCause) =>
+/** The gate's clock ran out unanswered. An untimed gate only gets here through
+ *  its AFK cap, so nobody is there to browse and the table must not wait. */
+export const gateTimeout = (game: Game, seat: Player, cause: SeatCause) => {
+  const challenge = seat.moves[0]?.challenge
+  const variant = challenge?._type === 'individual-challenge' ? challenge.variant : undefined
+  const browsable = !!gateClockFor(variant) && isBrowsableGateVariant(variant)
   gateVerdict(
     game,
     seat,
     { correct: false, timedOut: true, steps: 0 },
-    GATE_RESULT_HOLD_MS,
-    false,
+    browsable ? gateResultHoldMsFor(variant) : GATE_RESULT_HOLD_MS,
+    browsable,
     cause
   )
+}
 
 /**
  * A blocked gate: the record lands before the moves are forfeited — without
@@ -321,7 +328,7 @@ export const finalVerdict = async (
     {
       step: 'final-verdict',
       subject,
-      holdUntil: Date.now() + (outcome.knockedOut ? GATE_RESULT_HOLD_MS : FINAL_REVEAL_HOLD_MS),
+      holdUntil: Date.now() + finalRevealHoldMsFor({ timedOut: answer.timedOut, ...outcome }),
       verdict: {
         kind: 'final',
         subject,

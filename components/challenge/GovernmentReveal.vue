@@ -1,5 +1,9 @@
 <template>
-  <div class="government-reveal" :style="{ '--sweep': `${paintedSeats.length * 4}ms` }">
+  <div
+    class="government-reveal"
+    :class="{ embedded }"
+    :style="{ '--sweep': `${paintedSeats.length * 4}ms` }"
+  >
     <!-- The take: the chamber, finally painted, with the government's own
          block sitting where the player was asked to find it. -->
     <header class="take card">
@@ -135,8 +139,10 @@ const props = withDefaults(
     groupAnswers: Record<string, GroupChallengeAnswer>
     /** Draw the 2D arc — off when the 3D chamber already shows it. */
     withArc?: boolean
+    /** Stands in a host that scrolls and sizes it (the scorecard). */
+    embedded?: boolean
   }>(),
-  { withArc: true }
+  { withArc: true, embedded: false }
 )
 
 const BEAT_LABELS: { [beat in GovernmentBeat]: string } = {
@@ -306,6 +312,18 @@ const scoreboard = computed(() =>
     .coalition-card {
       grid-row: span 2;
     }
+  }
+}
+
+.government-reveal.embedded {
+  width: 100%;
+  padding: 1.2rem 2rem;
+  max-height: none;
+  overflow: visible;
+  grid-template: none / minmax(0, 1fr);
+
+  .coalition-card {
+    grid-row: auto;
   }
 }
 

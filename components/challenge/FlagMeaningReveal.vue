@@ -2,10 +2,10 @@
   <!-- Spans throughout: this also renders inside ChallengeResult's lesson
        body. Blocks would be legal there now; the spans stay because they work. -->
   <span class="flag-meaning-reveal">
-    <span v-if="entry.meaning" class="meaning-line">{{ entry.meaning }}</span>
+    <span v-if="entry.meaning" class="meaning-line">{{ sentenceCase(entry.meaning) }}</span>
     <span v-if="entry.history" class="history-line">
       <span class="line-label">The story</span>
-      {{ entry.history }}
+      {{ sentenceCase(entry.history) }}
     </span>
     <span class="source-line">
       {{ sourceLine }}
@@ -16,6 +16,7 @@
 <script lang="ts" setup>
 import SourceInfo from '~/components/feedback/SourceInfo.vue'
 import { attributionLine, datasetAttribution } from '~~/lib/attribution'
+import { sentenceCase } from '~~/lib/strings'
 import type { FlagMeaning } from '~~/data/flag-meanings.gen'
 
 /**

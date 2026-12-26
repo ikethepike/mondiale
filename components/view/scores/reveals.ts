@@ -3,18 +3,20 @@ import AnthemReveal from '~/components/challenge/AnthemReveal.vue'
 import CapitalReveal from '~/components/challenge/CapitalReveal.vue'
 import ConflictProfileCard from '~/components/challenge/ConflictProfileCard.vue'
 import FlagMeaningReveal from '~/components/challenge/FlagMeaningReveal.vue'
+import GovernmentReveal from '~/components/challenge/GovernmentReveal.vue'
 import PyramidReveal from '~/components/challenge/PyramidReveal.vue'
 import RankingReveal from '~/components/challenge/RankingReveal.vue'
 import StarChartReveal from '~/components/challenge/StarChartReveal.vue'
 import StatDetectiveReveal from '~/components/challenge/StatDetectiveReveal.vue'
 import SweepRevealCard from '~/components/challenge/SweepRevealCard.vue'
 import TerraRevealCard from '~/components/challenge/TerraRevealCard.vue'
+import TrajectoryReveal from '~/components/challenge/TrajectoryReveal.vue'
 import TimelineScorecard from '~/components/challenge/TimelineScorecard.vue'
 import UnmaskScorecard from '~/components/challenge/UnmaskScorecard.vue'
 import VintageScorecard from '~/components/challenge/VintageScorecard.vue'
 import SketchOverlay from '~/components/country/SketchOverlay.vue'
 import type { FlagMeaning } from '~~/data/flag-meanings.gen'
-import { isChallengeOfType } from '~~/lib/rounds'
+import { isChallengeOfType, pointsBySeat } from '~~/lib/rounds'
 import type { AnthemLyrics } from '~~/types/challenges/group-modes.type'
 import type {
   RoundChallenge,
@@ -192,6 +194,25 @@ export const SCORECARD_REVEALS: Partial<Record<RoundChallengeKind, ScorecardReve
     },
   ],
 
+  government: [
+    {
+      component: GovernmentReveal,
+      mode: 'replace',
+      props: ({ challenge, roundAnswers, players, viewerId, round }) =>
+        round && isChallengeOfType(challenge, 'government-challenge') && challenge.state.answers
+          ? {
+              challenge,
+              answers: challenge.state.answers,
+              players,
+              playerId: viewerId,
+              scores: pointsBySeat(round),
+              groupAnswers: roundAnswers,
+              embedded: true,
+            }
+          : undefined,
+    },
+  ],
+
   ranking: [
     {
       component: RankingReveal,
@@ -239,10 +260,29 @@ export const SCORECARD_REVEALS: Partial<Record<RoundChallengeKind, ScorecardReve
     },
   ],
 
+  'trend-race': [
+    {
+      component: TrajectoryReveal,
+      eyebrow: 'The Curves',
+      padded: true,
+      mode: 'append',
+      props: ({ challenge, answers }) =>
+        isChallengeOfType(challenge, 'trend-race-challenge')
+          ? {
+              metric: challenge.metric,
+              options: challenge.standings,
+              answer: challenge.standings[0],
+              picked: answers.submitted?.[0],
+            }
+          : undefined,
+    },
+  ],
+
   'pyramid-scheme': [
     {
       component: PyramidReveal,
       eyebrow: 'What the Shape Was Telling You',
+      padded: true,
       mode: 'append',
       props: ({ challenge, answers }) =>
         isChallengeOfType(challenge, 'pyramid-scheme-challenge')

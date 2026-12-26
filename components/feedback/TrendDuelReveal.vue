@@ -118,7 +118,7 @@ const rows = computed(() =>
   // It resolves at all only because the reveal above declares a definite width.
   // 34rem is the floor a duel needs — two annotated charts share the card, and
   // under ~17rem apiece the year row runs its outer labels into the middle one.
-  grid-template-columns: repeat(auto-fit, minmax(34rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(34rem, 100%), 1fr));
   // Whatever still runs past the fold scrolls inside the card. The card stands
   // under the verdict head in a shell that does not scroll, so this ceiling is
   // what keeps the head — and the last duel — on the screen.

@@ -4,6 +4,7 @@ import {
   BOT_BROWSE_ACK_JITTER_MS,
   BOT_BROWSE_ACK_MS,
   BOT_PUMP_MS,
+  GATE_BROWSE_CAP_MS,
   NEW_ROUND_PAUSE_MS,
   revealBudgetMsFor,
 } from '~~/lib/round-beats'
@@ -366,5 +367,34 @@ describe('the bot pump', () => {
     )
     expect(BOT_BROWSE_ACK_MS + BOT_BROWSE_ACK_JITTER_MS).toBeLessThan(revealBudgetMsFor(pyramid))
     expect(store.get(game.id)!.players['bot:x'].cursor.step).toBe('scores')
+  })
+
+  it('acks a browsable gate verdict, so the table is not held to its cap', async () => {
+    const subject = seatSubject.gate(1, 5)
+    const game = buildGame({ _type: 'round' }, [
+      testSeat('bot:x', 'gate-verdict', {
+        bot: true,
+        moves: [{ endTile: { position: 5, type: 'flag' } }] as Player['moves'],
+        cursor: testCursor('gate-verdict', {
+          subject,
+          verdict: {
+            kind: 'gate',
+            subject,
+            correct: false,
+            timedOut: false,
+            steps: 0,
+            browsable: true,
+          },
+          holdUntil: Date.now() + GATE_BROWSE_CAP_MS,
+        }),
+      }),
+      testSeat('human', 'round'),
+    ])
+    game.id = `pump-test-${++gameNumber}`
+    armBotPump(context(game), game)
+    await vi.advanceTimersByTimeAsync(
+      BOT_BROWSE_ACK_MS + BOT_BROWSE_ACK_JITTER_MS + BOT_PUMP_MS * 3
+    )
+    expect(store.get(game.id)!.players['bot:x'].cursor.step).toBe('settled')
   })
 })
