@@ -446,7 +446,7 @@ const planGroupChallenge = ({
 }) => {
   const challenge = round.groupChallenge
 
-  // A classic round behind a briefing (Terra, Unmask): the ready ack comes
+  // A classic round behind a briefing: the ready ack comes
   // first, and the composed answer only once the clock has stamped.
   const briefed = currentBriefedClassic(game)
   if (briefed?.state.briefing) {
@@ -494,6 +494,13 @@ const planGroupChallenge = ({
   const timeline = currentTimeline(game)
   if (timeline) {
     const { state } = timeline
+    if (state.briefing) {
+      if (!state.order.includes(seat.id) || state.ready.includes(seat.id)) return
+      if (due(`timeline-ready:${roundIndex}:${seat.id}`, readyBeat)) {
+        dispatchTimelineReady(ctx, seat.id)
+      }
+      return
+    }
     if (state.finished) {
       // The browsable chronicle: the seat "reads", then acks the reveal.
       if (state.order.includes(seat.id) && !(state.revealDone ?? []).includes(seat.id)) {
@@ -1133,6 +1140,13 @@ const dispatchUniqueAnswer = (ctx: EngineContext, playerId: string, category: Un
     const entry = Math.random() < share ? (sample(deepCut) ?? sample(pool)) : sample(pool)
     if (!entry) return
     await botAct(ctx, { event: 'submit-unique-answer', category, id: entry.id })
+  })
+}
+
+const dispatchTimelineReady = (ctx: EngineContext, playerId: string) => {
+  scheduleEngineTask(ctx, 0, async fresh => {
+    if (!brainSeat(fresh, playerId)) return
+    if (currentTimeline(fresh)) await botAct(ctx, { event: 'timeline-ready' })
   })
 }
 

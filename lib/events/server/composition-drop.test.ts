@@ -18,10 +18,11 @@ const challenge: CompositionChallenge = {
   showShares: true,
   durationSeconds: 45,
   maximumPoints: 15,
+  state: { ready: [], order: ['a', 'b'] },
 }
 
 let tables: TestTable[] = []
-const open = async () => {
+const open = async (state: CompositionChallenge['state'] = challenge.state) => {
   const game = {
     id: uniqueGameId('composition'),
     host: 'a',
@@ -30,7 +31,7 @@ const open = async () => {
     difficulty: 'normal',
     tiles: [],
     players: { a: testSeat('a', 'round'), b: testSeat('b', 'round') },
-    rounds: [{ groupChallenge: challenge, groupAnswers: {}, playerTurns: {} }],
+    rounds: [{ groupChallenge: { ...challenge, state }, groupAnswers: {}, playerTurns: {} }],
   } as unknown as Game
   const table = await createTestTable(game)
   tables.push(table)
@@ -63,6 +64,13 @@ describe('Composition drops are graded by the server', () => {
     ])
     expect(lastBoard(table).reveal).toBeUndefined()
     expect(JSON.stringify(await table.read())).not.toContain('"placed"')
+  })
+
+  it('refuses a drop behind the rules card without giving up the key', async () => {
+    const table = await open({ briefing: true, ready: [], order: ['a', 'b'] })
+    await drop(table, 'SY', 0, 0)
+    expect(lastBoard(table)).toMatchObject({ attempts: 0, placed: {} })
+    expect(lastBoard(table).reveal).toBeUndefined()
   })
 
   it('spends one strike for a retried miss, not two', async () => {

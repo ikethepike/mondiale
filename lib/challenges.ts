@@ -78,10 +78,11 @@ import type {
   IndividualChallenge,
   IndividualChallengeAccessorId,
 } from '~~/types/challenges/individual-challenge.type'
-import type {
-  RoundChallenge,
-  RoundChallengeKind,
-  TraversalChallenge,
+import {
+  roundChallengeKind,
+  type RoundChallenge,
+  type RoundChallengeKind,
+  type TraversalChallenge,
 } from '~~/types/challenges/traversal-challenge.type'
 import type { ScaleTone } from '~~/types/challenge.type'
 import type { MoneyHero } from '~~/types/currency.type'
@@ -123,6 +124,7 @@ import { EMPIRE_TUNING, empireFameWeight, subsampleKeyframes } from './empires'
 import { countryName, mentionsCountry, pickSizedCountry } from './country'
 import { formatNumber } from './number'
 import {
+  briefingStateOf,
   FLASHPOINT_SECONDS_PER_ERA,
   FLASHPOINT_SECONDS_PER_HINT,
   flashpointSeconds,
@@ -148,6 +150,7 @@ import {
 } from './language-rounds'
 import { seededTongueSample } from './tongue-samples'
 import {
+  heldManhuntRole,
   initialManhuntCandidates,
   manhuntClaimsPerBeat,
   MANHUNT_TUNING,
@@ -554,6 +557,9 @@ const getTimelineChallenge = ({
     revealSeconds: tuning.revealSeconds,
     maximumPoints: maximumRoundPoints(game),
     state: {
+      // The rules card holds the opening turn clock until the table is ready.
+      briefing: true,
+      ready: [],
       deck,
       // The opener anchors the line so the first placement is a real choice.
       placed: [deck[0]],
@@ -561,7 +567,7 @@ const getTimelineChallenge = ({
       order: shuffleArray(contenders),
       activeIndex: 0,
       turn: 0,
-      // Stamped when the round is revealed (timeline-turns) — staging pauses first.
+      // Stamped when the briefing lifts (timeline-turns).
       deadline: 0,
       placements: [],
     },
@@ -1204,9 +1210,6 @@ const getGovernmentChallenge = (game: gameTypes.Game): GovernmentChallenge | und
     state: {
       briefing: true,
       ready: [],
-      ...(game.rounds.some(round => isChallengeOfType(round.groupChallenge, 'government-challenge'))
-        ? { recap: true }
-        : {}),
       beat: 'party',
       turn: 0,
       deadline: 0,
@@ -1302,6 +1305,7 @@ const getCompositionChallenge = async (
     showShares: gameState.difficulty !== 'hard',
     durationSeconds: COMPOSITION_SECONDS,
     maximumPoints: maximumRoundPoints(gameState),
+    state: { briefing: true, ready: [], order: chainContenders(gameState) },
   }
 }
 
@@ -1785,6 +1789,7 @@ const getEmpireChallenge = async (game: gameTypes.Game): Promise<EmpireChallenge
     ),
     ...(options ? { options } : {}),
     maximumPoints: maximumRoundPoints(game),
+    state: { briefing: true, ready: [], order: chainContenders(game) },
   }
 }
 
@@ -2115,7 +2120,25 @@ const ROUND_DEALERS: Record<RoundChallengeKind, RoundDealer> = {
 const dealRoundChallenge = async (
   kind: RoundChallengeKind,
   game: gameTypes.Game
-): Promise<RoundChallenge | undefined> => await ROUND_DEALERS[kind](game)
+): Promise<RoundChallenge | undefined> => {
+  const challenge = await ROUND_DEALERS[kind](game)
+  const briefing = briefingStateOf(challenge)
+  if (challenge && briefing && tableKnowsRules(game, challenge)) briefing.recap = true
+  return challenge
+}
+
+/** Whether every seat has already read this round's card. The Despot deals two
+ *  cards, so there it takes every seat having held its role before. */
+const tableKnowsRules = (game: gameTypes.Game, challenge: RoundChallenge): boolean =>
+  isChallengeOfType(challenge, 'manhunt-challenge')
+    ? [challenge.despotId, ...challenge.state.detectives].every(playerId =>
+        heldManhuntRole(game.rounds, challenge, playerId)
+      )
+    : game.rounds.some(
+        round =>
+          round.groupChallenge &&
+          roundChallengeKind(round.groupChallenge) === roundChallengeKind(challenge)
+      )
 
 /**
  * Score a traversal round from the player's full guess list (Travle rules):

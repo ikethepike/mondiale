@@ -48,7 +48,7 @@ import { advanceSeat, capDeadline } from './seat-cursor'
 import { recordCheckpoint } from './seat-journal'
 import { isCleanSweepChallenge, scheduleSweepTimeout } from './sweep-beats'
 import { scheduleClassicBriefingTimeout } from './classic-briefing'
-import { isTimelineChallenge, scheduleTimelineTimeout, startTimelineClock } from './timeline-turns'
+import { isTimelineChallenge, scheduleTimelineTimeout } from './timeline-turns'
 import { isUniqueOrBustChallenge, scheduleUniqueTimeout } from './unique-beats'
 
 /**
@@ -528,7 +528,6 @@ export const revealNextRound = async (ctx: EngineContext, game: Game, server: Se
   if (isBorderChainChallenge(revealed)) startChainClock(revealed)
   if (isAtlasChallenge(revealed)) startAtlasClock(revealed)
   if (isHeritageHuntChallenge(revealed)) startHeritageClock(revealed)
-  if (isTimelineChallenge(revealed)) startTimelineClock(revealed)
   startClassicClock(revealedRound)
   // Manhunt, government and unmask seed their secrets into side keys before the
   // reveal saves, so the answers never ride a broadcast. A reveal that died
@@ -546,7 +545,7 @@ export const revealNextRound = async (ctx: EngineContext, game: Game, server: Se
   if (isBorderChainChallenge(revealed)) scheduleChainTimeout(ctx, revealed)
   if (isAtlasChallenge(revealed)) scheduleAtlasTimeout(ctx, revealed)
   if (isHeritageHuntChallenge(revealed)) scheduleHeritageTimeout(ctx, revealed)
-  if (isTimelineChallenge(revealed)) scheduleTimelineTimeout(ctx, revealed)
+  if (isTimelineChallenge(revealed)) scheduleTimelineTimeout(ctx, game, revealed)
   if (isManhuntChallenge(revealed) && !revealed.state.finished) {
     scheduleManhuntTimeout(ctx, revealed)
   }

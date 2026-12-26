@@ -1,8 +1,7 @@
 import { latestRound } from '~~/lib/rounds'
 import {
-  BRIEFING_CAP_MS,
+  briefingCapMsFor,
   isBriefedClassic,
-  roundBeats,
   type BriefedClassicChallenge,
 } from '~~/lib/round-beats'
 import type { Game } from '~~/types/game.types'
@@ -34,7 +33,7 @@ export const scheduleClassicBriefingTimeout = (
 ) => {
   if (!challenge.state.briefing) return
   const armedRound = roundIndexOf(game)
-  scheduleEngineTask(ctx, roundBeats(challenge).briefingCapMs ?? BRIEFING_CAP_MS, async fresh => {
+  scheduleEngineTask(ctx, briefingCapMsFor(challenge), async fresh => {
     if (roundIndexOf(fresh) !== armedRound) return
     const current = currentBriefedClassic(fresh)
     if (!current?.state.briefing) return

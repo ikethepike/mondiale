@@ -65,7 +65,7 @@
                   fill="currentColor"
                 />
               </svg>
-              <!-- Gauntlet: a locked gate -->
+              <!-- Gates: a locked gate -->
               <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect
                   x="5"
@@ -161,7 +161,7 @@ const allPlayers = computed(() => {
 const phases = [
   { key: 'group', title: 'Group Challenge', hook: 'Rank, sort, out-guess everyone' },
   { key: 'movement', title: 'Movement', hook: 'Score points, hop further' },
-  { key: 'gate', title: 'The Gauntlet', hook: 'Beat the gates to break through' },
+  { key: 'gate', title: 'Gates', hook: 'Answer right to break through' },
 ] as const
 
 // The server's cursor swaps the view — a local flip is overwritten by any

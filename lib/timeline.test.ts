@@ -32,6 +32,7 @@ const state = (overrides: Partial<TimelineState> = {}): TimelineState => ({
   turn: 0,
   deadline: 0,
   placements: [],
+  ready: [],
   ...overrides,
 })
 

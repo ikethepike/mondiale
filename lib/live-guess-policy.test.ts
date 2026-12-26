@@ -161,9 +161,12 @@ describe('critical client events', () => {
       'government-ready',
       'terra-ready',
       'unmask-ready',
+      'empire-ready',
+      'composition-ready',
+      'timeline-ready',
     ] as const) {
       expect(isCriticalClientEvent(ready)).toBe(true)
     }
-    expect(CRITICAL_CLIENT_EVENTS.filter(event => event.endsWith('-ready'))).toHaveLength(7)
+    expect(CRITICAL_CLIENT_EVENTS.filter(event => event.endsWith('-ready'))).toHaveLength(10)
   })
 })

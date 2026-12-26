@@ -36,7 +36,13 @@ import { chainReadyHandler } from './chain-ready.handler'
 import { submitUniqueAnswerHandler } from './submit-unique-answer.handler'
 import { sweepReadyHandler } from './sweep-ready.handler'
 import { governmentReadyHandler } from './government-ready.handler'
-import { terraReadyHandler, unmaskReadyHandler } from './classic-ready.handler'
+import {
+  compositionReadyHandler,
+  empireReadyHandler,
+  terraReadyHandler,
+  unmaskReadyHandler,
+} from './classic-ready.handler'
+import { timelineReadyHandler } from './timeline-ready.handler'
 import { timelineRevealDoneHandler } from './timeline-reveal-done.handler'
 import { gateRevealDoneHandler } from './gate-reveal-done.handler'
 import { submitSweepClaimHandler } from './submit-sweep-claim.handler'
@@ -140,6 +146,15 @@ export const SERVER_SIDE_EVENT_HANDLERS: {
   },
   'unmask-ready': {
     handler: unmaskReadyHandler,
+  },
+  'empire-ready': {
+    handler: empireReadyHandler,
+  },
+  'composition-ready': {
+    handler: compositionReadyHandler,
+  },
+  'timeline-ready': {
+    handler: timelineReadyHandler,
   },
   'timeline-reveal-done': {
     handler: timelineRevealDoneHandler,

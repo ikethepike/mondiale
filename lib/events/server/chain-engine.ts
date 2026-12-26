@@ -14,6 +14,7 @@ import {
 } from '~~/lib/chain'
 import { latestRound } from '~~/lib/rounds'
 import type { ChainTurnChallenge } from '~~/types/challenges/group-modes.type'
+import type { RoundChallenge } from '~~/types/challenges/traversal-challenge.type'
 import type { Game } from '~~/types/game.types'
 import { isValidISOCode, type ISOCountryCode } from '~~/types/geography.types'
 import { useServerSideEvents } from '../server-side'
@@ -26,7 +27,7 @@ import {
   type RearmOptions,
 } from './round-engine'
 import {
-  BRIEFING_CAP_MS,
+  briefingCapMsFor,
   FIRST_TURN_GRACE_MS,
   TIMEOUT_SLACK_MS,
   TRAP_HOLD_MS,
@@ -46,7 +47,7 @@ import {
  */
 export type ChainContext = EngineContext
 
-export interface ChainEngineSpec<C extends ChainTurnChallenge<unknown>> {
+export interface ChainEngineSpec<C extends ChainTurnChallenge<unknown> & RoundChallenge> {
   /** The live round's challenge of this kind, or nothing. */
   current(game: Game): C | undefined
   /** Legal extensions of the live chain under this mode's link rule. */
@@ -64,14 +65,12 @@ export interface ChainEngineSpec<C extends ChainTurnChallenge<unknown>> {
   scores(challenge: C): { [playerId: string]: { scored: number; maximum: number } }
   /** The live turn's length when it is not the flat `turnSeconds`. */
   turnSeconds?(challenge: C): number
-  /** How long the briefing may wait on unready seats; BRIEFING_CAP_MS when unset. */
-  briefingCapMs?: number
   /** Called with a legal move just before it joins the chain — Atlas records
    *  the name it was typed under. */
   admitMove?(challenge: C, isoCode: ISOCountryCode, typed: string | undefined): void
 }
 
-export interface ChainEngine<C extends ChainTurnChallenge<unknown>> {
+export interface ChainEngine<C extends ChainTurnChallenge<unknown> & RoundChallenge> {
   /** Stamp the first deadline BEFORE the reveal saves (clients see a live
    *  clock). While the briefing holds, the deadline stays 0. */
   startClock(challenge: C): void
@@ -111,7 +110,7 @@ export interface ChainEngine<C extends ChainTurnChallenge<unknown>> {
   rearm(ctx: ChainContext, game: Game, options?: RearmOptions): void
 }
 
-export const createChainEngine = <C extends ChainTurnChallenge<unknown>>(
+export const createChainEngine = <C extends ChainTurnChallenge<unknown> & RoundChallenge>(
   spec: ChainEngineSpec<C>
 ): ChainEngine<C> => {
   const stampDeadline = (challenge: C) => {
@@ -143,7 +142,7 @@ export const createChainEngine = <C extends ChainTurnChallenge<unknown>>(
     // A dead-end hold owns the table; the trap's own follow-up re-arms the clock.
     if (challenge.state.trap) return
     if (challenge.state.briefing) {
-      scheduleEngineTask(ctx, spec.briefingCapMs ?? BRIEFING_CAP_MS, async game => {
+      scheduleEngineTask(ctx, briefingCapMsFor(challenge), async game => {
         const current = spec.current(game)
         if (!current || current.state.finished || !current.state.briefing) return
         await beginChain(ctx, game, current)

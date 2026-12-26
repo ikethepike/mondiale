@@ -8,9 +8,9 @@
     @ready="emit('ready')"
   >
     <span class="eyebrow">Terra Incognita</span>
-    <h2>The atlas is failing</h2>
+    <h2>{{ challenge.state.recap ? 'Same rules, new world' : 'The atlas is failing' }}</h2>
 
-    <figure class="demo">
+    <figure v-if="!challenge.state.recap" class="demo">
       <svg viewBox="0 0 320 120" aria-hidden="true">
         <defs>
           <radialGradient id="terra-demo-fade" cx="50%" cy="50%" r="50%">
@@ -40,6 +40,9 @@
     </figure>
 
     <ul class="briefing-points">
+      <li v-if="challenge.state.recap">
+        Name the country that vanished <em>or</em> the one that grew.
+      </li>
       <li>One country goes every {{ cadenceSeconds }} seconds after a short hold.</li>
       <li>A name still on the map costs a point.</li>
       <li>{{ challenge.collapseThreshold }} missing at once and the world starts to come apart.</li>

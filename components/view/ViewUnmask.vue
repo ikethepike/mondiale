@@ -166,12 +166,11 @@ import { useFooterBerth } from '~~/lib/use-footer-berth'
 import { usePromptBerth } from '~~/lib/use-prompt-berth'
 import { prefersReducedMotion } from '~~/lib/motion'
 import { useScrollEdges } from '~~/lib/use-scroll-edges'
-import { useAckOnce } from '~~/lib/use-ack-once'
+import { useClassicBriefing } from '~~/lib/use-classic-briefing'
 import { useServerWindow } from '~~/lib/use-server-window'
 import { useUnmaskDossier } from '~~/lib/use-unmask-dossier'
 import { useIsPhone, useIsRailless } from '~~/lib/use-viewport'
 import { useGroupChallenge } from '~~/lib/useGroupChallenge'
-import type { ClassicBriefingState } from '~~/types/challenges/group-modes.type'
 import { isMapClickEvent } from '~~/types/events.types'
 import { isValidISOCode, type ISOCountryCode } from '~~/types/geography.types'
 
@@ -299,22 +298,10 @@ const begin = () => {
   nextTick(() => guessInput.value?.focus({ auto: true }))
 }
 
-const EMPTY_STATE: ClassicBriefingState = { ready: [], order: [] }
-const state = computed(() => challenge.value?.state ?? EMPTY_STATE)
-const briefingOpen = computed(() => !!state.value.briefing)
-const briefing = computed(() => briefingOpen.value && !showInterstitial.value)
-const { sent: sentReady, send: sendReady } = useAckOnce(() => ({ event: 'unmask-ready' }))
-const startRound = () => {
-  if (gameStore.watching) return beginRound()
-  if (!started.value) begin()
-}
-const brief = () => {
-  showInterstitial.value = false
-  if (!briefingOpen.value) startRound()
-}
-watch(briefingOpen, (open, was) => {
-  if (was && !open && !showInterstitial.value) startRound()
-})
+const { state, briefing, brief, sentReady, sendReady } = useClassicBriefing(
+  { challenge, showInterstitial, started },
+  { begin, beginWatching: beginRound }
+)
 
 watch(
   () => playWindow.expired.value && started.value && !gameStore.watching,

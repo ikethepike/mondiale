@@ -11,17 +11,19 @@ import type { Game } from '~~/types/game.types'
 import { useServerSideEvents } from '../server-side'
 import type { ChainContext } from './chain-turns'
 import {
-  FIRST_TURN_GRACE_MS,
+  BRIEFED_START_LEAD_MS,
+  briefingCapMsFor,
   REVEAL_HOLD_MS,
   roundBeats,
   TIMELINE_BROWSE_CAP_MS,
   TIMEOUT_SLACK_MS,
 } from '~~/lib/round-beats'
 import { isChallengeOfType, latestChallengeOfType, latestRound } from '~~/lib/rounds'
-import { applyGateAck } from './briefing-gate'
+import { applyBriefingReady, applyGateAck } from './briefing-gate'
 import {
   scheduleDeadlineTask,
   scheduleEngineTask,
+  type RearmOptions,
   type ServerSide,
   settleRoundScores,
 } from './round-engine'
@@ -56,27 +58,58 @@ export const mayPlaceTimeline = (
   turn: number
 ): boolean => {
   const { state } = challenge
-  if (state.finished || state.revealing) return false
+  if (state.briefing || state.finished || state.revealing) return false
   return activeTimelinePlayerId(state) === playerId && state.turn === turn
 }
 
-/**
- * Kick off the revealed round: stamp the first deadline (call BEFORE the
- * caller saves/emits so clients see a live clock) …
- */
-export const startTimelineClock = (challenge: TimelineChallenge) => {
-  stampTurnDeadline(challenge, FIRST_TURN_GRACE_MS)
-}
-
-/** … then arm the shot clock (call AFTER the save — it re-reads fresh state). */
-export const scheduleTimelineTimeout = (ctx: ChainContext, challenge: TimelineChallenge) => {
+/** Arm the round's clock (call AFTER the save — it re-reads fresh state): the
+ *  reading cap while the briefing holds, the live turn's deadline after it. */
+export const scheduleTimelineTimeout = (
+  ctx: ChainContext,
+  game: Game,
+  challenge: TimelineChallenge
+) => {
+  if (challenge.state.briefing) {
+    const armedRound = game.rounds.length
+    scheduleEngineTask(ctx, briefingCapMsFor(challenge), async fresh => {
+      const current = currentTimeline(fresh)
+      if (fresh.rounds.length !== armedRound || !current?.state.briefing) return
+      await beginTimeline(ctx, fresh, current)
+    })
+    return
+  }
   const { turn, deadline } = challenge.state
-  scheduleDeadlineTask(ctx, deadline, async game => {
-    const current = currentTimeline(game)
+  scheduleDeadlineTask(ctx, deadline, async fresh => {
+    const current = currentTimeline(fresh)
     // A placement or the reveal advanced the state — this timeout is stale.
     if (!current || current.state.finished || current.state.revealing) return
     if (current.state.turn !== turn) return
-    await resolveTimelinePlacement(ctx, game, current, undefined)
+    await resolveTimelinePlacement(ctx, fresh, current, undefined)
+  })
+}
+
+/** Briefing over: the opening player's clock starts. */
+const beginTimeline = async (ctx: ChainContext, game: Game, challenge: TimelineChallenge) => {
+  challenge.state.briefing = false
+  stampTurnDeadline(challenge, BRIEFED_START_LEAD_MS)
+  const server = useServerSideEvents(ctx)
+  await server.updateGameState(game)
+  server.emit({ event: 'timeline-updated', game }, ctx.eventTarget)
+  scheduleTimelineTimeout(ctx, game, challenge)
+}
+
+/** A player dismissed their briefing card. */
+export const handleTimelineReady = async (ctx: ChainContext, game: Game, playerId: string) => {
+  const challenge = currentTimeline(game)
+  if (!challenge) return
+  await applyBriefingReady({
+    ctx,
+    game,
+    state: challenge.state,
+    playerId,
+    participants: challenge.state.order,
+    event: 'timeline-updated',
+    begin: () => beginTimeline(ctx, game, challenge),
   })
 }
 
@@ -157,7 +190,7 @@ const advanceTimelineTurn = async (ctx: ChainContext, game: Game, challenge: Tim
   const server = useServerSideEvents(ctx)
   await server.updateGameState(game)
   server.emit({ event: 'timeline-updated', game }, ctx.eventTarget)
-  scheduleTimelineTimeout(ctx, challenge)
+  scheduleTimelineTimeout(ctx, game, challenge)
 }
 
 /** The finished chronicle's browse allowance — the one player-paced beat.
@@ -273,15 +306,22 @@ export const handleTimelineRevealDone = async (ctx: ChainContext, game: Game, pl
  * alongside a live timer — every task dies on its (turn, revealing, finished)
  * token or the settle latch.
  */
-export const rearmTimeline = (ctx: ChainContext, game: Game) => {
+export const rearmTimeline = (
+  ctx: ChainContext,
+  game: Game,
+  options: RearmOptions = { armBriefingCaps: true }
+) => {
   const challenge = currentTimeline(game)
   if (!challenge) return
+  if (challenge.state.briefing) {
+    if (options.armBriefingCaps) scheduleTimelineTimeout(ctx, game, challenge)
+    return
+  }
+  // Dealt but not revealed: arming against it would time out turn 0 unseen.
+  if (challenge.state.deadline === 0) return
   // Finished but unsettled — the browse backstop died before banking the
   // table. Re-arms against the persisted deadline: the remaining window.
   if (challenge.state.finished) return scheduleTimelineSettle(ctx, challenge)
   if (challenge.state.revealing) return scheduleTimelineReveal(ctx, challenge)
-  // A zero deadline is the staged-but-unrevealed shape (the clock stamps at
-  // the reveal) — arming against it would time out turn 0 before anyone saw it.
-  if (challenge.state.deadline === 0) return
-  scheduleTimelineTimeout(ctx, challenge)
+  scheduleTimelineTimeout(ctx, game, challenge)
 }

@@ -101,13 +101,12 @@ import Interstitial from '~/components/feedback/Interstitial.vue'
 import { countryName, getCountry } from '~~/lib/country'
 import { MOTION } from '~~/lib/motion'
 import { terraFrame, terraRestoredHoles, terraVanishedBy } from '~~/lib/terra-incognita'
-import { useAckOnce } from '~~/lib/use-ack-once'
+import { useClassicBriefing } from '~~/lib/use-classic-briefing'
 import { useChipTrail } from '~~/lib/use-chip-trail'
 import { useCollectSetRound } from '~~/lib/use-collect-set-round'
 import { useFooterBerth } from '~~/lib/use-footer-berth'
 import { usePromptBerth } from '~~/lib/use-prompt-berth'
 import { useGroupChallenge } from '~~/lib/useGroupChallenge'
-import type { ClassicBriefingState } from '~~/types/challenges/group-modes.type'
 import type { ISOCountryCode } from '~~/types/geography.types'
 
 /**
@@ -162,9 +161,10 @@ const promptHost = ref<InstanceType<typeof ChallengePrompt>>()
 
 // Total fallback: watchers keep evaluating for a beat after the round
 // advances past this mode, so the state must never dereference undefined.
-const EMPTY_STATE: ClassicBriefingState = { ready: [], order: [] }
-const state = computed(() => challenge.value?.state ?? EMPTY_STATE)
-const briefingOpen = computed(() => !!state.value.briefing)
+const { state, briefingOpen, briefing, brief, sentReady, sendReady } = useClassicBriefing(
+  { challenge, showInterstitial, started },
+  { begin: () => begin(), beginWatching: beginRound }
+)
 
 /** Milliseconds into the round. The clock ticks per second and the cadence is
  *  measured in whole seconds, so second-granularity is exact here. */
@@ -206,33 +206,12 @@ const {
   }
 )
 
-/**
- * The briefing. The interstitial hands over to the card; the card's click is
- * a `terra-ready` ack, and the server's close (the last ack, or the cap) is
- * what starts the round — never the click itself.
- */
 const revealed = computed(() => submitted.value)
 usePromptBerth(
   computed(() => promptHost.value?.$el as HTMLElement | undefined),
   () => !revealed.value,
   'terra-prompt'
 )
-const briefing = computed(() => briefingOpen.value && !showInterstitial.value && !revealed.value)
-const { sent: sentReady, send: sendReady } = useAckOnce(() => ({ event: 'terra-ready' }))
-
-const startRound = () => {
-  // The booth began on mount, before the stamp existed: re-enter so the
-  // clock reads the deadline now (begin replaces its own interval).
-  if (gameStore.watching) return beginRound()
-  if (!started.value) begin()
-}
-const brief = () => {
-  showInterstitial.value = false
-  if (!briefingOpen.value) startRound()
-}
-watch(briefingOpen, (open, was) => {
-  if (was && !open && !showInterstitial.value) startRound()
-})
 
 // The restored names ride the phone's one-row rail — it follows the newest.
 const { trail } = useChipTrail(() => guesses.value.length)

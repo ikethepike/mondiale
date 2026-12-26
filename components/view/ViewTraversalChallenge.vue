@@ -12,8 +12,8 @@
       :title="`Link ${countryName(challenge.start)} to ${countryName(challenge.target)}`"
       :stakes="
         challenge.corridor
-          ? `Only ${challenge.corridor.name} members can bridge the route — every guess counts, and you have ${challenge.maximumClicks}.`
-          : `Name the countries that connect them by land — every guess counts, and you have ${challenge.maximumClicks}.`
+          ? `Only ${challenge.corridor.name} members can bridge the route. The shortest one pays most: every extra guess costs points, and you have ${challenge.maximumClicks}.`
+          : `Name the countries that connect them by land. The shortest route pays most: every extra guess costs points, and you have ${challenge.maximumClicks}.`
       "
       @done="onInterstitialDone"
     />

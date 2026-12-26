@@ -16,3 +16,5 @@ const classicReadyHandler = (event: ClassicReadyEvent) =>
 
 export const terraReadyHandler = classicReadyHandler('terra-ready')
 export const unmaskReadyHandler = classicReadyHandler('unmask-ready')
+export const empireReadyHandler = classicReadyHandler('empire-ready')
+export const compositionReadyHandler = classicReadyHandler('composition-ready')

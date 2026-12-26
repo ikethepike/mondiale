@@ -30,6 +30,14 @@
   pointer-events: auto;
   max-width: min(34rem, calc(100% - 2.4rem));
 
+  &.stepped {
+    max-width: min(78rem, calc(100% - 2.4rem));
+
+    &.recap {
+      max-width: min(40rem, calc(100% - 2.4rem));
+    }
+  }
+
   // The rules scroll; the ready row and the ack stand below them, outside
   // the scroller — on a laptop-height window the button scrolled away with
   // the rules and the card read as having no way out.

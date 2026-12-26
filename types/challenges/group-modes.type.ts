@@ -537,13 +537,7 @@ export interface GovernmentAnswers {
   benchSeats: Record<string, number>
 }
 
-export interface GovernmentState {
-  /** The rules card is up; no beat clock runs until the table is ready. */
-  briefing?: boolean
-  /** Seats that have dismissed the rules card. */
-  ready: string[]
-  /** The table has already played a chamber this game: the card is a recap. */
-  recap?: boolean
+export interface GovernmentState extends BriefingState {
   /** Which question is live — what the view renders. */
   beat: 'party' | 'seats' | 'sides'
   /** Monotonic beat counter — timeout token AND submit idempotency key.
@@ -668,6 +662,7 @@ export interface CompositionChallenge {
   showShares: boolean
   durationSeconds: number
   maximumPoints: number
+  state: ClassicBriefingState
 }
 
 export interface CompositionPlacement {
@@ -775,12 +770,7 @@ export interface ChainTurnChallenge<Trap = unknown> {
   state: ChainTurnState<Trap>
 }
 
-export interface ChainTurnState<Trap = unknown> {
-  /** The round opens on a briefing: a rules card each player must explicitly
-   *  dismiss. No shot clock runs until everyone is ready (or the cap forces it). */
-  briefing?: boolean
-  /** Players who dismissed their briefing card. */
-  ready: string[]
+export interface ChainTurnState<Trap = unknown> extends BriefingState {
   /** Every chain walked this round, oldest first; the last is live. Each is
    *  seed-first and its last entry is the head. */
   chains: ISOCountryCode[][]
@@ -990,7 +980,7 @@ export interface TimelinePlacement {
   kind: 'placed' | 'timeout'
 }
 
-export interface TimelineState {
+export interface TimelineState extends BriefingState {
   /** EVENTS keys dealt this round: [0] opens the line, the rest draw in order. */
   deck: string[]
   /** Cards locked into the line so far, in chronological order. */
@@ -1056,6 +1046,7 @@ export interface EmpireChallenge {
    *  against the full register instead. */
   options?: string[]
   maximumPoints: number
+  state: ClassicBriefingState
 }
 
 /**
@@ -1127,11 +1118,7 @@ export interface ManhuntClue {
   askedBy?: string
 }
 
-export interface ManhuntState {
-  /** The round opens on a briefing: role cards each player must explicitly
-   *  dismiss. No clock runs until everyone is ready (or the cap forces it). */
-  briefing?: boolean
-  ready: string[]
+export interface ManhuntState extends BriefingState {
   /** Monotonic beat counter — timeout token and submit idempotency key. */
   turn: number
   /** 1..turnCount — which beat of the chase we're in. */
@@ -1241,12 +1228,7 @@ export interface UniqueBoardCell {
   scored: number
 }
 
-export interface UniqueOrBustState {
-  /** The round opens on a rules card each player must explicitly dismiss.
-   *  No clock runs until everyone is ready (or the cap forces it). */
-  briefing?: boolean
-  /** Players who dismissed their briefing card. */
-  ready: string[]
+export interface UniqueOrBustState extends BriefingState {
   /** Epoch ms the writing window closes; 0 while the briefing holds. */
   deadline: number
   /** Participants at the deal. */
@@ -1311,13 +1293,7 @@ export interface CleanSweepChallenge {
   state: CleanSweepState
 }
 
-export interface CleanSweepState {
-  /** The round opens on a rules card each player must explicitly dismiss. In a
-   *  mode where tempo is the currency a fair start is a correctness property:
-   *  no clock runs until the table is ready (or the cap forces it). */
-  briefing?: boolean
-  /** Players who dismissed their briefing card. */
-  ready: string[]
+export interface CleanSweepState extends BriefingState {
   /** Epoch ms the board closes; 0 while the briefing holds. */
   deadline: number
   /** Participants at the deal. */
@@ -1394,12 +1370,18 @@ export interface TerraIncognitaChallenge {
   state: ClassicBriefingState
 }
 
-/** A classic round behind a rules card (Terra Incognita, Unmask): the clock
- *  stamps only when every dealt seat is ready or the cap forces it. */
-export interface ClassicBriefingState {
+/** A round behind a rules card each seat must dismiss: no clock runs until
+ *  the table is ready or the cap forces it. */
+export interface BriefingState {
   briefing?: boolean
   /** Players who dismissed their briefing card. */
   ready: string[]
+  /** The table has already read this card this game: it shrinks, and so does the cap. */
+  recap?: boolean
+}
+
+/** A classic round behind a rules card. */
+export interface ClassicBriefingState extends BriefingState {
   /** Participants at the deal — whose readiness the gate waits on. */
   order: string[]
 }

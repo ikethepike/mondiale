@@ -5,7 +5,7 @@ import {
   SWEEP_STRAY_CAP,
 } from '~~/lib/clean-sweep'
 import { isChallengeOfType, latestChallengeOfType, latestRound } from '~~/lib/rounds'
-import { BRIEFING_CAP_MS, FIRST_TURN_GRACE_MS, SWEEP_LOCKOUT_MS } from '~~/lib/round-beats'
+import { briefingCapMsFor, FIRST_TURN_GRACE_MS, SWEEP_LOCKOUT_MS } from '~~/lib/round-beats'
 import { clamp01 } from '~~/lib/number'
 import type { CleanSweepChallenge } from '~~/types/challenges/group-modes.type'
 import type { Game } from '~~/types/game.types'
@@ -72,7 +72,7 @@ export const scheduleSweepTimeout = (
 ) => {
   const armedRound = roundIndexOf(game)
   if (challenge.state.briefing) {
-    scheduleEngineTask(ctx, BRIEFING_CAP_MS, async fresh => {
+    scheduleEngineTask(ctx, briefingCapMsFor(challenge), async fresh => {
       if (roundIndexOf(fresh) !== armedRound) return
       const current = currentCleanSweep(fresh)
       if (!current || current.state.finished || !current.state.briefing) return

@@ -58,7 +58,7 @@ export const rearmLiveRound = (
   rearmBorderChain(ctx, game, options)
   rearmAtlasChain(ctx, game, options)
   rearmHeritageHunt(ctx, game)
-  rearmTimeline(ctx, game)
+  rearmTimeline(ctx, game, options)
   rearmManhunt(ctx, game, options)
   rearmGovernment(ctx, game, options)
   rearmUniqueOrBust(ctx, game, options)

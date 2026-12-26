@@ -8,13 +8,14 @@ import type {
 } from '~~/types/challenges/group-modes.type'
 import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challenge.type'
 import { isAccessorEnabled } from '~~/types/challenges/challenge-groups.type'
-import type { GameDifficulty, GameRules } from '~~/types/game.types'
+import type { GameDifficulty, GameRules, Round } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
 import { OrganizationVector } from '~~/types/organization.type'
 import { sample, shuffleArray } from './arrays'
 import { clamp01 } from './number'
 import { clampScore } from './scoring'
 import { connectionsOf } from './chain'
+import { isChallengeOfType } from './rounds'
 import { getCountry, mentionsCountry } from './country'
 import { officialLanguages } from './language-rounds'
 import { distancesFrom } from './traversal'
@@ -806,6 +807,22 @@ export const hasActed = (state: ManhuntState, playerId: string): boolean =>
 /** Who holds a country this beat, if anyone — claims are one per country. */
 export const claimantOf = (state: ManhuntState, isoCode: ISOCountryCode): string | undefined =>
   Object.entries(state.claims).find(([, claimed]) => claimed === isoCode)?.[0]
+
+/** Whether this seat has already played its side of the hunt — the Despot and
+ *  the detectives each read their own card. */
+export const heldManhuntRole = (
+  earlier: readonly Round[],
+  challenge: ManhuntChallenge,
+  playerId: string
+): boolean => {
+  const isDespot = challenge.despotId === playerId
+  return earlier.some(({ groupChallenge }) => {
+    if (!isChallengeOfType(groupChallenge, 'manhunt-challenge')) return false
+    return isDespot
+      ? groupChallenge.despotId === playerId
+      : groupChallenge.state.detectives.includes(playerId)
+  })
+}
 
 // --- Scoring ----------------------------------------------------------------
 

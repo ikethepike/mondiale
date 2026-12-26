@@ -1,10 +1,15 @@
 <template>
-  <section class="briefing briefing-card pane tr decorator-bottom">
+  <section class="briefing briefing-card pane tr decorator-bottom" :class="{ stepped, recap }">
     <div
       class="briefing-rules"
       :class="{ 'fade-top': scrollableUp, 'fade-bottom': scrollableDown }"
     >
-      <div ref="scroller" class="briefing-scroll" @scroll.passive="syncScrollEdges">
+      <div
+        ref="scroller"
+        class="briefing-scroll"
+        @scroll.passive="syncScrollEdges"
+        @animationend="syncScrollEdges"
+      >
         <slot />
       </div>
     </div>
@@ -46,6 +51,10 @@ const props = defineProps<{
   cta: string
   /** The ack is already in flight, ahead of the snapshot that records it. */
   sent?: boolean
+  /** The rules are a row of `BriefingSteps`. */
+  stepped?: boolean
+  /** The table has read this card before. */
+  recap?: boolean
 }>()
 const emit = defineEmits<{ ready: [] }>()
 

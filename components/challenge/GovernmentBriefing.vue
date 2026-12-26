@@ -1,7 +1,8 @@
 <template>
   <BriefingCard
     class="government-briefing"
-    :class="{ recap: challenge.state.recap, compact }"
+    stepped
+    :recap="challenge.state.recap"
     :participants="participants"
     :ready="challenge.state.ready"
     :cta="challenge.state.recap ? 'Back to the chamber' : 'I understand'"
@@ -15,52 +16,36 @@
       its answer.
     </p>
 
-    <ol class="steps">
-      <li v-for="(step, index) in STEPS" :key="step.beat" class="step">
-        <figure v-if="!challenge.state.recap" class="demo" :class="step.beat" aria-hidden="true">
-          <svg v-if="step.beat === 'party'" viewBox="0 0 120 64">
-            <g
-              v-for="tile in PARTY_TILES"
-              :key="tile.x"
-              class="tile"
-              :class="{ truth: tile.truth }"
-            >
-              <rect :x="tile.x" y="10" width="26" height="40" rx="5" />
-              <circle :cx="tile.x + 13" cy="24" r="6" />
-              <rect class="label" :x="tile.x + 5" y="36" width="16" height="4" rx="2" />
-            </g>
-          </svg>
-          <svg v-else viewBox="0 0 200 104">
-            <circle
-              v-for="(seat, seatIndex) in DEMO_SEATS"
-              :key="seatIndex"
-              class="dot"
-              :class="step.beat === 'seats' ? seatsDemoClass(seatIndex) : sidesDemoClass(seatIndex)"
-              :cx="seat.x * 2"
-              :cy="seat.y"
-              r="5.2"
-              :style="{ '--delay': `${demoDelay(step.beat, seatIndex)}ms` }"
-            />
-            <line class="majority" x1="100" y1="2" x2="100" y2="102" />
-          </svg>
-        </figure>
-        <div class="step-text">
-          <h3>
-            <span class="step-index">{{ index + 1 }}</span>
-            {{ step.title }}
-          </h3>
-          <p v-if="!challenge.state.recap">{{ step.body }}</p>
-          <span class="step-terms">
-            {{ BEAT_SECONDS[step.beat] }}s · {{ BEAT_POINTS[step.beat] }} pts
-          </span>
-        </div>
-      </li>
-    </ol>
+    <BriefingSteps :steps="steps" :recap="challenge.state.recap" :compact="compact">
+      <template #demo="{ step }">
+        <svg v-if="step.key === 'party'" viewBox="0 0 120 64">
+          <g v-for="tile in PARTY_TILES" :key="tile.x" class="tile" :class="{ truth: tile.truth }">
+            <rect :x="tile.x" y="10" width="26" height="40" rx="5" />
+            <circle :cx="tile.x + 13" cy="24" r="6" />
+            <rect class="label" :x="tile.x + 5" y="36" width="16" height="4" rx="2" />
+          </g>
+        </svg>
+        <svg v-else :class="step.key" viewBox="0 0 200 104">
+          <circle
+            v-for="(seat, seatIndex) in DEMO_SEATS"
+            :key="seatIndex"
+            class="dot"
+            :class="step.key === 'seats' ? seatsDemoClass(seatIndex) : sidesDemoClass(seatIndex)"
+            :cx="seat.x * 2"
+            :cy="seat.y"
+            r="5.2"
+            :style="{ '--delay': `${demoDelay(step.key, seatIndex)}ms` }"
+          />
+          <line class="majority" x1="100" y1="2" x2="100" y2="102" />
+        </svg>
+      </template>
+    </BriefingSteps>
   </BriefingCard>
 </template>
 
 <script setup lang="ts">
 import BriefingCard from '~/components/challenge/BriefingCard.vue'
+import BriefingSteps from '~/components/challenge/BriefingSteps.vue'
 import { hemicycleSeats } from '~~/lib/hemicycle'
 import { countryName } from '~~/lib/country'
 import { BEAT_POINTS, BEAT_SECONDS, type GovernmentBeat } from '~~/lib/government'
@@ -85,23 +70,28 @@ const chamberLabel = computed(() => {
   return props.challenge.chamber ? `${country} — the ${props.challenge.chamber}` : country
 })
 
-const STEPS: { beat: GovernmentBeat; title: string; body: string }[] = [
+const STEPS: { key: GovernmentBeat; title: string; body: string }[] = [
   {
-    beat: 'party',
+    key: 'party',
     title: 'Which party governs?',
     body: 'Pick the party leading the government from its rivals in the same chamber.',
   },
   {
-    beat: 'seats',
+    key: 'seats',
     title: 'How many seats does it hold?',
     body: 'The chamber is drawn without colours. Choose the block that matches its share of the house.',
   },
   {
-    beat: 'sides',
+    key: 'sides',
     title: 'Who else is with it?',
     body: 'Sort the other big parties: With the government, or Against it. Parties that back it without ministers count as With.',
   },
 ]
+
+const steps = STEPS.map(step => ({
+  ...step,
+  terms: `${BEAT_SECONDS[step.key]}s · ${BEAT_POINTS[step.key]} pts`,
+}))
 
 const PARTY_TILES = [0, 1, 2, 3].map(index => ({ x: 3 + index * 29, truth: index === 2 }))
 
@@ -127,16 +117,11 @@ const sidesDemoClass = (index: number) => {
 
 .government-briefing {
   --briefing-gap: 1.2rem;
-  max-width: min(78rem, calc(100% - 2.4rem));
   color: var(--dark-blue);
 
   @media (max-width: $tablet), #{$short-landscape} {
     --briefing-gap: 0.9rem;
     --briefing-pad: 1.6rem 1.4rem;
-  }
-
-  &.recap {
-    max-width: min(40rem, calc(100% - 2.4rem));
   }
 
   .eyebrow {
@@ -153,124 +138,6 @@ const sidesDemoClass = (index: number) => {
 
   @media (max-width: $tablet), #{$short-landscape} {
     display: none;
-  }
-}
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.4rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-
-  @media (max-width: $tablet), #{$short-landscape} {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.8rem;
-  }
-
-  .recap & {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.6rem;
-  }
-}
-
-.step {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 0.8rem;
-  padding: 1.2rem;
-  border: 1px solid ink(0.14);
-  border-radius: 12px;
-  background: milk(0.6);
-  animation: row-land var(--motion-base) var(--ease-out-expressive) backwards;
-
-  @for $index from 1 through 3 {
-    &:nth-child(#{$index}) {
-      animation-delay: #{($index - 1) * 90}ms;
-    }
-  }
-
-  @media (max-width: $tablet), #{$short-landscape} {
-    grid-template-columns: 92px minmax(0, 1fr);
-    grid-template-rows: auto;
-    align-items: center;
-    gap: 1.2rem;
-    padding: 1rem;
-  }
-
-  .recap & {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0.8rem 1.2rem;
-  }
-}
-
-.step-text {
-  display: grid;
-  gap: 0.4rem;
-  align-content: start;
-
-  h3 {
-    display: flex;
-    align-items: baseline;
-    gap: 0.7rem;
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.25;
-  }
-
-  p {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.4;
-    opacity: 0.8;
-  }
-}
-
-.step-index {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--dark-blue);
-  color: milk();
-  font-size: 12px;
-}
-
-.step-terms {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.6;
-}
-
-.compact {
-  @media (max-width: $tablet), #{$short-landscape} {
-    .demo {
-      display: none;
-    }
-
-    .step {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-}
-
-.demo {
-  display: grid;
-  place-items: center;
-  margin: 0;
-  aspect-ratio: 2 / 1;
-
-  svg {
-    width: 100%;
-    max-width: 200px;
-    overflow: visible;
   }
 }
 
@@ -382,7 +249,6 @@ const sidesDemoClass = (index: number) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .step,
   .tile.truth,
   .tile.truth rect:not(.label),
   .seats .dot.fills,

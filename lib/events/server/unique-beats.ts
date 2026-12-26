@@ -15,7 +15,7 @@ import type { UniqueCategoryId, UniqueOrBustChallenge } from '~~/types/challenge
 import type { Game } from '~~/types/game.types'
 import { setWithGameTtl, useServerSideEvents } from '../server-side'
 import type { ChainContext } from './chain-turns'
-import { BRIEFING_CAP_MS, FIRST_TURN_GRACE_MS } from '~~/lib/round-beats'
+import { briefingCapMsFor, FIRST_TURN_GRACE_MS } from '~~/lib/round-beats'
 import {
   scheduleDeadlineTask,
   scheduleEngineTask,
@@ -66,7 +66,7 @@ export const scheduleUniqueTimeout = (
 ) => {
   const armedRound = roundIndexOf(game)
   if (challenge.state.briefing) {
-    scheduleEngineTask(ctx, BRIEFING_CAP_MS, async fresh => {
+    scheduleEngineTask(ctx, briefingCapMsFor(challenge), async fresh => {
       if (roundIndexOf(fresh) !== armedRound) return
       const current = currentUniqueOrBust(fresh)
       if (!current || current.state.finished || !current.state.briefing) return

@@ -43,13 +43,13 @@
       @ready="sendReady"
     >
       <UniqueLetterBadge class="banner" letter="?" />
-      <h2>Unique or Bust</h2>
+      <h2>{{ state.recap ? 'Same rules, new letter' : 'Unique or Bust' }}</h2>
       <ul class="briefing-points">
         <li>A letter drops when everyone's ready. Four blanks start with it: {{ boardLine }}.</li>
         <li>Everyone writes on one clock, {{ challenge.durationSeconds }} seconds.</li>
         <li>An answer only you hold pays. Shared answers cancel to zero.</li>
-        <li>A word counts once — no repeating an answer across blanks.</li>
-        <li>Each pick locks its blank — commit with care.</li>
+        <li v-if="!state.recap">A word counts once — no repeating an answer across blanks.</li>
+        <li v-if="!state.recap">Each pick locks its blank — commit with care.</li>
       </ul>
     </BriefingCard>
 

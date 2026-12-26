@@ -342,7 +342,7 @@ export const pickChainSeed = (
  * who walked the map keeps something. Winner: full placement share; first
  * out: none. Link share is relative to the round's best chainer.
  */
-const PLACEMENT_SHARE = 0.75
+export const PLACEMENT_SHARE = 0.75
 
 export const scoreChainRound = (
   challenge: ChainTurnChallenge<unknown>,

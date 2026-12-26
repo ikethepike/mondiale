@@ -38,6 +38,9 @@ export const GATE_LEAP_STEPS = 2
 /** Each bought gate hint bites this many steps off the leap. */
 export const GATE_HINT_BITE_STEPS = 2
 
+/** The price every gate hint button prints. */
+export const GATE_HINT_COST = `−${GATE_HINT_BITE_STEPS} from your leap`
+
 /**
  * Variants that pay more than the standard pot. A hint bites
  * `GATE_HINT_BITE_STEPS` off the pot, so a mode whose hint is meant to be a

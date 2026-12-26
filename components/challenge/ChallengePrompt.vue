@@ -10,6 +10,7 @@
           :attributions="attributions"
           :label="attributionLabel"
           :item-credit="attributionCredit"
+          :definition="attributionDefinition"
         />
       </span>
       <Transition name="caption">
@@ -63,6 +64,8 @@ withDefaults(
     attributionLabel?: string
     /** A single item's own credit (photographer, performer) when known. */
     attributionCredit?: string
+    /** What the round's data counts, for the ⓘ panel. */
+    attributionDefinition?: string
     /** Yield the column to the stage — see the note above. */
     compact?: boolean
   }>(),
@@ -72,6 +75,7 @@ withDefaults(
     attributions: undefined,
     attributionLabel: undefined,
     attributionCredit: undefined,
+    attributionDefinition: undefined,
     compact: false,
   }
 )

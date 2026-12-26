@@ -67,7 +67,7 @@
         <rect x="27" y="7" width="18" height="10" rx="5" />
         <path d="M21 12h6" />
       </svg>
-      <h2>Border Chain</h2>
+      <h2>{{ state!.recap ? 'Same rules, new chain' : 'Border Chain' }}</h2>
       <ul class="briefing-points">
         <li>
           One chain, in turns: name a country that borders the head —
@@ -77,12 +77,16 @@
           Short sea crossings count as borders — a dashed coast and “Sea crossing open” mean there
           is one.
         </li>
-        <li>No repeats — every country walks once.</li>
+        <li v-if="!state!.recap">No repeats — every country walks once.</li>
         <li v-if="challenge.strikes > 0">
           A wrong name or a dead clock burns your strike; the next puts you out.
         </li>
         <li v-else>A wrong name or a dead clock puts you out — sudden death.</li>
-        <li>Dead ends trap whoever holds them. Outlast the table.</li>
+        <li v-if="!state!.recap">Dead ends trap whoever holds them. Outlast the table.</li>
+        <li>
+          Outlasting the others is worth {{ Math.round(PLACEMENT_SHARE * 100) }}% of the points. The
+          rest goes on how many links you add.
+        </li>
       </ul>
     </BriefingCard>
 
@@ -141,6 +145,7 @@ import {
   liveChain,
   openCrossings,
   openMoves,
+  PLACEMENT_SHARE,
   walkColor,
 } from '~~/lib/chain'
 import { countryName, getCountry } from '~~/lib/country'
