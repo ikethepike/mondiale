@@ -58,8 +58,8 @@ import { ORGANIZATION_FACTS } from '~~/types/organization.type'
 import type { SeatCursor } from '~~/types/seat.types'
 import { countsAsBirthPick, pickBirthOrder, replayBirthOrder } from '../birth-order'
 import {
+  canDealGatecrashers,
   countsAtDoor,
-  gatecrasherDoors,
   gatecrashers,
   pickGatecrashers,
   replayDoor,
@@ -127,7 +127,7 @@ export const eligibleFinalTypes = (game: Game, pool: ISOCountryCode[]): FinalCha
   ]
   if (isWorldBoard(game.regions)) types.push('region-challenge')
   if (game.difficulty !== 'easy') {
-    if (gatecrasherDoors(pool, game.difficulty).length) types.push('gatecrashers-challenge')
+    if (canDealGatecrashers(pool)) types.push('gatecrashers-challenge')
     if (eligibleTreaties(pool).length) types.push('treaty-challenge')
     types.push('scales-challenge', 'sunset-blitz-challenge')
   }

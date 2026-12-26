@@ -58,12 +58,18 @@ const isDealable = ({ members, outsiders }: Door): boolean =>
 const CLUBS = Object.keys(CLUB_ROSTERS) as OrganizationId[]
 const DOOR_CLUBS = Object.keys(CLUB_OUTSIDERS) as OrganizationId[]
 
+const clubDoors = (pool: readonly ISOCountryCode[]): Door[] =>
+  DOOR_CLUBS.map(organization => clubDoor(pool, organization)).filter(isDealable)
+
+export const canDealGatecrashers = (pool: readonly ISOCountryCode[]): boolean =>
+  clubDoors(pool).length > 0
+
 /** Every question this board can ask: hard crosses two clubs wherever it can. */
 export const gatecrasherDoors = (
   pool: readonly ISOCountryCode[],
   difficulty: GameDifficulty
 ): Door[] => {
-  const doors = DOOR_CLUBS.map(organization => clubDoor(pool, organization)).filter(isDealable)
+  const doors = clubDoors(pool)
   if (difficulty !== 'hard') return doors
   const crossed = doors
     .flatMap(door =>
