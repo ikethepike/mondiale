@@ -18,7 +18,12 @@
         :sketch="sketchedNeighbours"
       />
 
-      <ChallengePrompt :hint="hint" :hint-tone="hintTone" :attributions="dotSources">
+      <ChallengePrompt
+        :hint="hint"
+        :hint-tone="hintTone"
+        :attributions="dotSources"
+        attribution-definition="UCDP counts an armed conflict once it causes 25 battle-related deaths in a year."
+      >
         <h1 v-if="!submitted" class="map-caption">Where did this happen?</h1>
         <!-- `status` is this card's own prop, so the verdict still stamps a miss
              even though gameStore.map.status stays undefined on one: washing the
@@ -190,8 +195,7 @@ const fieldBounds = (
 const dotSources = datasetAttribution('conflict-events')
 
 const stakes = computed(() => {
-  const base =
-    'Each dot is a recorded clash (UCDP counts an armed conflict once it causes 25 battle-related deaths in a year). They appear era by era — name the country.'
+  const base = 'Each dot is a recorded clash. They appear era by era — name the country.'
   return challenge.value?.maximumGuesses
     ? `${base} You get ${challenge.value.maximumGuesses} guesses — the second is worth less.`
     : `${base} The earlier you buzz, the more it's worth.`

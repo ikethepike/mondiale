@@ -173,6 +173,8 @@ import { listScrollTop } from '~~/lib/use-viewport'
 import { playableCountries, playableWorldCountries } from '~~/lib/game-rules'
 import {
   BEAT_VERDICT_HOLD_MS,
+  briefingStateOf,
+  CLASSIC_READY_EVENTS,
   GROUND_PLAN_SECONDS_PER_HINT,
   TIMELINE_BROWSE_CAP_MS,
   groundPlanSeconds,
@@ -228,6 +230,7 @@ import { useGameStore } from '~~/store/game.store'
 import type { FinalChallengeItem } from '~~/types/challenges/final-challenge.type'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'
 import { gameDifficulties } from '~~/types/game.types'
+import type { RoundChallenge } from '~~/types/challenges/traversal-challenge.type'
 import type { Game, GameDifficulty, GameRules, PlayerColor, Round } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
 import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challenge.type'
@@ -721,7 +724,8 @@ const installStubSocket = () => {
     if (event === 'submit-chain-move') chainSim().move(eventData ?? {})
     if (event === 'chain-ready') chainSim().ready()
     if (event === 'pull-rip-cord') atlasSim.ripCord(eventData ?? {})
-    if (event === 'terra-ready' || event === 'unmask-ready') simulateClassicReady()
+    if ((Object.values(CLASSIC_READY_EVENTS) as string[]).includes(event)) simulateClassicReady()
+    if (event === 'timeline-ready') simulateTimelineReady()
     if (event === 'government-ready') simulateGovernmentReady()
     if (event === 'submit-government-pick') simulateGovernmentPick(eventData ?? {})
     if (event === 'submit-group-challenge-answers') simulateGroupSettle(eventData ?? {})
@@ -865,6 +869,15 @@ const simulateGovernmentReady = () => {
     current.state.deadline = Date.now() + BEAT_SECONDS[current.state.beat] * 1000
     armGovernmentScenario()
   }, SIM_LATENCY_MS)
+}
+
+const simulateTimelineReady = () => {
+  const game = gameStore.game
+  const challenge = game ? latestChallengeOfType(game, 'timeline-challenge') : undefined
+  if (!challenge?.state.briefing) return
+  if (!challenge.state.ready.includes(ME)) challenge.state.ready.push(ME)
+  challenge.state.briefing = false
+  challenge.state.deadline = Date.now() + challenge.turnSeconds * 1000
 }
 
 /** The stub's half of classic-briefing: the harness seat is the last ready, so
@@ -1957,6 +1970,43 @@ const scenarios: Scenario[] = [
           },
         }),
       ]),
+  },
+  {
+    id: 'timeline-briefing',
+    label: 'Timeline (briefing — rules card)',
+    build: () => behindCard('timeline'),
+  },
+  {
+    id: 'empire-briefing',
+    label: 'Ghosts of Empires (briefing — rules card)',
+    build: () => behindCard('empire'),
+  },
+  {
+    id: 'composition-briefing',
+    label: 'Composition (briefing — rules card)',
+    build: () => behindCard('composition', 'normal'),
+  },
+  {
+    id: 'briefing-recap',
+    label: 'Rules cards, second time round',
+    variants: [
+      { id: 'timeline', label: 'Timeline' },
+      { id: 'empire', label: 'Ghosts of Empires' },
+      { id: 'composition/normal', label: 'Composition' },
+      { id: 'terra-incognita', label: 'Terra Incognita' },
+      { id: 'unmask/normal-FR', label: 'Unmask' },
+      { id: 'atlas/briefing', label: 'Atlas' },
+      { id: 'border-chain/briefing', label: 'Border Chain' },
+      { id: 'unique-briefing', label: 'Unique or Bust' },
+      { id: 'sweep-briefing', label: 'Clean Sweep' },
+      { id: 'manhunt-briefing', label: 'The Despot — detective' },
+      { id: 'manhunt-briefing-despot', label: 'The Despot — despot' },
+    ],
+    prepare: prepareUnmask,
+    build: variant => {
+      const [scenarioId, variantId] = (variant?.id ?? 'timeline').split('/')
+      return asRecap(behindCard(scenarioId!, variantId))
+    },
   },
   {
     id: 'timeline-story',
@@ -4997,6 +5047,29 @@ const individualGame = (challenge: Partial<IndividualChallenge>): Game => {
 }
 
 const activeScenario = computed(() => scenarios.find(s => s.id === scenarioId.value))
+
+/** A playable scenario put back behind its rules card. */
+const behindCard = (scenarioId: string, variantId?: string): Game => {
+  const scenario = scenarios.find(entry => entry.id === scenarioId)!
+  const variant = scenario.variants?.find(entry => entry.id === variantId)
+  const game = variant?.build ? variant.build() : scenario.build(variant)
+  const challenge = latestRound(game)!.groupChallenge as RoundChallenge & { state?: object }
+  challenge.state = {
+    order: [ME, RIVAL, THIRD],
+    ...challenge.state,
+    briefing: true,
+    ready: [THIRD],
+  } as never
+  return game
+}
+
+/** The same card on a later deal of its kind. */
+const asRecap = (game: Game): Game => {
+  const round = latestRound(game)!
+  briefingStateOf(round.groupChallenge)!.recap = true
+  game.rounds.unshift(round)
+  return game
+}
 
 /**
  * The view the pinned seat is looking at — resolved through the SAME

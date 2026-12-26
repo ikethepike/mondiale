@@ -30,7 +30,7 @@
           @click="buyHint"
         >
           <StatTopicIcon class="hint-icon" topic="question" />
-          Name one that works (−{{ GATE_HINT_BITE_STEPS }} from the pot)
+          Name one that works ({{ GATE_HINT_COST }})
         </button>
         <span v-else-if="hintName" class="map-caption hint-offer">Try {{ hintName }}</span>
       </Transition>
@@ -77,7 +77,7 @@ import { writeMapList } from '~~/lib/map-paint'
 import { useClientEvents } from '~~/lib/events/client-side'
 import { playableWorldCountries } from '~~/lib/game-rules'
 import { DWELL } from '~~/lib/motion'
-import { GATE_HINT_BITE_STEPS, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
+import { GATE_HINT_COST, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
 import { useGateChallenge, useGateClock } from '~~/lib/use-gate-challenge'
 import { ATLAS_SECONDS } from '~~/lib/gate-timing'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'

@@ -11,7 +11,7 @@ import {
 } from '~~/lib/government'
 import { isChallengeOfType, latestChallengeOfType, latestRound } from '~~/lib/rounds'
 import { chainContenders } from '~~/lib/player'
-import { BEAT_VERDICT_HOLD_MS, BRIEFING_CAP_MS, GOVERNMENT_RECAP_CAP_MS } from '~~/lib/round-beats'
+import { BEAT_VERDICT_HOLD_MS, briefingCapMsFor } from '~~/lib/round-beats'
 import type { GovernmentAnswers, GovernmentChallenge } from '~~/types/challenges/group-modes.type'
 import type { Game } from '~~/types/game.types'
 import { setWithGameTtl, useServerSideEvents } from '../server-side'
@@ -395,8 +395,7 @@ export const scheduleGovernmentTimeout = (
 ) => {
   if (challenge.state.briefing) {
     const armedRound = roundIndexOf(game)
-    const cap = challenge.state.recap ? GOVERNMENT_RECAP_CAP_MS : BRIEFING_CAP_MS
-    scheduleEngineTask(ctx, cap, async fresh => {
+    scheduleEngineTask(ctx, briefingCapMsFor(challenge), async fresh => {
       if (roundIndexOf(fresh) !== armedRound) return
       const current = currentGovernment(fresh)
       if (!current || current.state.finished || !current.state.briefing) return

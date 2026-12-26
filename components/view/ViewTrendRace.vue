@@ -5,7 +5,7 @@
       tone="info"
       kind="trend-race"
       :title="`Whose ${metricLabel} has ${challenge.direction} the most?`"
-      :stakes="`Every line here has ${challenge.direction} since ${challenge.windowStartYear} — pick the country that moved the most. One shot, ${challenge.durationSeconds} seconds.`"
+      :stakes="`Every line here has ${challenge.direction} since ${challenge.windowStartYear} — pick the country that moved the most. One pick, ${challenge.durationSeconds} seconds — the closer to the top it finishes, the more it pays.`"
       @done="begin({ onTimeout: () => resolve() })"
     />
 

@@ -50,46 +50,14 @@
       <GuessTicker :entries="entries" :players="gameStore.game?.players ?? {}" />
     </ChallengePrompt>
 
-    <BriefingCard
+    <ManhuntBriefing
       v-if="briefing"
-      :class="{ despotic: isDespot }"
-      :participants="briefingParticipants"
-      :ready="state.ready"
-      :cta="isDespot ? 'Flee with dignity' : 'Open the hunt'"
+      :challenge="challenge"
+      :is-despot="isDespot"
+      :recap="knowsRole"
       :sent="sentReady"
       @ready="sendReady"
-    >
-      <DespotHat class="briefing-hat" />
-      <h2>{{ isDespot ? 'Glorious Leader!' : 'Your case file' }}</h2>
-      <ul class="briefing-points">
-        <template v-if="isDespot">
-          <li>Each beat, slip up to two borders. You see every ping and stakeout land.</li>
-          <li>You choose which of two true facts about your next hideout leaks.</li>
-          <li>
-            ⚓ {{ challenge.favours }} smuggler's favours: a sea passage or a beat lying low. The
-            hunt only learns that one was used.
-          </li>
-          <li>
-            Vault: your first beat inside one, you're untouchable and bank a share of the treasury.
-            Expect them at the exits.
-          </li>
-          <li>Survive {{ challenge.turnCount }} beats to escape.</li>
-        </template>
-        <template v-else>
-          <li>
-            Each beat, do one thing. 📡 <strong>Ping</strong> a country to learn how many borders
-            away the Despot is (only you see it), or ✕ <strong>stake one out</strong> to catch them.
-          </li>
-          <li>The Despot runs up to two borders a beat, and one true fact leaks every beat.</li>
-          <li>A vault shelters the Despot the beat they loot it, so guard the exits.</li>
-          <li>⚖ A subpoena picks the next leak's topic and takes the Despot's choice away.</li>
-          <li>The bounty splits by how close your last marker lands.</li>
-        </template>
-      </ul>
-      <template #seat="{ playerId }">
-        <DespotHat v-if="playerId === challenge.despotId" class="seat-hat" />
-      </template>
-    </BriefingCard>
+    />
 
     <footer v-if="!briefing && !showInterstitial" ref="dock" class="hunt-dock">
       <ManhuntReveal
@@ -289,7 +257,7 @@
 <script lang="ts" setup>
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
-import BriefingCard from '~/components/challenge/BriefingCard.vue'
+import ManhuntBriefing from '~/components/challenge/ManhuntBriefing.vue'
 import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import SonarGlyph from '~/components/challenge/SonarGlyph.vue'
 import DespotHat from '~/components/challenge/DespotHat.vue'
@@ -302,6 +270,7 @@ import MapYearLabels from '~/components/challenge/MapYearLabels.vue'
 import { countryName, getCountry } from '~~/lib/country'
 import { isStraitHop, walkColor } from '~~/lib/chain'
 import {
+  heldManhuntRole,
   canServeSubpoena,
   claimantOf,
   formatReading,
@@ -1048,8 +1017,10 @@ usePromptBerth(
   () => !briefing.value
 )
 
-const briefingParticipants = computed(() =>
-  challenge.value ? [challenge.value.despotId, ...state.value.detectives] : []
+const knowsRole = computed(
+  () =>
+    !!challenge.value &&
+    heldManhuntRole(gameStore.game?.rounds.slice(0, -1) ?? [], challenge.value, gameStore.seatId)
 )
 const { sent: sentReady, send: sendReady } = useAckOnce(() => ({ event: 'manhunt-ready' }))
 
@@ -1466,36 +1437,5 @@ header .intel-card {
     --sonar-color: var(--warmth);
     box-shadow: inset 0.3rem 0 0 var(--warmth);
   }
-}
-
-// Layout and scrolling come from the shared .briefing-card template; only
-// the Despot flavour lives here.
-.briefing {
-  &.despotic {
-    color: #fff;
-    border-color: hsl(18, 75%, 34%);
-    background: hsl(20, 80%, 44%);
-
-    :deep(.briefing-waiting) {
-      opacity: 0.9;
-    }
-
-    :deep(.seat-name) {
-      color: #fff;
-    }
-  }
-
-  .briefing-hat {
-    width: 5.2rem;
-    transform: rotate(-9deg);
-  }
-}
-
-.ready-seat .seat-hat {
-  width: 2.4rem;
-  z-index: 1;
-  // Seated ON the pawn's head, tipped — not hovering in the air above it.
-  margin-bottom: -1.15rem;
-  transform: rotate(-10deg);
 }
 </style>

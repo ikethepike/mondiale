@@ -1,11 +1,11 @@
 import type { Game } from '~~/types/game.types'
+import type { BriefingState } from '~~/types/challenges/group-modes.type'
 import type { GameServerEvent } from '~~/types/events.types'
 import { useServerSideEvents } from '../server-side'
 import type { EngineContext } from './round-engine'
 
 /**
- * The click-away rules card four modes now open on (border chain, atlas,
- * manhunt, unique or bust, clean sweep). One gate, one set of rules:
+ * The click-away rules card a briefed round opens on. One gate, one set of rules:
  *
  *  • a ready push is idempotent, and only a PARTICIPANT may push;
  *  • the last ready opens the round — the caller's `begin` owns what that
@@ -18,10 +18,6 @@ import type { EngineContext } from './round-engine'
  * of that engine's timers are, and splitting it out here would put half a
  * mode's staleness reasoning in two files.
  */
-export interface BriefingGateState {
-  briefing?: boolean
-  ready: string[]
-}
 
 /**
  * The generic per-seat ack collector BOTH gate shapes ride — the briefing
@@ -66,7 +62,7 @@ export const applyGateAck = async ({
   server.emit({ event, game } as GameServerEvent, ctx.eventTarget)
 }
 
-export const applyBriefingReady = async <State extends BriefingGateState>({
+export const applyBriefingReady = async ({
   ctx,
   game,
   state,
@@ -77,7 +73,7 @@ export const applyBriefingReady = async <State extends BriefingGateState>({
 }: {
   ctx: EngineContext
   game: Game
-  state: State
+  state: BriefingState
   playerId: string
   /** Whose readiness the gate waits on — the round's own seats, never the
    *  room's (a watcher and a kicked id must not hold the table). */

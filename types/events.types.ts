@@ -322,6 +322,19 @@ export type ClientEventData =
       event: 'unmask-ready'
     }
   | {
+      /** Ghosts of Empires: a player dismissed their briefing card. */
+      event: 'empire-ready'
+    }
+  | {
+      /** Composition: a player dismissed their briefing card. */
+      event: 'composition-ready'
+    }
+  | {
+      /** Timeline: a player dismissed their briefing card. The first turn's
+       *  clock starts when everyone has (or the briefing cap forces it). */
+      event: 'timeline-ready'
+    }
+  | {
       /** Timeline: done reading the finished round's chronicle. Settle fires
        *  when every seat has acked, or the browse cap does. No turn echo —
        *  `finished` is terminal, and `revealDone` makes retries idempotent. */
@@ -479,6 +492,9 @@ export const CRITICAL_CLIENT_EVENTS = [
   'government-ready',
   'terra-ready',
   'unmask-ready',
+  'empire-ready',
+  'composition-ready',
+  'timeline-ready',
   'timeline-reveal-done',
   'gate-reveal-done',
   'submit-unique-answer',

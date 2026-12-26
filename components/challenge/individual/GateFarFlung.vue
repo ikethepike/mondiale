@@ -1,7 +1,7 @@
 <template>
   <template v-if="entry">
     <h1 class="map-caption">This is a far-flung piece of one country</h1>
-    <span class="map-caption sub">Name it — the longer you wait, the more world you'll see.</span>
+    <span class="map-caption sub">The view widens as you wait, but your leap shrinks.</span>
     <ChallengeTimerRadial
       v-if="challenge.options"
       class="gate-clock"

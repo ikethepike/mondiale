@@ -58,7 +58,7 @@
             class="hint-icon"
             :topic="ladder.offered === 'region' ? 'question' : 'reveal'"
           />
-          {{ offeredLabel }} (−{{ GATE_HINT_BITE_STEPS }} from the pot)
+          {{ offeredLabel }} ({{ GATE_HINT_COST }})
         </button>
       </Transition>
     </div>
@@ -78,7 +78,7 @@ import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import { countryName } from '~~/lib/country'
 import { useClientEvents } from '~~/lib/events/client-side'
-import { GATE_HINT_BITE_STEPS, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
+import { GATE_HINT_COST, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
 import {
   SCRIPTORIUM_RUNGS,
   scriptoriumAnswers,

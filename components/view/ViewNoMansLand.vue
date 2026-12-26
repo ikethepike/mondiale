@@ -5,7 +5,7 @@
       tone="info"
       kind="no-mans-land"
       title="A rock, and everyone who wants it"
-      :stakes="`Tap every country that claims it. Some of these nobody claims at all — and there, naming nobody is the right answer. ${challenge?.durationSeconds ?? ''} seconds.`"
+      :stakes="`Tap every country that claims it. Some of these nobody claims at all — and there, naming nobody is the right answer. A wrong tap costs as much as a missed one. ${challenge?.durationSeconds ?? ''} seconds.`"
       @done="start"
     />
     <template v-else>

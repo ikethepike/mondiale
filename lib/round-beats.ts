@@ -2,6 +2,7 @@ import { clamp, clamp01 } from '~~/lib/number'
 import { isChallengeOfType } from '~~/lib/rounds'
 import { unmaskSeconds } from '~~/lib/unmask-pace'
 import type {
+  BriefingState,
   StatDetectiveChallenge,
   TimelineChallenge,
 } from '~~/types/challenges/group-modes.type'
@@ -69,9 +70,11 @@ export const TRAP_HOLD_MS = 5500
  * does not turn into three interstitials.
  */
 export const BEAT_VERDICT_HOLD_MS = 2600
-/** Government's briefing cap once the table has already played a chamber this
- *  game: the card shrinks to a recap, and so does the wait. */
-export const GOVERNMENT_RECAP_CAP_MS = 8000
+/** The briefing cap once the table has already read this card this game. It
+ *  runs from the reveal, so the interstitial comes out of it too. */
+export const BRIEFING_RECAP_CAP_MS = 15000
+/** Play start after a dismissed briefing, where no interstitial is left to cover. */
+export const BRIEFED_START_LEAD_MS = 1500
 /** Clean Sweep's bench: how long a wrong name locks a seat out of the board.
  *  The mode's whole penalty — in a contested pool, seconds in front of a
  *  draining board are the only scarce thing, so the cost is tempo rather than
@@ -424,6 +427,8 @@ export interface RoundBeatSpec {
   browseCapMs?: number
   /** Click-away rules card before play (manhunt/unique pattern); capped. */
   briefingCapMs?: number
+  /** Lead between the clock's stamp and its play start; FIRST_TURN_GRACE_MS when unset. */
+  startLeadMs?: number
   /** The play window opens on a LOCAL gesture, not at the round reveal: the
    *  audio rounds wait, silent and stopped, for the play tap iOS requires.
    *  Two consequences, both owned here:
@@ -534,7 +539,13 @@ export const ROUND_BEATS: Record<RoundChallengeKind, RoundBeatSpec> = {
   // while `state.briefing` holds, and classic-briefing stamps it on the last ready
   // (or this cap) — one stamp, one world failing for the whole table.
   'terra-incognita': { owner: 'classic', revealHoldMs: 6000, briefingCapMs: BRIEFING_CAP_MS },
-  composition: { owner: 'classic', revealHoldMs: 0, browseCapMs: 45000 },
+  composition: {
+    owner: 'classic',
+    revealHoldMs: 0,
+    browseCapMs: 45000,
+    briefingCapMs: BRIEFING_CAP_MS,
+    startLeadMs: BRIEFED_START_LEAD_MS,
+  },
   // The reveal is the mode's whole teaching payload — the profile card's
   // sides, years, decade strip and UCDP note, plus the amber abroad-dots
   // layer. At 0 the scorecard covered all of it while the card was still
@@ -575,6 +586,8 @@ export const ROUND_BEATS: Record<RoundChallengeKind, RoundBeatSpec> = {
   empire: {
     owner: 'classic',
     revealHoldMs: 12000,
+    briefingCapMs: BRIEFING_CAP_MS,
+    startLeadMs: BRIEFED_START_LEAD_MS,
     playSeconds: challenge =>
       isChallengeOfType(challenge, 'empire-challenge')
         ? challenge.durationSeconds +
@@ -592,7 +605,7 @@ export const ROUND_BEATS: Record<RoundChallengeKind, RoundBeatSpec> = {
   'heritage-hunt': engine(),
   // The finished round's chronicle is browsable: settle waits on every seat's
   // reveal-done ack, capped so an AFK reader can't hold the table.
-  timeline: engine({ browseCapMs: TIMELINE_BROWSE_CAP_MS }),
+  timeline: engine({ briefingCapMs: BRIEFING_CAP_MS, browseCapMs: TIMELINE_BROWSE_CAP_MS }),
   manhunt: engine({ briefingCapMs: BRIEFING_CAP_MS }),
   'unique-or-bust': engine({ briefingCapMs: BRIEFING_CAP_MS }),
   'clean-sweep': engine({ briefingCapMs: BRIEFING_CAP_MS }),
@@ -601,21 +614,30 @@ export const ROUND_BEATS: Record<RoundChallengeKind, RoundBeatSpec> = {
 export const roundBeats = (challenge: RoundChallenge | undefined): RoundBeatSpec =>
   ROUND_BEATS[roundChallengeKind(challenge)]
 
-/**
- * A round still behind its rules card: no clock may stamp. Every briefed kind
- * carries the gate as `state.briefing` — the turn chains, Unique or Bust,
- * Clean Sweep, and Terra Incognita, whose clock is otherwise the generic
- * classic one — so the classic engine reads this rather than knowing kinds.
- */
+/** A round's briefing gate, or undefined for a kind that opens without a card. */
+export const briefingStateOf = (
+  challenge: RoundChallenge | undefined
+): BriefingState | undefined =>
+  challenge && 'state' in challenge && challenge.state && 'ready' in challenge.state
+    ? challenge.state
+    : undefined
+
+/** A round still behind its rules card: no clock may stamp. */
 export const briefingHolds = (challenge: RoundChallenge | undefined): boolean =>
-  !!challenge &&
-  'state' in challenge &&
-  !!(challenge.state as { briefing?: boolean } | undefined)?.briefing
+  !!briefingStateOf(challenge)?.briefing
+
+/** How long the rules card may wait on unready seats. */
+export const briefingCapMsFor = (challenge: RoundChallenge | undefined): number =>
+  briefingStateOf(challenge)?.recap
+    ? BRIEFING_RECAP_CAP_MS
+    : (roundBeats(challenge).briefingCapMs ?? BRIEFING_CAP_MS)
 
 /** The classic kinds that open on a rules card, and each one's ready ack. */
 export const CLASSIC_READY_EVENTS = {
   'terra-incognita-challenge': 'terra-ready',
   'unmask-challenge': 'unmask-ready',
+  'empire-challenge': 'empire-ready',
+  'composition-challenge': 'composition-ready',
 } as const
 
 export type BriefedClassicChallenge = Extract<
@@ -626,7 +648,8 @@ export type ClassicReadyEvent = (typeof CLASSIC_READY_EVENTS)[keyof typeof CLASS
 
 export const isBriefedClassic = (
   challenge: RoundChallenge | undefined
-): challenge is BriefedClassicChallenge => !!challenge && challenge._type in CLASSIC_READY_EVENTS
+): challenge is BriefedClassicChallenge =>
+  !!challenge && challenge._type in CLASSIC_READY_EVENTS && !!briefingStateOf(challenge)
 
 /** A round whose server clock is the generic classic engine — everything but
  *  the five turn/beat engines. */
@@ -761,6 +784,9 @@ export const statDetectiveRemainingFraction = (
     ? Math.max(0, (challenge.clues.length - cluesShown) / challenge.clues.length)
     : 0
 
+const startLeadMsFor = (challenge: RoundChallenge | undefined): number =>
+  (briefingStateOf(challenge) && roundBeats(challenge).startLeadMs) ?? FIRST_TURN_GRACE_MS
+
 /** The classic clock's full budget in ms, or undefined when the kind is
  *  untimed and the caps are off (no server clock — by explicit choice). */
 const classicBudgetMs = (round: Round): number | undefined => {
@@ -772,13 +798,13 @@ const classicBudgetMs = (round: Round): number | undefined => {
   // cover the wait as well as the play. Widening here rather than at the
   // stamp site means every caller inherits it — the reveal, the round-1
   // tutorial close, and the rejoin re-stamp alike.
-  return seconds * 1000 + playGateMsFor(round.groupChallenge) + FIRST_TURN_GRACE_MS
+  return seconds * 1000 + playGateMsFor(round.groupChallenge) + startLeadMsFor(round.groupChallenge)
 }
 
 /** The one stamp of a classic round's clock: its play start and its close. */
 export const stampClassicClock = (round: Round, now: number) => {
   const budget = classicBudgetMs(round)
   if (!budget) return
-  round.playStartsAt = now + FIRST_TURN_GRACE_MS
+  round.playStartsAt = now + startLeadMsFor(round.groupChallenge)
   round.deadline = now + budget
 }

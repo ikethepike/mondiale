@@ -1,4 +1,5 @@
 import { compositionSheetKey } from '~~/lib/composition'
+import { briefingHolds } from '~~/lib/round-beats'
 import { isChallengeOfType, latestRound } from '~~/lib/rounds'
 import { defineGameHandler, setWithGameTtl } from '../server-side'
 import {
@@ -31,7 +32,10 @@ export const submitCompositionDropHandler = defineGameHandler(
       !round.groupAnswers[playerId]
     const drop = { isoCode: eventData.isoCode, slot: eventData.slot }
     const next =
-      live && challenge.options.includes(drop.isoCode) && Number.isInteger(drop.slot)
+      live &&
+      !briefingHolds(challenge) &&
+      challenge.options.includes(drop.isoCode) &&
+      Number.isInteger(drop.slot)
         ? applyCompositionDrop(board, sheet[playerId] ?? [], {
             ...drop,
             attempt: eventData.attempt,

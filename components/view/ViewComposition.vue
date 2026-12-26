@@ -5,11 +5,18 @@
       tone="info"
       kind="composition"
       title="Who's in the crowd?"
-      :stakes="stakes"
-      @done="start"
+      stakes="Work out where a country's foreign-born residents come from."
+      @done="brief"
     />
 
-    <ChallengePrompt :hint="hint" :hint-tone="hintTone">
+    <CompositionBriefing
+      v-if="briefing"
+      :challenge="challenge"
+      :sent="sentReady"
+      @ready="sendReady"
+    />
+
+    <ChallengePrompt v-if="!briefing" :hint="hint" :hint-tone="hintTone">
       <h1 class="map-caption">{{ countryName(challenge.country) }}'s residents born abroad</h1>
       <span class="map-caption sub">
         {{ revealed ? 'Where they were born' : 'Put each country on the group born there' }}
@@ -17,9 +24,9 @@
       <GuessTicker :entries="entries" :players="gameStore.game?.players ?? {}" />
     </ChallengePrompt>
 
-    <section class="stage" />
+    <section v-if="!briefing" class="stage" />
 
-    <footer ref="footer">
+    <footer v-if="!briefing" ref="footer">
       <div class="crowd-panel" :class="{ revealed }">
         <header class="panel-head">
           <span class="eyebrow">{{ formatCompact(challenge.total) }} born abroad</span>
@@ -141,6 +148,7 @@
 import { Sortable } from 'sortablejs-vue3'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
+import CompositionBriefing from '~/components/challenge/CompositionBriefing.vue'
 import RoundContinue from '~/components/challenge/RoundContinue.vue'
 import CountryFlag from '~/components/country/CountryFlag.vue'
 import CountryTileFlag from '~/components/country/CountryTileFlag.vue'
@@ -158,6 +166,7 @@ import {
 } from '~~/lib/drag-list'
 import { MOTION } from '~~/lib/motion'
 import { formatCompact } from '~~/lib/number'
+import { useClassicBriefing } from '~~/lib/use-classic-briefing'
 import { useCompositionBoard } from '~~/lib/use-composition-board'
 import { useDropCarry, type DropCarryEvent } from '~~/lib/use-drop-carry'
 import { useFooterBerth } from '~~/lib/use-footer-berth'
@@ -373,15 +382,14 @@ watchEffect(() => {
   gameStore.map.focus = [active.country, ...arrived]
 })
 
-const stakes = computed(() => {
-  const strikes = challenge.value?.strikes ?? 0
-  return `Each group is the people born in one country. Drag every flag onto its group — the biggest group pays most, and ${strikes} wrong drops end your run.`
-})
-
 const start = () => {
   begin({ onTimeout: finish })
   if (board.value?.over) finish()
 }
+const { briefing, brief, sentReady, sendReady } = useClassicBriefing(
+  { challenge, showInterstitial, started },
+  { begin: start }
+)
 </script>
 <style lang="scss" scoped>
 @use '~/assets/scss/rules/breakpoints' as *;

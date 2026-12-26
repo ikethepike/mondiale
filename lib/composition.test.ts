@@ -1,3 +1,4 @@
+import { testSeat } from '~~/lib/events/server/test-seat'
 import { afterEach, describe, expect, it } from 'vitest'
 import { COUNTRIES } from '~~/data/countries.gen'
 import { getRoundChallenge } from '~~/lib/challenges'
@@ -38,7 +39,7 @@ const game = (difficulty: GameDifficulty) =>
     regions: [],
     difficulty,
     rounds: [{}],
-    players: { a: { phase: 'group-challenge' } },
+    players: { a: testSeat('a') },
   }) as unknown as Game
 
 const deal = async (difficulty: GameDifficulty) => {
@@ -96,8 +97,10 @@ describe('getCompositionChallenge (via getRoundChallenge)', () => {
           'showShares',
           'durationSeconds',
           'maximumPoints',
+          'state',
         ].sort()
       )
+      expect(challenge.state).toEqual({ briefing: true, ready: [], order: ['a'] })
       const key = compositionOrigins(challenge.country, challenge.shares.length)
       expect(challenge.shares).toEqual(key.map(origin => origin.share))
       expect([...challenge.options].sort()).toEqual(key.map(origin => origin.isoCode).sort())
@@ -241,6 +244,7 @@ describe('composition grading', () => {
     showShares: true,
     durationSeconds: 45,
     maximumPoints: MAX,
+    state: { ready: [], order: ['p'] },
   }
   const round = { groupChallenge: challenge, groupAnswers: {}, playerTurns: {} } as unknown as Round
   const game = (bot = false) =>

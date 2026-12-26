@@ -5,7 +5,7 @@
       tone="info"
       kind="ghost-state"
       title="A country almost nobody recognizes"
-      :stakes="`All you get is the flag. Point to where on Earth it is — the closer you land, the more you score. ${challenge?.durationSeconds ?? ''} seconds.`"
+      :stakes="`All you get is the flag. Point to where on Earth it is — the closer you land, the more you score. Your first tap is final. ${challenge?.durationSeconds ?? ''} seconds.`"
       @done="start"
     />
     <template v-else>
@@ -24,6 +24,7 @@
         <template v-if="!submitted">
           <h1 class="map-caption">Where on Earth is this?</h1>
           <span class="map-caption sub">{{ teaser }}</span>
+          <span class="map-caption sub">Your first tap is final</span>
         </template>
         <!-- Verdict head and dossier body were two separate surfaces — a caption
              pill up here and a footer of facts pills down there. One card now. -->

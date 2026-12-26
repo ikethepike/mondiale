@@ -32,7 +32,7 @@ import type { Game } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
 import { setWithGameTtl, useServerSideEvents } from '../server-side'
 import type { ChainContext } from './chain-turns'
-import { BRIEFING_CAP_MS, FIRST_TURN_GRACE_MS } from '~~/lib/round-beats'
+import { briefingCapMsFor, FIRST_TURN_GRACE_MS } from '~~/lib/round-beats'
 import { isChallengeOfType, latestChallengeOfType, latestRound } from '~~/lib/rounds'
 import {
   scheduleDeadlineTask,
@@ -225,7 +225,7 @@ const beginPursuit = async (ctx: ChainContext, game: Game, challenge: ManhuntCha
 /** Arm the beat clock (call AFTER the save — the fired task re-reads fresh state). */
 export const scheduleManhuntTimeout = (ctx: ChainContext, challenge: ManhuntChallenge) => {
   if (challenge.state.briefing) {
-    scheduleEngineTask(ctx, BRIEFING_CAP_MS, async game => {
+    scheduleEngineTask(ctx, briefingCapMsFor(challenge), async game => {
       const current = currentManhunt(game)
       if (!current || current.state.finished || !current.state.briefing) return
       if (isPreSonarRound(current)) return finishManhunt(ctx, game, current)

@@ -42,7 +42,7 @@
           @click="showStrikeHint"
         >
           <StatTopicIcon class="hint-icon" topic="reveal" />
-          Strike out half (−{{ GATE_HINT_BITE_STEPS }} from the pot)
+          Strike out half ({{ GATE_HINT_COST }})
         </button>
       </Transition>
     </div>
@@ -55,7 +55,7 @@ import TrendSparkline from '~/components/challenge/TrendSparkline.vue'
 import CountryFlag from '~/components/country/CountryFlag.vue'
 import { shuffleArray } from '~~/lib/arrays'
 import { countryName, getCountry } from '~~/lib/country'
-import { GATE_HINT_BITE_STEPS, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
+import { GATE_HINT_COST, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
 import { TREND_METRICS } from '~~/lib/trends'
 import { TRENDS } from '~~/lib/trends-data'
 import { useGateChallenge, useGateClock } from '~~/lib/use-gate-challenge'

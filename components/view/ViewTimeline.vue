@@ -20,7 +20,15 @@
 
     <!-- "Timeline — card 5 of 7" and whose call it is are status, not the
          round: the drawn card and the ledger are. -->
-    <ChallengePrompt compact>
+    <TimelineBriefing
+      v-if="briefing"
+      class="line-briefing"
+      :challenge="challenge"
+      :sent="sentReady"
+      @ready="sendReady"
+    />
+
+    <ChallengePrompt v-if="!briefing" compact>
       <h1 class="map-caption">{{ headline }}</h1>
       <!-- The handoff beat: the old name lifts away, the next settles in. -->
       <Transition name="caption" mode="out-in">
@@ -32,7 +40,7 @@
     </ChallengePrompt>
 
     <!-- Centre stage: the drawn card, its post-placement story, or the scorecard. -->
-    <section class="stage" :class="{ dragging: cardInFlight }">
+    <section v-if="!briefing" class="stage" :class="{ dragging: cardInFlight }">
       <Transition name="dossier" mode="out-in">
         <TimelineReveal
           v-if="finished"
@@ -109,7 +117,7 @@
 
     <!-- The shared line: every placed card in order, slots between them.
          The finished report carries the line itself, so the ledger retires. -->
-    <footer v-if="!finished">
+    <footer v-if="!finished && !briefing">
       <div class="line-frame">
         <span class="direction">{{ isPhone ? '↑ Earlier' : '← Earlier' }}</span>
         <!-- Keyed group so a filed card presses IN while its neighbours
@@ -194,6 +202,7 @@
 import { gsap } from 'gsap'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
+import TimelineBriefing from '~/components/challenge/TimelineBriefing.vue'
 import TimelineDossier from '~/components/challenge/TimelineDossier.vue'
 import TimelineReveal from '~/components/challenge/TimelineReveal.vue'
 import Interstitial from '~/components/feedback/Interstitial.vue'
@@ -231,8 +240,14 @@ const activePlayer = computed(() =>
   activeId.value ? gameStore.game?.players[activeId.value] : undefined
 )
 const myTurn = computed(
-  () => !finished.value && !revealing.value && activeId.value === gameStore.seatId
+  () =>
+    !state.value?.briefing &&
+    !finished.value &&
+    !revealing.value &&
+    activeId.value === gameStore.seatId
 )
+const briefing = computed(() => !!state.value?.briefing && !showInterstitial.value)
+const { sent: sentReady, send: sendReady } = useAckOnce(() => ({ event: 'timeline-ready' }))
 const canPlace = computed(() => myTurn.value && !showInterstitial.value)
 
 const drawnSlug = computed(() => (state.value ? drawnCard(state.value) : undefined))
@@ -270,10 +285,7 @@ const openerTitle = computed(() =>
     ? `The line opens at ${formatEventYear(opener.value.year)} — ${opener.value.name}`
     : 'The line is about to open'
 )
-const stakes =
-  'Each turn, one event card. Slot it between the cards already on the line — before and after ' +
-  'is all that counts, never a year. A correct slot banks points, and a crowded line pays more; ' +
-  'a wrong one files itself where it belongs, for everyone to learn.'
+const stakes = 'Take turns slotting events into order.'
 
 const headline = computed(() => {
   if (finished.value) return 'The line is complete'
@@ -328,7 +340,9 @@ const story = computed(() => {
 
 const { secondsOnClock } = useDeadlineClock(() => state.value?.deadline)
 
-const clockRunning = computed(() => !showInterstitial.value && !finished.value && !revealing.value)
+const clockRunning = computed(
+  () => !showInterstitial.value && !state.value?.briefing && !finished.value && !revealing.value
+)
 
 // --- Placing a card ------------------------------------------------------------
 const pending = ref(false)
@@ -607,6 +621,11 @@ watch(selectedSlot, slot => slot !== undefined && scrollLineTo(`[data-slot="${sl
   grid-template-rows: auto minmax(0, 1fr) auto;
   // One full-width column — the shell's space-between must not shrink-wrap it.
   grid-template-columns: minmax(0, 1fr);
+
+  > .line-briefing {
+    grid-row: 1 / -1;
+    place-self: center;
+  }
   // The one clip a card in flight answers to: the viewport. A dragged card's
   // below-the-fold tail must not grow the document's scroll area.
   overflow: hidden;

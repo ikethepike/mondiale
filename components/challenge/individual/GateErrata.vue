@@ -20,7 +20,7 @@
           @click="clearHalf"
         >
           <StatTopicIcon class="hint-icon" topic="reveal" />
-          Clear half (−{{ GATE_HINT_BITE_STEPS }} from the pot)
+          Clear half ({{ GATE_HINT_COST }})
         </button>
       </Transition>
     </div>
@@ -31,7 +31,7 @@ import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import { shuffleArray } from '~~/lib/arrays'
 import { countryName } from '~~/lib/country'
 import { useClientEvents } from '~~/lib/events/client-side'
-import { GATE_HINT_BITE_STEPS, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
+import { GATE_HINT_COST, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
 import { useGateChallenge, useGateClock } from '~~/lib/use-gate-challenge'
 import { isMapClickEvent } from '~~/types/events.types'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'

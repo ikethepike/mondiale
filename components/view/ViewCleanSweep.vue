@@ -61,13 +61,15 @@
       :sent="sentReady"
       @ready="sendReady"
     >
-      <h2>Clean Sweep</h2>
+      <h2>{{ state.recap ? 'Same rules, new list' : 'Clean Sweep' }}</h2>
       <ul class="briefing-points">
-        <li>One list drops when everyone's ready. Name as much of it as you can.</li>
+        <li v-if="!state.recap">
+          One list drops when everyone's ready. Name as much of it as you can.
+        </li>
         <li>
           Everyone races the same board on one clock, {{ challenge.durationSeconds }} seconds.
         </li>
-        <li>A name you get is yours — nobody else can claim it.</li>
+        <li v-if="!state.recap">A name you get is yours — nobody else can claim it.</li>
         <li>A wrong name benches you for a few seconds while the rest keep going.</li>
         <li>Clear the whole board and every seat banks the sweep bonus.</li>
       </ul>

@@ -5,8 +5,14 @@
       tone="info"
       kind="empire"
       title="A vanished power sweeps the map"
-      :stakes="stakes"
-      @done="start"
+      stakes="Name it from its shape, then name the countries it held."
+      @done="brief"
+    />
+    <EmpireBriefing
+      v-else-if="briefing"
+      :challenge="challenge"
+      :sent="sentReady"
+      @ready="sendReady"
     />
     <template v-else>
       <EmpireGhostField
@@ -155,6 +161,7 @@
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import CountryChip from '~/components/country/CountryChip.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
+import EmpireBriefing from '~/components/challenge/EmpireBriefing.vue'
 import EmpireFlag from '~/components/challenge/EmpireFlag.vue'
 import EmpireGhostField from '~/components/challenge/EmpireGhostField.vue'
 import EmpireRevealCard from '~/components/challenge/EmpireRevealCard.vue'
@@ -172,6 +179,7 @@ import {
 } from '~~/lib/empires'
 import { prefersReducedMotion } from '~~/lib/motion'
 import { useClientEvents } from '~~/lib/events/client-side'
+import { useClassicBriefing } from '~~/lib/use-classic-briefing'
 import { useServerWindow } from '~~/lib/use-server-window'
 import { buzzScore } from '~~/lib/scoring'
 import { formatEventYear } from '~~/lib/timeline'
@@ -280,12 +288,6 @@ watch(
   }
 )
 
-const stakes = computed(() =>
-  challenge.value?.options
-    ? 'Its extent rises and falls, year by year. Buzz early with its name for more — then trace the modern countries it held.'
-    : 'Its extent rises and falls, year by year. Name it — early buzzes pay more — then trace the modern countries it held.'
-)
-
 const headline = computed(() => {
   if (beat.value === 'guess' || beat.value === 'resolved') return 'What power is this?'
   if (beat.value === 'tap') return 'Name every modern country inside it'
@@ -355,6 +357,11 @@ const start = async () => {
   ghostField.value?.play()
   nextTick(() => nameInput.value?.focus({ auto: true }))
 }
+
+const { briefing, brief, sentReady, sendReady } = useClassicBriefing(
+  { challenge, showInterstitial, started },
+  { begin: start }
+)
 
 /** The ghost built after beat 1 already resolved: park it where the beat left it. */
 const settleGhost = () => {

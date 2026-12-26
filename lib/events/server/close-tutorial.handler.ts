@@ -10,7 +10,7 @@ import { currentBorderChain, scheduleChainTimeout } from './chain-turns'
 import { scheduleClassicSettle, startClassicClockOnLastClose } from './classic-rounds'
 import { currentHeritageHunt, scheduleHeritageTimeout, startHeritageClock } from './heritage-beats'
 import { currentManhunt, scheduleManhuntTimeout, startManhunt } from './manhunt-beats'
-import { currentTimeline, scheduleTimelineTimeout, startTimelineClock } from './timeline-turns'
+import { currentTimeline, scheduleTimelineTimeout } from './timeline-turns'
 import { currentCleanSweep, scheduleSweepTimeout } from './sweep-beats'
 import { currentBriefedClassic, scheduleClassicBriefingTimeout } from './classic-briefing'
 import { currentGovernment, scheduleGovernmentTimeout, startGovernment } from './government-beats'
@@ -61,8 +61,8 @@ export const closeTutorial = async ({
     await startManhunt({ io, redis, socket, eventTarget }, game, manhunt)
   }
 
-  // Heritage Hunt / Timeline dealt as round 1 (the same FORCE_ROUND_TYPE
-  // seam): their beat clocks stamp in `revealNextRound`,
+  // Heritage Hunt dealt as round 1 (the same FORCE_ROUND_TYPE
+  // seam): its beat clock stamps in `revealNextRound`,
   // which round 1 never passes — left at deadline 0 the round never ticks
   // and rearm refuses it (a dead round). Stamp on the close that empties
   // the rules cards, arm after the save.
@@ -89,26 +89,18 @@ export const closeTutorial = async ({
     lastClose && heritage && !heritage.state.finished && heritage.state.deadline === 0
   )
   if (startsHeritage && heritage) startHeritageClock(heritage)
-  const timeline = currentTimeline(game)
-  const startsTimeline = Boolean(
-    lastClose && timeline && !timeline.state.finished && timeline.state.deadline === 0
-  )
-  if (startsTimeline && timeline) startTimelineClock(timeline)
 
   await server.updateGameState(game)
   // The last close stamps ROUND-level state (`round.deadline`, an engine's
   // `state.deadline`) — a seat slice would drop it and leave every
   // client's countdown unstamped while the server's backstop ticks.
-  if (startsClassicClock || startsHeritage || startsTimeline || startsGovernment) {
+  if (startsClassicClock || startsHeritage || startsGovernment) {
     server.emit({ event: 'table-updated', game }, eventTarget)
   } else {
     server.emit({ event: 'seat-advanced', game }, eventTarget)
   }
   if (startsHeritage && heritage) {
     scheduleHeritageTimeout({ io, redis, socket, eventTarget }, heritage)
-  }
-  if (startsTimeline && timeline) {
-    scheduleTimelineTimeout({ io, redis, socket, eventTarget }, timeline)
   }
   if (startsManhunt && !manhunt.state.finished) {
     scheduleManhuntTimeout({ io, redis, socket, eventTarget }, manhunt)
@@ -130,6 +122,11 @@ export const closeTutorial = async ({
   const sweep = currentCleanSweep(game)
   if (sweep && !sweep.state.finished && sweep.state.briefing) {
     scheduleSweepTimeout({ io, redis, socket, eventTarget }, game, sweep)
+  }
+
+  const timeline = currentTimeline(game)
+  if (timeline?.state.briefing) {
+    scheduleTimelineTimeout({ io, redis, socket, eventTarget }, game, timeline)
   }
 
   const briefed = currentBriefedClassic(game)

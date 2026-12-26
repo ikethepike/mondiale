@@ -61,7 +61,7 @@
           @click="buyAnchor"
         >
           <StatTopicIcon class="hint-icon" topic="question" />
-          Mark the earliest card (−{{ GATE_HINT_BITE_STEPS }} from the pot)
+          Mark the earliest card ({{ GATE_HINT_COST }})
         </button>
       </Transition>
     </div>
@@ -81,7 +81,7 @@ import { EVENTS } from '~~/data/events.gen'
 import { chronicleSolution, isChronicleOrdered } from '~~/lib/chronicle'
 import { countryName } from '~~/lib/country'
 import { HOLD_DRAG_LIST_OPTIONS } from '~~/lib/drag-list'
-import { GATE_HINT_BITE_STEPS, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
+import { GATE_HINT_COST, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
 import { useGateChallenge, useGateClock, wrongTokenFor } from '~~/lib/use-gate-challenge'
 import { useScrollEdges } from '~~/lib/use-scroll-edges'
 import { CHRONICLE_SECONDS } from '~~/lib/gate-timing'

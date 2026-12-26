@@ -11,7 +11,7 @@ import { BEAT_POINTS, BEAT_SECONDS } from '~~/lib/government'
 import {
   BEAT_VERDICT_HOLD_MS,
   BRIEFING_CAP_MS,
-  GOVERNMENT_RECAP_CAP_MS,
+  BRIEFING_RECAP_CAP_MS,
   TIMEOUT_SLACK_MS,
 } from '~~/lib/round-beats'
 import type { GovernmentChallenge } from '~~/types/challenges/group-modes.type'
@@ -482,7 +482,7 @@ describe('the briefing', () => {
 
   it('caps a recap far sooner than a first briefing', async () => {
     const { game } = await briefedRound({ recap: true })
-    await vi.advanceTimersByTimeAsync(GOVERNMENT_RECAP_CAP_MS + 10)
+    await vi.advanceTimersByTimeAsync(BRIEFING_RECAP_CAP_MS + 10)
     expect(live(game.id).state.briefing).toBe(false)
   })
 

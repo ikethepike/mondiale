@@ -30,7 +30,7 @@
           @click="showOutlineHint"
         >
           <StatTopicIcon class="hint-icon" topic="reveal" />
-          Outline (−{{ GATE_HINT_BITE_STEPS }} from the pot)
+          Outline ({{ GATE_HINT_COST }})
         </button>
       </Transition>
       <Transition name="caption">
@@ -41,7 +41,7 @@
           @click="showIsoHint"
         >
           <StatTopicIcon class="hint-icon" topic="question" />
-          Country code (−{{ GATE_HINT_BITE_STEPS }} from the pot)
+          Country code ({{ GATE_HINT_COST }})
         </button>
       </Transition>
     </div>
@@ -67,7 +67,7 @@ import { countryName, getCountry } from '~~/lib/country'
 import { useClientEvents } from '~~/lib/events/client-side'
 import { mainlandOutline } from '~~/lib/outline'
 import {
-  GATE_HINT_BITE_STEPS,
+  GATE_HINT_COST,
   HINT_UNLOCK_FIRST_ELAPSED,
   HINT_UNLOCK_SECOND_ELAPSED,
 } from '~~/lib/scoring'

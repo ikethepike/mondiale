@@ -3,7 +3,7 @@
     <Interstitial
       v-if="showInterstitial"
       :title="interstitialTitle"
-      :stakes="'Answer correctly to leap ahead — get it wrong and you\'re knocked back.'"
+      :stakes="'Answer correctly to leap ahead. Miss, and you stop here and lose your remaining steps.'"
       @done="showInterstitial = false"
     />
     <ChallengePrompt

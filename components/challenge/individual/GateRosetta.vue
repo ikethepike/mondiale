@@ -28,7 +28,7 @@
           @click="buyRelationHint"
         >
           <StatTopicIcon class="hint-icon" topic="question" />
-          Name the link (−{{ GATE_HINT_BITE_STEPS }} from the pot)
+          Name the link ({{ GATE_HINT_COST }})
         </button>
       </Transition>
     </div>
@@ -47,7 +47,7 @@ import ChallengeConsole from '~/components/challenge/ChallengeConsole.vue'
 import StatTopicIcon from '~/components/challenge/StatTopicIcon.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import { countryName } from '~~/lib/country'
-import { GATE_HINT_BITE_STEPS, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
+import { GATE_HINT_COST, HINT_UNLOCK_FIRST_ELAPSED } from '~~/lib/scoring'
 import { useGateChallenge, useGateClock } from '~~/lib/use-gate-challenge'
 import { ROSETTA_SECONDS } from '~~/lib/gate-timing'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'

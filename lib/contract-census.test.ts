@@ -214,10 +214,10 @@ describe('server waits', () => {
     'lib/events/server/manhunt-beats.ts': { count: 3, owner: 'table', token: 'state.turn' },
     'lib/events/server/sweep-beats.ts': { count: 3, owner: 'table', token: 'state.briefing' },
     'lib/events/server/classic-briefing.ts': { count: 1, owner: 'table', token: 'state.briefing' },
-    'lib/events/server/timeline-turns.ts': { count: 3, owner: 'table', token: 'state.turn' },
+    'lib/events/server/timeline-turns.ts': { count: 4, owner: 'table', token: 'state.turn' },
     'lib/events/server/unique-beats.ts': { count: 3, owner: 'table', token: 'state.briefing' },
     'lib/events/server/bot-brain.ts': {
-      count: 25,
+      count: 26,
       owner: 'a bot thinking — every act re-checks seq',
       token: 'seq',
     },

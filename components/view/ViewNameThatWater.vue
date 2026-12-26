@@ -5,7 +5,7 @@
       tone="info"
       kind="name-that-water"
       :title="promptTitle"
-      :stakes="`It's glowing on the map. ${challenge.maximumGuesses} guesses, ${challenge.durationSeconds} seconds — earlier and fewer guesses score higher. Hints surface as the clock runs, each costing points.`"
+      :stakes="`It's glowing on the map. ${challenge.maximumGuesses} guesses, ${challenge.durationSeconds} seconds — fewer guesses, bigger score. Hints unlock as the clock runs; using one costs points.`"
       @done="begin"
     />
 

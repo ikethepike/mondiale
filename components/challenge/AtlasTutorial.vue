@@ -5,9 +5,9 @@
       <circle cx="24" cy="12" r="4" />
       <rect x="30" y="7" width="16" height="10" rx="5" />
     </svg>
-    <span class="eyebrow">How to play</span>
-    <h2>Atlas</h2>
-    <p class="lead">
+    <span v-if="!recap" class="eyebrow">How to play</span>
+    <h2>{{ recap ? 'Same rules, new chain' : 'Atlas' }}</h2>
+    <p v-if="!recap" class="lead">
       One chain, taken in turns. Each country must begin where the last one ended — three ways
       count:
     </p>
@@ -18,17 +18,17 @@
         <div class="step-body">
           <h3>{{ step.title }}</h3>
           <AtlasChainRail :chain="step.chain" finished compact />
-          <p>{{ step.line }}</p>
+          <p v-if="!recap">{{ step.line }}</p>
         </div>
       </li>
     </ol>
 
     <ul class="briefing-points">
-      <li>No repeats — every country is named once, across the whole round.</li>
+      <li v-if="!recap">No repeats — every country is named once, across the whole round.</li>
       <li>{{ clockLine }}</li>
       <li v-if="challenge.strikes > 0">A dead clock burns your strike; the next puts you out.</li>
       <li v-else>A dead clock puts you out — sudden death.</li>
-      <li>
+      <li v-if="!recap">
         If nothing unused can follow, whoever is next is caught in a dead end and out without a
         move.
       </li>
@@ -40,7 +40,7 @@
       <li v-else>Sealing someone's dead end pays bonus links. Outlast the table.</li>
     </ul>
 
-    <p class="confirm-note">The first clock starts once everyone has confirmed.</p>
+    <p v-if="!recap" class="confirm-note">The first clock starts once everyone has confirmed.</p>
   </div>
 </template>
 <script lang="ts" setup>
@@ -58,6 +58,8 @@ import type { ISOCountryCode } from '~~/types/geography.types'
 
 /** Atlas's tutorial screen, slotted into the round's BriefingCard. */
 const props = defineProps<{ challenge: AtlasChallenge }>()
+
+const recap = computed(() => !!props.challenge.state.recap)
 
 const TITLES: Record<AtlasTieKind, string> = {
   letter: 'The last letter',

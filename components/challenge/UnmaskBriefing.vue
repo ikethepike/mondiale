@@ -8,7 +8,7 @@
     @ready="emit('ready')"
   >
     <span class="eyebrow">Unmask</span>
-    <h2>Who is behind the file?</h2>
+    <h2>{{ challenge.state.recap ? 'Same rules, new file' : 'Who is behind the file?' }}</h2>
 
     <ol class="ladder" aria-label="The file, rung by rung">
       <li v-for="rung in ladder" :key="rung.index" :style="{ '--i': rung.index }">
@@ -22,7 +22,7 @@
         A rung opens every {{ challenge.secondsPerRung }} seconds: the face sharpens, then the
         facts, then the name.
       </li>
-      <li>Every fact rules suspects out, and they dim on the map.</li>
+      <li v-if="!challenge.state.recap">Every fact rules suspects out, and they dim on the map.</li>
       <li>
         Type the leader or the country, or tap a suspect. Your first pick is your one accusation.
       </li>
