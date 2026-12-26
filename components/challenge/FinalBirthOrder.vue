@@ -1,5 +1,6 @@
 <template>
   <section ref="panel" class="birth-order">
+    <p class="status" aria-live="polite">{{ slipLine }}</p>
     <ol class="line" aria-label="Placed so far, oldest first">
       <li v-for="(country, index) in line" :key="index" class="place" :class="{ filled: country }">
         <template v-if="country">
@@ -24,7 +25,6 @@
         />
       </li>
     </ul>
-    <p class="status" aria-live="polite">{{ slipLine }}</p>
   </section>
 </template>
 <script lang="ts" setup>

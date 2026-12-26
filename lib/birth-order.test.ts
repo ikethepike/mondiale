@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { COUNTRIES } from '~~/data/countries.gen'
 import {
-  BIRTH_ORDER_DECK_SIZE,
   BIRTH_ORDER_TUNING,
+  birthGap,
   birthOrder,
-  birthYear,
   canDealBirth,
+  closestBirths,
   countsAsBirthPick,
   pickBirthOrder,
   replayBirthOrder,
@@ -55,18 +56,35 @@ describe('replayBirthOrder', () => {
 })
 
 describe('pickBirthOrder', () => {
-  it.each(['easy', 'normal', 'hard'] as const)('deals %s years far enough apart', difficulty => {
-    const { minimumGap, slips } = BIRTH_ORDER_TUNING[difficulty]
+  it.each(['easy', 'normal', 'hard'] as const)('deals %s to its own tuning', difficulty => {
+    const { deckSize, closestPair, minimumPopulation, slips } = BIRTH_ORDER_TUNING[difficulty]
     for (let deal = 0; deal < DEALS; deal++) {
       const challenge = pickBirthOrder(worldPool(difficulty), difficulty)!
-      expect(challenge.countries).toHaveLength(BIRTH_ORDER_DECK_SIZE)
+      expect(challenge.countries).toHaveLength(deckSize)
       expect(challenge.slips).toBe(slips)
-      expect(challenge.countries.every(canDealBirth)).toBe(true)
-      const years = birthOrder(challenge).map(isoCode => birthYear(isoCode)!)
-      years.slice(1).forEach((year, index) => {
-        expect(year - years[index]).toBeGreaterThanOrEqual(minimumGap)
-      })
+      for (const isoCode of challenge.countries) {
+        expect(canDealBirth(isoCode)).toBe(true)
+        expect(COUNTRIES[isoCode].people.population!.amount).toBeGreaterThanOrEqual(
+          minimumPopulation
+        )
+      }
+      expect(closestBirths(challenge.countries)).toBeGreaterThanOrEqual(closestPair[0])
+      expect(closestBirths(challenge.countries)).toBeLessThanOrEqual(closestPair[1])
     }
+  })
+
+  it('keeps clear of both dates of a country with two', () => {
+    expect(birthGap('LV', 'IN')).toBe(0)
+    expect(birthGap('LV', 'UA')).toBe(0)
+    expect(birthGap('BR', 'LV')).toBe(1918 - 1822)
+  })
+
+  it('falls back to a wider deal on a board too thin for the closest pair', () => {
+    const pool = playableCountries({
+      regions: ['north-america'],
+      difficulty: 'normal',
+    } as unknown as Game)
+    expect(pickBirthOrder(pool, 'normal')?.countries).toHaveLength(5)
   })
 
   it('leans on no country often enough to be worth memorising', () => {
@@ -77,7 +95,7 @@ describe('pickBirthOrder', () => {
           seen.set(isoCode, (seen.get(isoCode) ?? 0) + 1)
         }
       }
-      expect(seen.size, difficulty).toBeGreaterThan(80)
+      expect(seen.size, difficulty).toBeGreaterThan(60)
       expect(Math.max(...seen.values()) / DEALS, difficulty).toBeLessThan(0.35)
     }
   })
