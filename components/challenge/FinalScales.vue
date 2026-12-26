@@ -201,7 +201,7 @@ watch(
 .final-scales {
   gap: 1rem;
   left: 50%;
-  bottom: 2.4rem;
+  bottom: calc(2.4rem + var(--bottom-clearance));
   display: flex;
   padding: 1.4rem 2rem;
   position: absolute;

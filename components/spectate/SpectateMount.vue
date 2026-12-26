@@ -33,9 +33,15 @@ defineProps<{ view: ResolvedView; veiled: boolean }>()
 }
 
 .mounted-view {
+  --safe-bottom: calc(1rem + var(--booth-bar) + env(safe-area-inset-bottom, 0px));
+  --bottom-clearance: var(--safe-bottom);
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.mounted-view :deep(.challenge-shell:has(> .briefing-card)) {
+  padding-bottom: var(--bottom-clearance);
 }
 
 .spoiler-veil {

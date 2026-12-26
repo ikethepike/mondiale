@@ -99,8 +99,7 @@ import { CHEER_COOLDOWN_MS, CHEER_EMOJIS, type CheerEmoji } from '~~/types/event
 import type { Player } from '~~/types/player.type'
 
 /**
- * The booth's one control surface, standing where a racer's console would —
- * the console hides in watch mode, so this band is free by construction.
+ * The booth's one control surface, standing under the mounted view's console.
  * Deliberately does NOT reserve a map berth: `gameStore.map.berth` is a
  * single-owner slot and the mounted views' own footers already claim it; a
  * second ResizeObserver here made the reservation oscillate and a director

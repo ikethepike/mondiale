@@ -80,7 +80,7 @@
       <p v-if="lastEvent" class="submission">{{ lastEvent }}</p>
     </nav>
 
-    <component :is="activeComponent" v-if="ready" :key="renderKey" />
+    <component :is="booth ? ViewSpectate : activeComponent" v-if="ready" :key="renderKey" />
 
     <!-- ?diagnostics: the keyboard engine's live vitals for on-device runs -->
     <KeyboardLab v-if="diagnostics" />
@@ -102,6 +102,7 @@ import { groundPlanHints, groundPlanImage } from '~~/lib/ground-plan'
 import TrendSparkline from '~/components/challenge/TrendSparkline.vue'
 import ViewGroupChallenge from '~/components/view/ViewGroupChallenge.vue'
 import ViewPlayerConfiguration from '~/components/view/ViewPlayerConfiguration.vue'
+import ViewSpectate from '~/components/view/ViewSpectate.vue'
 import ViewTutorial from '~/components/view/ViewTutorial.vue'
 import { COUNTRIES } from '~~/data/countries.gen'
 import { ISOCountryCodes } from '~~/data/iso-codes.gen'
@@ -249,6 +250,7 @@ const route = useRoute()
 const router = useRouter()
 const scenarioId = ref('ranking')
 const ready = ref(false)
+const booth = ref(false)
 const renderKey = ref(0)
 const lastEvent = ref('')
 const diagnostics = ref(false)
@@ -720,6 +722,8 @@ const installStubSocket = () => {
   // the harness, but its absence would crash any view that listens.
   const stub = {
     emit: record,
+    on: () => stub,
+    off: () => stub,
     timeout: () => stub,
     emitWithAck: async (event: string, eventData: Record<string, unknown>) => {
       record(event, eventData)
@@ -5241,7 +5245,11 @@ const deal = async () => {
   //   /test-views?scenario=anthem-buzz&variant=japan
   //   /test-views?scenario=anthem-buzz&variant=BR   (a free country pick)
   router.replace({
-    query: { scenario: scenario.id, ...(variant ? { variant: variant.id } : {}) },
+    query: {
+      scenario: scenario.id,
+      ...(variant ? { variant: variant.id } : {}),
+      ...(booth.value ? { booth: '' } : {}),
+    },
   })
   lastEvent.value = ''
   gameStore.game = variant?.build ? variant.build() : scenario.build(variant)
@@ -5270,6 +5278,12 @@ onMounted(() => {
   // e2e/flashpoint-ladder.spec.ts) keeps working untouched.
   variantId.value = String(route.query.variant ?? '')
   diagnostics.value = route.query.diagnostics !== undefined
+  // /test-views?scenario=…&booth — the same scenario as a spectator sees it.
+  booth.value = route.query.booth !== undefined
+  if (booth.value) {
+    gameStore.spectating = true
+    gameStore.spectateFollowId = ME
+  }
   deal()
 
   // /test-views?reveal=AL — park the country reveal card open (framed, as a
