@@ -785,7 +785,7 @@ export const statDetectiveRemainingFraction = (
     : 0
 
 const startLeadMsFor = (challenge: RoundChallenge | undefined): number =>
-  roundBeats(challenge).startLeadMs ?? FIRST_TURN_GRACE_MS
+  (briefingStateOf(challenge) && roundBeats(challenge).startLeadMs) ?? FIRST_TURN_GRACE_MS
 
 /** The classic clock's full budget in ms, or undefined when the kind is
  *  untimed and the caps are off (no server clock — by explicit choice). */

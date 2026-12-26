@@ -81,7 +81,7 @@ const emit = defineEmits<{ done: [] }>()
 const gameStore = useGameStore()
 const watching = computed(() => gameStore.watching)
 const spent = useSpentInterstitial()
-const dormant = computed(() => watching.value || spent)
+const dormant = computed(() => watching.value || spent.value)
 const roundNumber = computed(() => gameStore.currentRound?.number ?? 1)
 const category = computed(() => (props.kind ? challengeCategory(props.kind) : undefined))
 // Room + round: identical on every seat, stable across a re-render.
@@ -111,6 +111,7 @@ const { skip } = useIntroBeat(
 )
 
 useKeyboardSkip(() => !dormant.value, skip)
+watch(spent, isSpent => isSpent && skip())
 </script>
 <style lang="scss" scoped>
 @use '~/assets/scss/rules/ink' as *;

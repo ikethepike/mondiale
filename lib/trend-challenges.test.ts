@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { getIndividualChallenge, getRoundChallenge, scoreTrendRace } from '~~/lib/challenges'
+import { testSeat } from '~~/lib/events/server/test-seat'
 import { readTrend, relativeGap } from '~~/lib/trends'
 import { TRENDS } from '~~/lib/trends-data'
 import type { TrendRaceChallenge } from '~~/types/challenges/group-modes.type'
@@ -10,7 +11,7 @@ const game = (difficulty: GameDifficulty, overrides?: object): Game =>
     regions: [],
     difficulty,
     rounds: [{}],
-    players: {},
+    players: { a: testSeat('a') },
     ...(overrides ? { challengeOverrides: overrides } : {}),
   }) as unknown as Game
 

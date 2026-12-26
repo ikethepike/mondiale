@@ -4,7 +4,7 @@ import { guessPolicyFor, probeCarriesIso } from '~~/lib/live-guess-policy'
 import { DWELL } from '~~/lib/motion'
 import type { LatLng } from '~~/lib/geo'
 import { clamp01 } from '~~/lib/number'
-import { seatClockEndsAt, seatClockSeconds } from '~~/lib/round-beats'
+import { briefingStateOf, seatClockEndsAt, seatClockSeconds } from '~~/lib/round-beats'
 import { roundSettled } from '~~/lib/spectate'
 import type { ROUND_HINTS, RoundHint } from '~~/lib/hints'
 import { useSeatRecord } from '~~/lib/use-seat-record'
@@ -79,7 +79,14 @@ export const useGroupChallenge = <T extends TypedRoundChallenge['_type']>(
   const showInterstitial = ref(!gameStore.watching && !answeredOnMount)
   const started = ref(gameStore.watching || answeredOnMount)
   const playStartsAt = currentRound.value?.round.playStartsAt
-  provideSpentInterstitial(playStartsAt !== undefined && now.value >= playStartsAt)
+  const beganBeforeMount = playStartsAt !== undefined && now.value >= playStartsAt
+  const readBeforeMount = !!briefingStateOf(challenge.value)?.ready.includes(gameStore.seatId)
+  provideSpentInterstitial(
+    computed(() => {
+      const briefing = briefingStateOf(challenge.value)
+      return beganBeforeMount || readBeforeMount || (!!briefing && !briefing.briefing)
+    })
+  )
 
   // The submit latch. Local state ORed with the seat's own cursor: once the
   // seat is past its question (on its verdict), a remount reads that, never

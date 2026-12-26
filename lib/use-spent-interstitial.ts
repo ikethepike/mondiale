@@ -1,10 +1,10 @@
-import { inject, provide, type InjectionKey } from 'vue'
+import { inject, provide, ref, type InjectionKey, type Ref } from 'vue'
 
-const SPENT_INTERSTITIAL: InjectionKey<boolean> = Symbol('spent-interstitial')
+const SPENT_INTERSTITIAL: InjectionKey<Ref<boolean>> = Symbol('spent-interstitial')
 
-/** The clock this view's interstitial fronts was already running at mount (a
- *  refresh mid-question): the card dismisses itself the way it does in the
- *  booth, so the view's own `done` wiring still runs. */
-export const provideSpentInterstitial = (spent: boolean) => provide(SPENT_INTERSTITIAL, spent)
+/** Whether there is nothing left for this view's interstitial to front: its
+ *  clock is running, or its rules card is read or closed. The card dismisses
+ *  itself the way it does in the booth, so the view's own `done` wiring still runs. */
+export const provideSpentInterstitial = (spent: Ref<boolean>) => provide(SPENT_INTERSTITIAL, spent)
 
-export const useSpentInterstitial = (): boolean => inject(SPENT_INTERSTITIAL, false)
+export const useSpentInterstitial = (): Ref<boolean> => inject(SPENT_INTERSTITIAL, ref(false))

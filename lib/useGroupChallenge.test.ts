@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope, nextTick, reactive, ref } from 'vue'
+import { effectScope, nextTick, reactive, ref, type Ref } from 'vue'
 import { testCursor } from '~~/lib/events/server/test-seat'
 import type { PreviewVerdict } from '~~/store/game.store'
 import type { SeatCursor } from '~~/types/seat.types'
@@ -12,7 +12,11 @@ import type { SeatCursor } from '~~/types/seat.types'
 const serverNow = ref(0)
 const seatCursor = ref<SeatCursor>()
 const round = reactive({
-  groupChallenge: { _type: 'anthem-buzz-challenge', durationSeconds: 20 },
+  groupChallenge: {
+    _type: 'anthem-buzz-challenge',
+    durationSeconds: 20,
+    state: undefined as { briefing: boolean; ready: string[] } | undefined,
+  },
   groupAnswers: {} as Record<string, { submitted: string[] }>,
   playerTurns: {},
   playStartsAt: undefined as number | undefined,
@@ -66,7 +70,7 @@ const mount = () => {
   return { ...view, unmount: () => scope.stop() }
 }
 
-const spentInterstitial = () => [...provided.values()].at(-1)
+const spentInterstitial = () => ([...provided.values()].at(-1) as Ref<boolean>).value
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -74,6 +78,7 @@ beforeEach(() => {
   serverNow.value = 1_000_000
   round.playStartsAt = serverNow.value + 6000
   round.groupAnswers = {}
+  round.groupChallenge.state = undefined
   gameStore.watching = false
   gameStore.spectateHideSpoilers = false
   gameStore.game.players = {}
@@ -95,6 +100,28 @@ describe('the opening card', () => {
   it('dismisses itself on a remount once the clock is running', () => {
     round.playStartsAt = serverNow.value - 1
     const view = mount()
+    expect(spentInterstitial()).toBe(true)
+    view.unmount()
+  })
+})
+
+describe('the opening card in front of a rules card', () => {
+  it('does not replay for a seat that already read the rules', () => {
+    round.playStartsAt = undefined
+    round.groupChallenge.state = { briefing: true, ready: ['a'] }
+    const view = mount()
+    expect(spentInterstitial()).toBe(true)
+    view.unmount()
+  })
+
+  it('plays for an unready seat, and gives way once the briefing closes', () => {
+    round.playStartsAt = undefined
+    round.groupChallenge.state = { briefing: true, ready: ['b'] }
+    const view = mount()
+    expect(spentInterstitial()).toBe(false)
+    round.groupChallenge.state.ready.push('a')
+    expect(spentInterstitial()).toBe(false)
+    round.groupChallenge.state.briefing = false
     expect(spentInterstitial()).toBe(true)
     view.unmount()
   })

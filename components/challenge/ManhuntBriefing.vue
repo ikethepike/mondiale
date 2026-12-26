@@ -93,6 +93,17 @@ const stakeouts = computed(() => {
   return `${count} ${count === 1 ? 'stakeout' : 'stakeouts'}`
 })
 
+const rationed = computed(
+  () => props.challenge.claimsPerBeat < props.challenge.state.detectives.length
+)
+const stakeoutRule = computed(() => {
+  if (rationed.value)
+    return 'The team shares a limited number each beat, one detective per country.'
+  return props.challenge.state.detectives.length > 1
+    ? 'Two detectives can never watch the same country.'
+    : 'Find them and the hunt ends, unless they are looting a vault.'
+})
+
 const DESPOT_STEPS = computed(() => [
   {
     key: 'run',
@@ -124,8 +135,8 @@ const DETECTIVE_STEPS = computed(() => [
   {
     key: 'stakeout',
     title: '…or stake one out',
-    body: 'A stakeout checks where the Despot is now, before they move. The team shares a limited number each beat, one detective per country.',
-    terms: `${stakeouts.value} a beat, shared`,
+    body: `A stakeout checks where the Despot is now, before they move. ${stakeoutRule.value}`,
+    terms: rationed.value ? `${stakeouts.value} a beat, shared` : 'One action a beat',
   },
   {
     key: 'leak',
