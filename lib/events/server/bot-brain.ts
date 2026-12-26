@@ -344,6 +344,17 @@ const pumpGame = (ctx: EngineContext, game: Game, record: PumpRecord) => {
         }
         break
       }
+      case 'gate-verdict': {
+        if (seat.cursor.verdict?.kind !== 'gate' || !seat.cursor.verdict.browsable) break
+        if (
+          due(`${seat.id}:${subject}:browse`, () =>
+            rollMs(BOT_BROWSE_ACK_MS, BOT_BROWSE_ACK_JITTER_MS)
+          )
+        ) {
+          dispatchRevealDone(actorCtx, 'gate-reveal-done', seq)
+        }
+        break
+      }
       case 'final-verdict': {
         if (
           due(`${seat.id}:${subject}:browse`, () =>
@@ -886,7 +897,7 @@ const dispatchClassicAnswer = (ctx: EngineContext, seq: number) => {
 
 const dispatchRevealDone = (
   ctx: EngineContext,
-  event: 'round-reveal-done' | 'final-reveal-done',
+  event: 'round-reveal-done' | 'gate-reveal-done' | 'final-reveal-done',
   seq: number
 ) => {
   scheduleEngineTask(ctx, 0, async fresh => {

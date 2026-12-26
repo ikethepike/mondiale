@@ -90,6 +90,7 @@ export const settleGroupRound = async ({
   meId,
   onSettled,
   redis,
+  onHold,
 }: {
   game: Game
   round: Round
@@ -100,6 +101,8 @@ export const settleGroupRound = async ({
   onSettled?: () => void
   /** The harness's stand-in for server-held round state (Composition's sheet). */
   redis?: Parameters<typeof gradeGroupAnswer>[0]['redis']
+  /** Hands out the reveal's early exit, for a browsable kind's Continue. */
+  onHold?: (leave: () => void) => void
 }): Promise<void> => {
   // Once only: a redelivered submit must not re-score a settled round.
   if (round.groupAnswers[meId]) return
@@ -201,8 +204,11 @@ export const settleGroupRound = async ({
     },
     'event:submit-group-challenge-answers'
   )
-  setTimeout(() => {
+  const leave = () => {
+    if (me.cursor.subject !== subject) return
     toScores(meId, 'timer:verdict-hold')
     onSettled?.()
-  }, hold)
+  }
+  setTimeout(leave, hold)
+  onHold?.(leave)
 }

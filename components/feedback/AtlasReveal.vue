@@ -14,7 +14,7 @@
       <p class="teach">
         {{
           continuations.length
-            ? `You needed a country chaining from ${headName} —`
+            ? `You needed a country chaining from ${headName}:`
             : `Every country chaining from ${headName} was already spent.`
         }}
       </p>

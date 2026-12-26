@@ -1,3 +1,4 @@
+import { finalStageRanOut } from '~~/lib/final-timing'
 import { defineGameHandler } from '../server-side'
 import { commitSeat, finalVerdict } from './seat-exits'
 
@@ -8,7 +9,7 @@ import { commitSeat, finalVerdict } from './seat-exits'
  */
 export const submitFinalChallengeAnswerHandler = defineGameHandler(
   'submit-final-challenge-answer',
-  async ({ game, player, server, eventData, eventTarget }) => {
+  async ({ game, player, server, eventData, eventTarget, receivedAt }) => {
     const { cursor } = player
     if (eventData.subject !== cursor.subject) {
       return server.emit({ event: 'update', game }, eventTarget)
@@ -44,7 +45,12 @@ export const submitFinalChallengeAnswerHandler = defineGameHandler(
     await finalVerdict(
       game,
       player,
-      { correct, timedOut: false, submittedAnswer },
+      {
+        correct,
+        timedOut: false,
+        ranOut: finalStageRanOut(question, game.difficulty, cursor, receivedAt),
+        submittedAnswer,
+      },
       'event:submit-final-challenge-answer'
     )
     await commitSeat(server, game, player)

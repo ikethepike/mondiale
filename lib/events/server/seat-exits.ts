@@ -1,15 +1,17 @@
 import { finalQuestionDeadline } from '~~/lib/final-timing'
-import { gateDeadline } from '~~/lib/gate-timing'
+import { gateClockFor, gateDeadline } from '~~/lib/gate-timing'
 import { gateStopTile, moveStopTile } from '~~/lib/player-status'
 import {
   BOARD_TO_CHALLENGE_HOLD_MS,
-  FINAL_REVEAL_HOLD_MS,
   GATE_RESULT_HOLD_MS,
   GROUP_SCORES_CAP_MS,
   STEP_INTERVAL_MS,
   WALK_LEAD_MS,
   WALK_RESUME_LEAD_MS,
+  finalRevealHoldMsFor,
+  gateResultHoldMsFor,
   isBriefedClassic,
+  isBrowsableGateVariant,
 } from '~~/lib/round-beats'
 import { latestRound } from '~~/lib/rounds'
 import { seatSubject, tableOwesNextRound, type SeatTimerKind } from '~~/lib/seat-transitions'
@@ -186,7 +188,13 @@ export const land = (game: Game, seat: Player) => {
 export const gateVerdict = (
   game: Game,
   seat: Player,
-  verdict: { correct: boolean; timedOut: boolean; submitted?: ISOCountryCode; steps: number },
+  verdict: {
+    correct: boolean
+    timedOut: boolean
+    submitted?: ISOCountryCode
+    gateSteps?: string[]
+    steps: number
+  },
   holdMs: number,
   browsable: boolean,
   cause: SeatCause
@@ -207,22 +215,28 @@ export const gateVerdict = (
         steps: verdict.steps,
         browsable,
         ...(verdict.submitted ? { submitted: verdict.submitted } : {}),
+        ...(verdict.gateSteps ? { gateSteps: verdict.gateSteps } : {}),
       },
     },
     cause
   )
 }
 
-/** The gate's clock ran out unanswered. */
-export const gateTimeout = (game: Game, seat: Player, cause: SeatCause) =>
+/** The gate's clock ran out unanswered. An untimed gate only gets here through
+ *  its AFK cap, so nobody is there to browse and the table must not wait. */
+export const gateTimeout = (game: Game, seat: Player, cause: SeatCause) => {
+  const challenge = seat.moves[0]?.challenge
+  const variant = challenge?._type === 'individual-challenge' ? challenge.variant : undefined
+  const browsable = !!gateClockFor(variant) && isBrowsableGateVariant(variant)
   gateVerdict(
     game,
     seat,
     { correct: false, timedOut: true, steps: 0 },
-    GATE_RESULT_HOLD_MS,
-    false,
+    browsable ? gateResultHoldMsFor(variant) : GATE_RESULT_HOLD_MS,
+    browsable,
     cause
   )
+}
 
 /**
  * A blocked gate: the record lands before the moves are forfeited — without
@@ -308,7 +322,13 @@ const gradeGauntlet = async (
 export const finalVerdict = async (
   game: Game,
   seat: Player,
-  answer: { correct: boolean; timedOut: boolean; submittedAnswer?: FinalChallengeAnswer },
+  answer: {
+    correct: boolean
+    timedOut: boolean
+    /** The stage's own clock submitted it, so the hold is a timeout's. */
+    ranOut?: boolean
+    submittedAnswer?: FinalChallengeAnswer
+  },
   cause: SeatCause
 ) => {
   const gauntlet = seat.moves[0]?.challenge
@@ -321,7 +341,12 @@ export const finalVerdict = async (
     {
       step: 'final-verdict',
       subject,
-      holdUntil: Date.now() + (outcome.knockedOut ? GATE_RESULT_HOLD_MS : FINAL_REVEAL_HOLD_MS),
+      holdUntil:
+        Date.now() +
+        finalRevealHoldMsFor({
+          timedOut: answer.timedOut || !!answer.ranOut,
+          ...outcome,
+        }),
       verdict: {
         kind: 'final',
         subject,

@@ -40,12 +40,13 @@ import { datasetAttribution, dedupeAttributions } from '~~/lib/attribution'
 import { COUNTRIES } from '~~/data/countries.gen'
 import { NAME_FACTS } from '~~/data/name-facts.gen'
 import { countryEndonym, countryName } from '~~/lib/country'
+import { sentenceCase } from '~~/lib/strings'
 import type { EndonymChallenge } from '~~/types/challenges/final-challenge.type'
 import type { ISOCountryCode } from '~~/types/geography.types'
 
 /**
  * The endonym scorecard: each dealt country lands with its own name for
- * itself beside the English exonym and flag, hits warm and misses grayed,
+ * itself beside the English exonym and flag, hits marked warm,
  * with the Factbook's name etymology captioning the gap between the two
  * where it has one.
  */
@@ -60,7 +61,7 @@ const rows = computed(() =>
     country: COUNTRIES[isoCode],
     endonym: countryEndonym(isoCode),
     exonym: countryName(isoCode),
-    etymology: NAME_FACTS[isoCode]?.etymology,
+    etymology: sentenceCase(NAME_FACTS[isoCode]?.etymology ?? ''),
     played: beat < props.picks.length,
     hit: props.picks[beat] === isoCode,
   }))
@@ -74,6 +75,7 @@ const sources = computed(() =>
 )
 </script>
 <style lang="scss" scoped>
+@use '~/assets/scss/rules/ink' as *;
 @use '~/assets/scss/rules/breakpoints' as *;
 // Shell, row stagger and bar choreography come from templates/_ranked-bars.scss
 .endonym-reveal {
@@ -136,30 +138,18 @@ const sources = computed(() =>
   }
 
   .etymology {
-    opacity: 0.7;
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 1.05rem;
+    opacity: 0.8;
+    font-size: 1.15rem;
     line-height: 1.35;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
   }
 
   &.unplayed {
-    opacity: 0.38;
+    opacity: 0.7;
   }
 
   &.missed {
-    color: hsla(216, 25%, 45%, 0.75);
-
     .marker {
-      color: hsla(216, 25%, 45%, 0.6);
-    }
-
-    .flag {
-      filter: grayscale(0.7);
-      opacity: 0.7;
+      color: ink(0.6);
     }
   }
 }

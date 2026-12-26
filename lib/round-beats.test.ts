@@ -32,6 +32,7 @@ import {
   flashpointSeconds,
   FINAL_QUESTION_CAP_MS,
   FINAL_REVEAL_HOLD_MS,
+  finalRevealHoldMsFor,
   GROUP_SCORES_CAP_MS,
   INDIVIDUAL_GATE_CAP_MS,
   isBrowsableRound,
@@ -292,7 +293,8 @@ describe('round beats', () => {
     )
     expect(gateResultHoldMsFor(undefined)).toBe(GATE_RESULT_HOLD_MS)
     expect(gateResultHoldMsFor('find')).toBe(GATE_RESULT_HOLD_MS)
-    expect(gateResultHoldMsFor('chronicle')).toBe(GATE_BROWSE_CAP_MS)
+    for (const variant of ['chronicle', 'higher-lower', 'trajectory-match', 'trend-duel'] as const)
+      expect(gateResultHoldMsFor(variant), variant).toBe(GATE_BROWSE_CAP_MS)
     // A variant's verdict lead plays INSIDE the server's hold: a lead that
     // outgrew it would end the beat before the result card ever swapped in.
     for (const challenge of [
@@ -318,6 +320,11 @@ describe('round beats', () => {
     // well inside the question cap armed after it.
     expect(FINAL_REVEAL_HOLD_MS).toBeGreaterThan(GATE_RESULT_HOLD_MS)
     expect(FINAL_REVEAL_HOLD_MS).toBeLessThan(FINAL_QUESTION_CAP_MS)
+    const answered = { timedOut: false, knockedOut: false, won: false }
+    expect(finalRevealHoldMsFor(answered)).toBe(GATE_BROWSE_CAP_MS)
+    expect(finalRevealHoldMsFor({ ...answered, knockedOut: true })).toBe(GATE_BROWSE_CAP_MS)
+    expect(finalRevealHoldMsFor({ ...answered, won: true })).toBe(FINAL_REVEAL_HOLD_MS)
+    expect(finalRevealHoldMsFor({ ...answered, timedOut: true })).toBe(FINAL_REVEAL_HOLD_MS)
   })
 
   it('backs every cap with a live value', () => {

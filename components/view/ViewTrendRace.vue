@@ -54,13 +54,13 @@
       <TransitionGroup ref="listEl" tag="ul" name="race" class="race-list">
         <li v-for="isoCode in raceOrder" :key="isoCode" :data-iso="isoCode">
           <StatCard
-            tag="button"
-            type="button"
+            :tag="revealed ? 'div' : 'button'"
+            :type="revealed ? undefined : 'button'"
             class="race-card"
             :class="cardClass(isoCode)"
             :topic="metricTopic"
             :accessor="metricGlyph"
-            :disabled="revealed"
+            :attributions="[]"
             @click="pick(isoCode)"
           >
             <ContourRipple
@@ -77,6 +77,7 @@
               v-if="revealed && seriesFor(isoCode)"
               :series="seriesFor(isoCode)!"
               :metric="challenge.metric"
+              detail="chart"
               animate-in
             />
             <Transition name="caption">
@@ -88,20 +89,15 @@
         </li>
       </TransitionGroup>
       <Transition name="caption">
-        <BrowseContinue
-          v-if="revealed && browseHold !== undefined"
-          class="continue-button"
-          :seconds-left="browseSecondsLeft"
-          @continue="finish"
-        />
+        <RoundContinue v-if="revealed" class="continue-button" :subject="subject" />
       </Transition>
     </section>
   </div>
 </template>
 <script lang="ts" setup>
-import BrowseContinue from '~/components/challenge/BrowseContinue.vue'
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
+import RoundContinue from '~/components/challenge/RoundContinue.vue'
 import StatCard from '~/components/challenge/StatCard.vue'
 import TrendSparkline from '~/components/challenge/TrendSparkline.vue'
 import CountryFlag from '~/components/country/CountryFlag.vue'
@@ -118,9 +114,6 @@ import { TREND_METRICS } from '~~/lib/trends'
 import { TRENDS } from '~~/lib/trends-data'
 import { centreScrollTop, useIsPhone } from '~~/lib/use-viewport'
 import { useGroupChallenge } from '~~/lib/useGroupChallenge'
-import { useAckOnce } from '~~/lib/use-ack-once'
-import { useDeadlineClock } from '~~/lib/use-deadline-clock'
-import { useClientEvents } from '~~/lib/events/client-side'
 import type { ISOCountryCode } from '~~/types/geography.types'
 
 const {
@@ -134,10 +127,8 @@ const {
   stopCountdown,
   registerCleanup,
   subject,
-  seatEcho,
   gameStore,
 } = useGroupChallenge('trend-race-challenge')
-const { seatCursor } = useClientEvents()
 
 const picked = ref<ISOCountryCode>()
 const revealed = ref(false)
@@ -200,7 +191,6 @@ const cardClass = (isoCode: ISOCountryCode) => {
  * the whole shell. Layout offsets, not rects: the FLIP moves lie mid-glide.
  */
 const scrollToOutcome = () => {
-  // Desktop's .race-stage has no overflow — the grid is centred and whole.
   if (!isPhone.value) return
   const target = picked.value ?? winner.value
   if (!target) return
@@ -221,17 +211,6 @@ const scrollToOutcome = () => {
     })
   })
 }
-
-// The reveal is browsable: the pick is submitted at once and the server holds
-// the seat on its verdict for the kind's browse cap; Continue ends the hold
-// early. The countdown is that hold, read off the server's stamp.
-const browseHold = computed(() =>
-  seatCursor.value?.subject === subject && seatCursor.value.step === 'round-verdict'
-    ? seatCursor.value.holdUntil
-    : undefined
-)
-const { secondsOnClock: browseSecondsLeft } = useDeadlineClock(browseHold)
-const { send: finish } = useAckOnce(() => ({ event: 'round-reveal-done', ...seatEcho(subject) }))
 
 /** One resolution path for both the tap and the timeout. */
 const resolve = (isoCode?: ISOCountryCode) => {
@@ -268,7 +247,15 @@ const pick = (isoCode: ISOCountryCode) => {
   position: relative;
   align-items: center;
   flex-flow: column nowrap;
-  justify-content: center;
+  // Centring an overflowing column puts its top above the scroll origin.
+  justify-content: safe center;
+  overflow-y: auto;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+
+  > * {
+    flex: none;
+  }
 }
 
 .spread {
@@ -301,7 +288,9 @@ const pick = (isoCode: ISOCountryCode) => {
 }
 
 .continue-button {
-  flex: none;
+  bottom: 0;
+  z-index: 7;
+  position: sticky;
   align-self: center;
   pointer-events: auto;
 }
@@ -315,15 +304,15 @@ const pick = (isoCode: ISOCountryCode) => {
     background-color var(--motion-base) var(--ease-out-expressive);
 
   @media (hover: hover) {
-    &:hover:not(:disabled) {
+    &:is(button):hover {
       transform: translateY(-0.3rem);
       border-color: var(--dark-blue);
     }
   }
-  &:active:not(:disabled) {
+  &:is(button):active {
     border-color: var(--dark-blue);
   }
-  &:disabled {
+  &:is(div) {
     cursor: default;
   }
 
@@ -389,14 +378,7 @@ const pick = (isoCode: ISOCountryCode) => {
 
 @media screen and (max-width: $tablet) {
   .race-stage {
-    overflow-y: auto;
-    // Centering + overflow pushes content above the scroll origin, where it
-    // can never be scrolled back into view — anchor to the top instead.
     justify-content: flex-start;
-    // .main-board kills pointer events; the scroll container must take
-    // touches itself or drags on gaps between cards won't scroll.
-    pointer-events: auto;
-    overscroll-behavior: contain;
     padding: 0.4rem 1.6rem calc(1.2rem + var(--safe-bottom));
   }
 

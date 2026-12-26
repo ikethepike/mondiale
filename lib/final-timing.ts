@@ -62,6 +62,20 @@ export const finalLightInTime = (
   }
 }
 
+/** Whether a stage's own clock submitted the answer, not the player: nothing
+ *  was ever lit (a lost Sunset ends before its deadline), or the time was up. */
+export const finalStageRanOut = (
+  item: FinalChallengeItem,
+  difficulty: GameDifficulty,
+  { deadline, lit }: Pick<SeatCursor, 'deadline' | 'lit'>,
+  at: number
+): boolean => {
+  if (finalStageSeconds(item, difficulty) === undefined) return false
+  const lights = item._type === 'sunset-blitz-challenge' || item._type === 'city-nocturne-challenge'
+  if (lights && !lit?.length) return true
+  return deadline !== undefined && at >= deadline - TIMEOUT_SLACK_MS
+}
+
 /** Every gauntlet question's answer window in seconds. */
 export const finalQuestionSeconds = (
   item: FinalChallengeItem,

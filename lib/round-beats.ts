@@ -190,7 +190,7 @@ export const FINAL_QUESTION_CAP_MS = 90000
 /** A gate's result beat: how long the seat basks in its verdict before the
  *  walk resumes — the `gate-verdict` step's `holdUntil`. */
 export const GATE_RESULT_HOLD_MS = 5000
-/** A browsable gate reveal (Chronicle's storied record): the player reads at
+/** A browsable gate reveal (a storied record, a ledger of charts): the player reads at
  *  their own pace and leaves by an explicit Continue; this cap is the AFK
  *  backstop, not the beat. The beat is SOLO — a long cap delays nobody else. */
 export const GATE_BROWSE_CAP_MS = 45000
@@ -198,7 +198,12 @@ export const GATE_BROWSE_CAP_MS = 45000
  *  for the decision: the server's result hold and the view's Continue button
  *  both read it here — a one-sided entry would ship a Continue that does
  *  nothing, or a hold nobody can end. */
-const GATE_BROWSE_VARIANTS = new Set<IndividualChallengeVariant>(['chronicle'])
+const GATE_BROWSE_VARIANTS = new Set<IndividualChallengeVariant>([
+  'chronicle',
+  'higher-lower',
+  'trajectory-match',
+  'trend-duel',
+])
 export const isBrowsableGateVariant = (variant: IndividualChallengeVariant | undefined): boolean =>
   !!variant && GATE_BROWSE_VARIANTS.has(variant)
 /** The result beat's length for a gate variant — the browse cap where the
@@ -224,17 +229,25 @@ export const timelineRoundMs = (challenge: TimelineChallenge): number =>
   TIMEOUT_SLACK_MS
 /** The mid-gauntlet reveal (`final-verdict`): the teachable scorecards —
  *  rankings, lessons, the fact you missed — need longer on screen than a
- *  gate's verdict pill, and its Continue (`final-reveal-done`) ends it sooner.
- *  The knockout keeps the shorter gate hold: its exit line says everything. */
+ *  gate's verdict pill, and its Continue (`final-reveal-done`) ends it sooner. */
 export const FINAL_REVEAL_HOLD_MS = 15000
+/** An answered question's reveal is browsable up to the gate cap. A timeout may
+ *  be nobody there, and a win must not leave a rival longer to steal it. */
+export const finalRevealHoldMsFor = (verdict: {
+  timedOut: boolean
+  knockedOut: boolean
+  won: boolean
+}): number => {
+  if (verdict.timedOut && verdict.knockedOut) return GATE_RESULT_HOLD_MS
+  return verdict.timedOut || verdict.won ? FINAL_REVEAL_HOLD_MS : GATE_BROWSE_CAP_MS
+}
 
 /** Ceiling for classic kinds that carry no clock of their own (a ranking
  *  being dragged, a sketch being drawn) — only armed under the cap switch. */
 export const UNTIMED_CLASSIC_CAP_SECONDS = 180
 /** Settle grace behind a classic round's deadline + reveal budget, so a live
  *  client's own timeout submit always wins the race against the backstop —
- *  generous, because a throttled-but-alive tab's intervals drift late and a
- *  browse cap's 60 one-second ticks compound that drift. */
+ *  generous, because a throttled-but-alive tab's intervals drift late. */
 export const CLASSIC_SETTLE_SLACK_MS = 8000
 
 /** Empire's beat-1 → beat-2 memorize hold (the sweep freezing at the peak). */
@@ -521,7 +534,7 @@ export const ROUND_BEATS: Record<RoundChallengeKind, RoundBeatSpec> = {
   // while `state.briefing` holds, and classic-briefing stamps it on the last ready
   // (or this cap) — one stamp, one world failing for the whole table.
   'terra-incognita': { owner: 'classic', revealHoldMs: 6000, briefingCapMs: BRIEFING_CAP_MS },
-  composition: { owner: 'classic', revealHoldMs: REVEAL_HOLD_MS },
+  composition: { owner: 'classic', revealHoldMs: 0, browseCapMs: 45000 },
   // The reveal is the mode's whole teaching payload — the profile card's
   // sides, years, decade strip and UCDP note, plus the amber abroad-dots
   // layer. At 0 the scorecard covered all of it while the card was still
@@ -623,13 +636,17 @@ export const isClassicGroupRound = (challenge: RoundChallenge | undefined): bool
 export const revealHoldMsFor = (challenge: RoundChallenge | undefined): number =>
   roundBeats(challenge).revealHoldMs
 
-/** The full reveal allowance — the seat's `round-verdict` hold, and what the
- *  settle backstop budgets with: the server-paced hold plus any player-paced
- *  browse cap. */
+/** The full reveal allowance — the seat's `round-verdict` hold: the
+ *  server-paced hold plus any player-paced browse cap. */
 export const revealBudgetMsFor = (challenge: RoundChallenge | undefined): number => {
   const spec = roundBeats(challenge)
   return spec.revealHoldMs + (spec.browseCapMs ?? 0)
 }
+
+/** When a classic round banks whoever never answered. A browse cap is not
+ *  waited out: it is a verdict seat's own hold, and an absentee has nothing to read. */
+export const classicSettleAt = (round: { deadline: number; groupChallenge?: RoundChallenge }) =>
+  round.deadline + revealHoldMsFor(round.groupChallenge) + CLASSIC_SETTLE_SLACK_MS
 
 /** A classic round whose reveal the player browses and leaves by Continue
  *  (`round-reveal-done`) — the hold is only the cap. */

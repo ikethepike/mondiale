@@ -1,5 +1,5 @@
 <template>
-  <div class="final-scales">
+  <div class="final-scales" :class="{ revealed }">
     <!-- The verdict: a real balance, pans hanging plumb, settling into tilt -->
     <template v-if="result">
       <svg class="balance" viewBox="0 0 200 116" aria-hidden="true">
@@ -118,7 +118,8 @@ import type { ISOCountryCode } from '~~/types/geography.types'
 const props = defineProps<{
   challenge: ScalesChallenge
   picks: ISOCountryCode[]
-  revealed: boolean
+  /** The verdict's balance, standing in the result card instead of over the map. */
+  revealed?: boolean
 }>()
 
 defineEmits<{ weigh: []; clear: [] }>()
@@ -216,6 +217,15 @@ watch(
   max-width: min(56rem, calc(100vw - 3.2rem));
 }
 
+.final-scales.revealed {
+  padding: 0;
+  position: static;
+  transform: none;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
 .balance {
   width: 22rem;
 
@@ -256,7 +266,7 @@ watch(
   .side {
     gap: 0.2rem;
     display: flex;
-    min-width: 10rem;
+    min-width: 0;
     text-align: center;
     align-items: center;
     flex-flow: column nowrap;
@@ -269,7 +279,9 @@ watch(
   }
 
   .verdict {
+    flex: none;
     padding: 0.3rem 1.2rem;
+    white-space: nowrap;
   }
 
   &.balanced .verdict {

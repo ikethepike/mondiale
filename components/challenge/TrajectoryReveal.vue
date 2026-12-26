@@ -15,11 +15,16 @@
             mode="background"
           />
           <span class="candidate-name">{{ countryName(candidate.isoCode) }}</span>
-          <span v-if="candidate.pickedMark" class="candidate-picked">your pick</span>
+          <span v-if="candidate.pickedMark" class="candidate-picked">{{ pickLabel }}</span>
         </span>
         <!-- The sparkline's own caption carries both endpoints, their years and
              the provenance — a value row here would just print the last one twice. -->
-        <TrendSparkline v-if="candidate.series" :series="candidate.series" :metric="metric" />
+        <TrendSparkline
+          v-if="candidate.series"
+          :series="candidate.series"
+          :metric="metric"
+          detail="chart"
+        />
       </span>
     </span>
   </span>
@@ -40,12 +45,16 @@ import type { ISOCountryCode } from '~~/types/geography.types'
  *
  * The dealer only admits options with a readable series, so no column is empty.
  */
-const props = defineProps<{
-  metric: TrendMetricId
-  options: ISOCountryCode[]
-  answer: ISOCountryCode
-  picked?: ISOCountryCode
-}>()
+const props = withDefaults(
+  defineProps<{
+    metric: TrendMetricId
+    options: ISOCountryCode[]
+    answer: ISOCountryCode
+    picked?: ISOCountryCode
+    pickLabel?: string
+  }>(),
+  { picked: undefined, pickLabel: 'your pick' }
+)
 
 const candidates = computed(() =>
   props.options.map(isoCode => ({
@@ -67,20 +76,15 @@ const candidates = computed(() =>
 .trajectory-reveal {
   display: block;
   text-align: left;
-  width: min(56rem, 100%);
+  width: 72rem;
+  max-width: 100%;
   margin: 0.8rem auto 0;
 }
 
-// Four abreast on desktop, 2×2 once the lesson body narrows — a four-column
-// row of curves turns to slivers on a phone.
 .candidates {
   gap: 0.7rem;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-
-  @media (max-width: $tablet) {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr));
 }
 
 .candidate {

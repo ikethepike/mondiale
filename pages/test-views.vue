@@ -179,7 +179,9 @@ import {
   isBriefedClassic,
   isClassicGroupRound,
 } from '~~/lib/round-beats'
+import { settleGate } from '~~/lib/harness/settle-gate'
 import { settleGroupRound, stampMockClassicClock } from '~~/lib/harness/settle-group-round'
+import { politicalLeader } from '~~/lib/leaders'
 import { compositionBoardKey } from '~~/lib/composition'
 import {
   applyCompositionDrop,
@@ -499,6 +501,7 @@ const settleGovernment = (challenge: GovernmentChallenge) => {
     round.playerTurns[playerId] = {
       points: { scored: scoreGovernment(deal, answer), maximum: MAXIMUM_POINTS },
     }
+    game!.players[playerId]!.cursor = mockSeatCursor('scores')
   }
 }
 
@@ -663,6 +666,9 @@ const armGovernmentScenario = () => {
   )
 }
 
+/** Ends the held reveal early, as Continue does on the server. */
+let leaveReveal: (() => void) | undefined
+
 /**
  * Every classic group round settles through ONE wire event, so a single
  * stand-in carries all of them from the answer to their own scorecard — the
@@ -683,6 +689,7 @@ const simulateGroupSettle = (eventData: Record<string, unknown>) => {
       submission: eventData as unknown as GroupSubmission,
       meId: ME,
       onSettled: () => (renderKey.value += 1),
+      onHold: leave => (leaveReveal = leave),
       redis: {
         get: async <T,>(key: string) =>
           (key.includes(':unmask:')
@@ -693,14 +700,24 @@ const simulateGroupSettle = (eventData: Record<string, unknown>) => {
   }, SIM_LATENCY_MS)
 }
 
+const simulateGateAnswer = (eventData: Record<string, unknown>) => {
+  const game = gameStore.game
+  if (!game) return
+  window.setTimeout(() => {
+    if (gameStore.game !== game) return
+    void settleGate(game, ME, eventData as Parameters<typeof settleGate>[2])
+  }, SIM_LATENCY_MS)
+}
+
 const installStubSocket = () => {
   gameStore.playerId = ME
   const record = (event: string, eventData: Record<string, unknown>) => {
     lastEvent.value = `${event} ${JSON.stringify(eventData ?? {}).slice(0, 160)}`
     if (event === 'submit-timeline-placement') simulateTimelinePlacement(eventData ?? {})
     if (event === 'timeline-reveal-done') simulateTimelineRevealDone()
-    // gate-reveal-done: no sim — the shell's own beat fallback still ends the
-    // preview beat, which is exactly the cap path the button exists to beat.
+    // gate-reveal-done: no sim — the harness runs no walk to leave for.
+    if (event === 'round-reveal-done') leaveReveal?.()
+    if (event === 'submit-individual-challenge-answer') simulateGateAnswer(eventData ?? {})
     if (event === 'submit-chain-move') chainSim().move(eventData ?? {})
     if (event === 'chain-ready') chainSim().ready()
     if (event === 'pull-rip-cord') atlasSim.ripCord(eventData ?? {})
@@ -2631,6 +2648,20 @@ const scenarios: Scenario[] = [
       ]),
   },
   {
+    id: 'ghost-state',
+    label: 'Ghost state (whose territory)',
+    build: () =>
+      mockGame('round', [
+        groupRound({
+          _type: 'ghost-state-challenge',
+          territoryId: 'abkhazia',
+          parent: 'GE',
+          durationSeconds: 25,
+          maximumPoints: MAXIMUM_POINTS,
+        }),
+      ]),
+  },
+  {
     id: 'no-mans-land',
     label: "No man's land (magnifier)",
     build: () =>
@@ -3718,6 +3749,19 @@ const scenarios: Scenario[] = [
         options: ['JP', 'KR', 'CN', 'TH'],
         money: { image: '/currencies/JPY.webp' },
       }),
+  },
+  {
+    id: 'individual-leader-portrait',
+    label: 'Individual: leader portrait',
+    build: () => {
+      const leader = politicalLeader('FR')
+      return individualGame({
+        id: 'government.leader',
+        variant: 'leader-portrait',
+        options: ['FR', 'IT', 'ES', 'GB'],
+        portrait: { image: leader?.image ?? '', name: leader?.name ?? '' },
+      })
+    },
   },
   {
     id: 'individual-capital-match',

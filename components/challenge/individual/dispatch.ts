@@ -35,24 +35,22 @@ import { PAIR_COLORS } from './pair-colors'
 import { PLACES } from '~~/data/places.gen'
 import type { AtlasSpellings } from '~~/lib/atlas-chain'
 import { accessorTopicLabel } from '~~/lib/challenges'
+import { higherLowerOutcome, trendDuelOutcome } from '~~/lib/gate-steps'
+import { TRENDS } from '~~/lib/trends-data'
 import type {
-  DuelOutcome,
   IndividualChallenge,
   IndividualChallengeVariant,
-  TrendDuelOutcome,
 } from '~~/types/challenges/individual-challenge.type'
-import type { ISOCountryCode } from '~~/types/geography.types'
+import { isValidISOCode, type ISOCountryCode } from '~~/types/geography.types'
 
 /** Everything a reveal can be built from, once the gate has resolved. */
 export interface GateRevealContext {
   challenge: IndividualChallenge
   submittedISOCode?: ISOCountryCode
-  duelOutcomes: DuelOutcome[]
-  trendDuelOutcomes: TrendDuelOutcome[]
+  /** A duel gate's picks, or the chronicle gate's locked-in order (event slugs). */
+  gateSteps: string[]
   atlasChain: ISOCountryCode[]
   atlasSpellings: AtlasSpellings
-  /** The chronicle gate's locked-in order (event slugs). */
-  chronicleOrder: string[]
 }
 
 export interface GateView {
@@ -142,11 +140,14 @@ export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
     component: GateHigherLower,
     cardOptions: true,
     reveal: DuelReveal,
-    revealProps: ({ challenge, duelOutcomes }) => {
-      const accessorId = challenge.higherLower?.accessorId
-      if (!accessorId || !duelOutcomes.length) return {}
+    revealProps: ({ challenge, gateSteps }) => {
+      const { accessorId, pairs = [] } = challenge.higherLower ?? {}
+      const picks = gateSteps.filter(isValidISOCode)
+      if (!accessorId || !picks.length) return {}
       return {
-        outcomes: duelOutcomes,
+        outcomes: picks.map((picked, index) =>
+          higherLowerOutcome(accessorId, pairs[index], picked)
+        ),
         accessorId,
         topic: accessorTopicLabel(accessorId),
         colors: PAIR_COLORS,
@@ -158,17 +159,28 @@ export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
     cardOptions: true,
     reveal: TrendDuelReveal,
     wideReveal: true,
-    revealProps: ({ trendDuelOutcomes }) =>
-      trendDuelOutcomes.length ? { outcomes: trendDuelOutcomes } : {},
+    revealProps: ({ challenge, gateSteps }) => {
+      const duels = challenge.trendDuels ?? []
+      const picks = gateSteps.filter(isValidISOCode)
+      if (!picks.length) return {}
+      return {
+        outcomes: picks.map((picked, index) => trendDuelOutcome(duels[index], picked, TRENDS)),
+      }
+    },
   },
   'trajectory-match': {
     component: GateTrajectoryMatch,
     reveal: TrajectoryReveal,
+    wideReveal: true,
     revealProps: ({ challenge, submittedISOCode }) =>
       challenge.trajectory
         ? {
             metric: challenge.trajectory.metric,
-            options: challenge.trajectory.options,
+            options: [...challenge.trajectory.options].sort(
+              (a, b) =>
+                Number(b === challenge.country) - Number(a === challenge.country) ||
+                Number(b === submittedISOCode) - Number(a === submittedISOCode)
+            ),
             answer: challenge.country,
             picked: submittedISOCode,
           }
@@ -224,8 +236,8 @@ export const GATE_VIEWS: Record<IndividualChallengeVariant, GateView> = {
     compactPrompt: true,
     reveal: ChronicleReveal,
     wideReveal: true,
-    revealProps: ({ challenge, chronicleOrder }) =>
-      challenge.chronicle ? { challenge, order: chronicleOrder } : {},
+    revealProps: ({ challenge, gateSteps }) =>
+      challenge.chronicle ? { challenge, order: gateSteps } : {},
   },
   'far-flung': {
     component: GateFarFlung,

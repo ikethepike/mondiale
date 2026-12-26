@@ -21,10 +21,8 @@ import {
   type Ref,
 } from 'vue'
 import type {
-  DuelOutcome,
   IndividualChallenge,
   IndividualChallengeVariant,
-  TrendDuelOutcome,
 } from '~~/types/challenges/individual-challenge.type'
 import type { Country, ISOCountryCode } from '~~/types/geography.types'
 import type { AtlasSpellings } from './atlas-chain'
@@ -37,7 +35,6 @@ import {
   gateInterstitialEndsAt,
   gateVerdictLeadMs,
 } from './gate-timing'
-import { isBrowsableGateVariant } from './round-beats'
 import { isEasyMode, isHardMode } from './game-rules'
 import { seatVerdictOn } from './seat-view'
 import { secondsOnDeadline } from './use-deadline-clock'
@@ -47,13 +44,14 @@ import { useSeatClockStart } from './use-seat-clock'
 import { useServerNow } from './use-server-now'
 import { gateAnswerOnHand } from './wire-view'
 
-/** Gates whose own reveal is the answer: the duels paint their board, atlas
+/** Gates whose own reveal is the answer: the duels and the trajectory ledger paint their board, atlas
  *  draws its chain, chronicle sets its record — the map's country card would
  *  land on top of it. Read by the submit AND the verdict, which every watcher
  *  of the seat receives, so neither path can bring the card back. */
 const OWN_REVEAL_VARIANTS = new Set<IndividualChallengeVariant>([
   'higher-lower',
   'trend-duel',
+  'trajectory-match',
   'atlas',
   'chronicle',
 ])
@@ -94,17 +92,15 @@ export interface GateChallengeContext {
    */
   timedOut: ComputedRef<boolean>
   /** Duel ledgers, kept because their reveals outlive the question. */
-  duelOutcomes: Ref<DuelOutcome[]>
-  trendDuelOutcomes: Ref<TrendDuelOutcome[]>
+  /** The steps a duel or chronicle reveal is built from: this tab's own, or
+   *  the verdict's for a viewer that never made them (a reload, the booth). */
+  gateSteps: Ref<string[]>
   /** The atlas gate's chain (seed first), kept for the same reason. */
   atlasChain: Ref<ISOCountryCode[]>
   /** Names in that chain played under another spelling. */
   atlasSpellings: Ref<AtlasSpellings>
-  /** The chronicle gate's submitted order (event slugs), kept for the same
-   *  reason — the reveal ghosts where each card had been placed. */
-  chronicleOrder: Ref<string[]>
-  /** The variant's reveal is browsable (round-beats' one home decides): the
-   *  result beat runs the browse cap and the view offers `finishBeat`. */
+  /** The server's verdict is browsable: the result beat runs the browse cap
+   *  and the view offers `finishBeat`. */
   browseReveal: Ref<boolean>
   /** When the verdict's hold ends — the server's stamp, the view's countdown. */
   holdUntil: ComputedRef<number | undefined>
@@ -216,12 +212,10 @@ export const provideGateChallenge = (): GateChallengeContext => {
     if (!shown && gateClockFor(variant.value)) startSeatClock(subject)
   })
   const missNote = ref<string>()
-  const duelOutcomes = ref<DuelOutcome[]>([])
-  const trendDuelOutcomes = ref<TrendDuelOutcome[]>([])
+  const gateSteps = ref<string[]>([])
   const atlasChain = ref<ISOCountryCode[]>([])
   const atlasSpellings = ref<AtlasSpellings>({})
-  const chronicleOrder = ref<string[]>([])
-  const browseReveal = computed(() => isBrowsableGateVariant(variant.value))
+  const browseReveal = computed(() => !!verdict.value?.browsable)
 
   // The server's verdict paints the map wash for everyone watching this seat,
   // the booth included, whether or not this tab answered. Its snapshot is the
@@ -234,6 +228,7 @@ export const provideGateChallenge = (): GateChallengeContext => {
       if (!gateAnswerOnHand(challenge.value) && head?._type === 'individual-challenge') {
         challenge.value = head
       }
+      if (!gateSteps.value.length && landed.gateSteps) gateSteps.value = [...landed.gateSteps]
       previewVerdict(landed.correct ? 'correct' : 'incorrect', subject)
       if (!gameStore.map.reveal && !OWN_REVEAL_VARIANTS.has(variant.value)) {
         gameStore.map.reveal =
@@ -297,7 +292,7 @@ export const provideGateChallenge = (): GateChallengeContext => {
     gameStore.map.highlighted.clear()
     previewVerdict('incorrect', subject)
     if (gateAnswerOnHand(challenge.value)) {
-      gameStore.map.reveal = challenge.value.country
+      if (!OWN_REVEAL_VARIANTS.has(variant.value)) gameStore.map.reveal = challenge.value.country
       return
     }
     void deliver({
@@ -322,11 +317,9 @@ export const provideGateChallenge = (): GateChallengeContext => {
     showInterstitial,
     missNote,
     timedOut,
-    duelOutcomes,
-    trendDuelOutcomes,
+    gateSteps,
     atlasChain,
     atlasSpellings,
-    chronicleOrder,
     browseReveal,
     holdUntil,
     finishBeat,

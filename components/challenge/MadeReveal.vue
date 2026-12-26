@@ -175,10 +175,6 @@ const pickedLine = computed(() => {
     .country {
       width: 8.5rem;
     }
-
-    .value {
-      width: 4.6rem;
-    }
   }
 }
 </style>

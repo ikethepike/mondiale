@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CITY_LIGHTS } from '~~/data/cities.gen'
-import { FINAL_REVEAL_HOLD_MS, SEAT_DEADLINE_GRACE_MS, TIMEOUT_SLACK_MS } from '~~/lib/round-beats'
+import { GATE_BROWSE_CAP_MS, SEAT_DEADLINE_GRACE_MS, TIMEOUT_SLACK_MS } from '~~/lib/round-beats'
 import { seatSubject } from '~~/lib/seat-transitions'
 import { sunsetSchedule, sunsetSeconds } from '~~/lib/sunset-pace'
 import type { FinalChallenge, FinalChallengeItem } from '~~/types/challenges/final-challenge.type'
@@ -155,7 +155,7 @@ describe('the lit record at the question cap and beyond', () => {
       submittedAnswer: { _type: 'sunset-blitz-challenge', namedCountries: [] },
     })
     expect((await cursorA(table)).lit).toEqual(['SE'])
-    await vi.advanceTimersByTimeAsync(FINAL_REVEAL_HOLD_MS + 50)
+    await vi.advanceTimersByTimeAsync(GATE_BROWSE_CAP_MS + 50)
     const next = await cursorA(table)
     expect(next.subject).toBe(seatSubject.final(1, 1))
     expect(next.lit).toBeUndefined()

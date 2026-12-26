@@ -1,8 +1,8 @@
 import {
   briefingHolds,
-  CLASSIC_SETTLE_SLACK_MS,
+  classicSettleAt,
+  isBrowsableRound,
   isClassicGroupRound,
-  revealBudgetMsFor,
   stampClassicClock,
 } from '~~/lib/round-beats'
 import { latestRound } from '~~/lib/rounds'
@@ -45,20 +45,24 @@ export const scheduleClassicSettle = (ctx: EngineContext, game: Game) => {
   const round = latestRound(game)
   if (!round?.deadline || !isClassicGroupRound(round.groupChallenge)) return
   const roundIndex = game.rounds.length - 1
-  const fireAt = round.deadline + revealBudgetMsFor(round.groupChallenge) + CLASSIC_SETTLE_SLACK_MS
+  const fireAt = classicSettleAt({ ...round, deadline: round.deadline })
   scheduleEngineTask(ctx, Math.max(0, fireAt - Date.now()), async (fresh, server) => {
     if (fresh.rounds.length - 1 !== roundIndex) return
     const freshRound = latestRound(fresh)
     if (!freshRound || !isClassicGroupRound(freshRound.groupChallenge)) return
 
-    const stragglers = Object.values(fresh.players).filter(seat =>
-      ROUND_SETTLE_STEPS.includes(seat.cursor.step)
+    const browsable = isBrowsableRound(freshRound.groupChallenge)
+    const stragglers = Object.values(fresh.players).filter(
+      ({ cursor }) =>
+        ROUND_SETTLE_STEPS.includes(cursor.step) &&
+        !(browsable && cursor.step === 'round-verdict' && (cursor.holdUntil ?? 0) > Date.now())
     )
     if (!stragglers.length) return
 
     // Grade whoever never answered through the SAME path a live submit
     // takes, then bank + advance the whole cohort through the one settlement
-    // ritual. A seat mid-verdict keeps its banked answer and score; an
+    // ritual. A verdict still being browsed is left to the seat's own timer, and one
+    // whose hold died keeps its banked answer and score; an
     // absentee's later submit lands on a spent subject and is discarded —
     // the zero stands.
     const scores: { [playerId: string]: { scored: number; maximum: number } } = {}

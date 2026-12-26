@@ -33,7 +33,7 @@ import type { ISOCountryCode } from '~~/types/geography.types'
 const props = defineProps<{ challenge: IndividualChallenge }>()
 
 const { gameStore } = useClientEvents()
-const { status, missNote, duelOutcomes, submitAnswer } = useGateChallenge()
+const { status, gateSteps, submitAnswer } = useGateChallenge()
 
 const index = ref(0)
 const total = computed(() => props.challenge.higherLower?.pairs.length ?? 0)
@@ -45,11 +45,12 @@ const topic = computed(() => {
 
 // Paint the faced pairs onto the map in matching colours (win or loss).
 const revealDuelsOnMap = () => {
-  gameStore.map.countryGroupings = duelOutcomes.value.map((outcome, position) => ({
+  const faced = props.challenge.higherLower?.pairs.slice(0, gateSteps.value.length) ?? []
+  gameStore.map.countryGroupings = faced.map(({ a, b }, position) => ({
     color: PAIR_COLORS[position % PAIR_COLORS.length],
-    countries: [outcome.higher, outcome.lower],
+    countries: [a, b],
   }))
-  gameStore.map.focus = duelOutcomes.value.flatMap(outcome => [outcome.higher, outcome.lower])
+  gameStore.map.focus = faced.flatMap(({ a, b }) => [a, b])
 }
 
 const answerDuel = (picked: ISOCountryCode) => {
@@ -60,14 +61,8 @@ const answerDuel = (picked: ISOCountryCode) => {
   const other = picked === duel.a ? duel.b : duel.a
   const won = higherLowerWon(higherLower.accessorId, duel, picked)
 
-  duelOutcomes.value.push({
-    picked,
-    higher: won ? picked : other,
-    lower: won ? other : picked,
-    correct: won,
-  })
-
-  const steps = duelOutcomes.value.map(outcome => outcome.picked)
+  gateSteps.value.push(picked)
+  const steps = [...gateSteps.value]
   if (won) {
     if (index.value >= total.value - 1) {
       // Swept the whole streak — submit the winning token
@@ -79,7 +74,6 @@ const answerDuel = (picked: ISOCountryCode) => {
   }
 
   // Any lost duel fails the challenge: submit a token that can't match
-  missNote.value = `${countryName(other)} ranks higher`
   const wrongToken = props.challenge.country === picked ? other : picked
   revealDuelsOnMap()
   submitAnswer(wrongToken, steps)

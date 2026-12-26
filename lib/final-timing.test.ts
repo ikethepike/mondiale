@@ -5,6 +5,7 @@ import {
   finalOpeningEndsAt,
   finalQuestionDeadline,
   finalQuestionNumber,
+  finalStageRanOut,
 } from '~~/lib/final-timing'
 import {
   FINAL_CARD_TOTAL_MS,
@@ -32,6 +33,14 @@ describe('the gauntlet stage clock', () => {
     expect(finalClockDeadline(REGION, 'normal', AT)).toBe(
       AT + FINAL_STAGE_LEAD_MS + FINAL_QUESTION_CAP_MS
     )
+  })
+
+  it('tells a stage that ran out on its own from one the player answered', () => {
+    const deadline = AT + 40_000
+    expect(finalStageRanOut(NOCTURNE, 'normal', { deadline }, AT)).toBe(true)
+    expect(finalStageRanOut(NOCTURNE, 'normal', { deadline, lit: ['Oslo'] }, AT)).toBe(false)
+    expect(finalStageRanOut(NOCTURNE, 'normal', { deadline, lit: ['Oslo'] }, deadline)).toBe(true)
+    expect(finalStageRanOut(REGION, 'normal', { deadline }, deadline)).toBe(false)
   })
 
   it('the opening is spent where its clock was released, on every question', () => {

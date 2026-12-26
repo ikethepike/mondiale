@@ -116,10 +116,9 @@
       </Transition>
     </ChallengePrompt>
     <FinalScales
-      v-if="currentFinalChallenge?._type === 'scales-challenge' && !opening"
+      v-if="currentFinalChallenge?._type === 'scales-challenge' && !opening && !status"
       :challenge="currentFinalChallenge"
-      :picks="shownScalesPicks"
-      :revealed="!!status"
+      :picks="scalesPicks"
       @clear="clearScalesPicks"
       @weigh="submitScales"
     />
@@ -201,18 +200,25 @@
       "
       :incorrect-message="verdict?.timedOut ? 'Time’s up.' : undefined"
       class="result"
+      fit
     >
       <!-- Which card this item gets, and with which props, is declared in
            components/view/final/reveals.ts — a card whose subject has not
            resolved falls through to the lesson line below. -->
       <component :is="finalReveal.component" v-if="finalReveal" v-bind="finalReveal.props" />
+      <FinalScales
+        v-if="currentFinalChallenge?._type === 'scales-challenge'"
+        :challenge="currentFinalChallenge"
+        :picks="shownScalesPicks"
+        revealed
+      />
       <template v-if="lesson">{{ lesson }}</template>
       <!-- Stakes, not a fact: it rides the card's body so it keeps the cream
            scrim's contrast. -->
       <span v-if="livesLine" class="lives-line">{{ livesLine }}</span>
-      <div v-if="verdict && !gameStore.watching" class="verdict-exit">
+      <template v-if="verdict && !gameStore.watching" #exit>
         <FinalContinue :key="questionSubject" :subject="questionSubject" />
-      </div>
+      </template>
     </ChallengeResult>
 
     <!-- The lit set, made readable: 54 highlighted countries are a wall at
@@ -1144,6 +1150,7 @@ onBeforeUnmount(() => {
 </script>
 <style lang="scss" scoped>
 @use '~/assets/scss/rules/ink' as *;
+@use '~/assets/scss/rules/breakpoints' as *;
 // The gauntlet stacks its beats from the top (the result follows the
 // question), not against both edges.
 .view-final-challenge {
@@ -1293,8 +1300,13 @@ header .prompt {
   }
 }
 
-.result {
-  margin-top: 4rem;
+.view-final-challenge > .result {
+  flex: 0 1 auto;
+  margin: 4rem 0 calc(1.2rem + var(--bottom-clearance));
+
+  @media (max-height: $short) {
+    margin-top: 1.2rem;
+  }
 }
 
 // Stakes, not a fact. It takes its own rule to separate it from the teachable
@@ -1311,12 +1323,6 @@ header .prompt {
     padding-top: 0.7rem;
     border-top: 0.1rem solid $hairline;
   }
-}
-
-.verdict-exit {
-  display: flex;
-  margin-top: 1.2rem;
-  justify-content: center;
 }
 
 .sunset-fade-leave-active {

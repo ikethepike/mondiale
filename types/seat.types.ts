@@ -31,6 +31,9 @@ export type SeatVerdict =
       correct: boolean
       timedOut: boolean
       submitted?: ISOCountryCode
+      /** A duel's picks or a chronicle's order (`revealableGateSteps`), so the
+       *  reveal survives a reload and reaches the booth. */
+      gateSteps?: string[]
       /** Tiles the answer leaps on a correct verdict, paid out when the hold ends. */
       steps: number
       browsable: boolean

@@ -2,7 +2,7 @@
   <div class="duel-reveal">
     <p class="topic map-caption">
       <StatTopicIcon class="topic-icon" :accessor="accessorId" />
-      {{ topic }}
+      {{ sentenceCase(topic) }}
       <SourceInfo :attributions="[attributionFor(accessorId)]" />
     </p>
     <ol class="duels">
@@ -33,6 +33,7 @@ import { attributionFor } from '~~/lib/attribution'
 import { getScaleProps } from '~~/lib/challenges'
 import { countryName, getCountry } from '~~/lib/country'
 import { formatAmount } from '~~/lib/number'
+import { sentenceCase } from '~~/lib/strings'
 import { getValueByAccessorID } from '~~/lib/values'
 import type { DuelOutcome } from '~~/types/challenges/individual-challenge.type'
 import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challenge.type'
