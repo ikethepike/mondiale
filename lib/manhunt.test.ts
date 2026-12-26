@@ -43,6 +43,7 @@ import {
 import { sample, shuffleArray } from './arrays'
 import { MANHUNT_POUNCE_AT } from './bots'
 import { getCountry } from './country'
+import { seededRandom } from './random'
 import { getValueByAccessorID } from './values'
 
 const RULES = { regions: [] as BoardRegion[], difficulty: 'normal' as const }
@@ -111,7 +112,7 @@ describe('vaults and the seed', () => {
   })
 
   it('seeds within reach of a vault, never on one, with real outs', () => {
-    const vaults = pickManhuntVaults(RULES)
+    const vaults = pickManhuntVaults(RULES, seededRandom(1))
     const pool = initialManhuntCandidates(RULES, vaults)
     expect(pool.length).toBeGreaterThan(40)
     for (const vault of vaults) expect(pool).not.toContain(vault)
