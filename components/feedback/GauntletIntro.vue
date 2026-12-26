@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!watching" ref="root" class="intro-overlay gauntlet-intro" @click="skip">
+  <div v-if="!watching" ref="root" class="intro-overlay gauntlet-card gauntlet-intro" @click="skip">
     <div class="beam left" aria-hidden="true" />
     <div class="beam right" aria-hidden="true" />
     <div class="content">
@@ -12,8 +12,8 @@
         <span class="hearts" aria-label="lives">
           <span v-for="index in lives" :key="index" class="heart">♥</span>
         </span>
-        {{ lives === 1 ? 'One life absorbs a miss' : `${lives} lives absorb your misses` }} — run
-        out and you're back in the race.
+        A miss costs a life and moves you on. You can afford {{ lives }}: miss once more and you're
+        back in the race. The last question must be answered right.
       </p>
       <small data-intro class="skip-hint">Tap to continue</small>
     </div>
@@ -28,7 +28,7 @@ import { useIntroBeat } from '~~/lib/use-intro-beat'
 /**
  * The gauntlet's opening beat: two premiere spotlights rise from behind the
  * title and swing outward while the copy settles. Players see this every run,
- * so it's one sweep and a hold — no loops, ≤4s. Reduced motion gets static
+ * so it's one sweep and a hold — no loops. Reduced motion gets static
  * crossed beams and a plain fade.
  */
 defineProps<{ questions: number; lives: number }>()
@@ -46,7 +46,7 @@ const { skip } = useIntroBeat(
   root,
   {
     pieceSelector: '[data-intro]',
-    holdFor: () => 1.4,
+    holdFor: () => 2.8,
     // The spotlights lead, so the copy settles a beat later than usual.
     piecesAt: '<0.4',
     decorate: (timeline, shell) => {
@@ -72,7 +72,7 @@ const { skip } = useIntroBeat(
         '<'
       )
     },
-    reducedMotionHoldMs: 2400,
+    reducedMotionHoldMs: 4000,
     onReducedMotion: shell => {
       gsap.set([shell.querySelector('.beam.left'), shell.querySelector('.beam.right')], {
         opacity: 0.5,
@@ -84,11 +84,9 @@ const { skip } = useIntroBeat(
 )
 </script>
 <style lang="scss" scoped>
-@use '~/assets/scss/rules/ink' as *;
 // Shell geometry comes from templates/_intro-overlay.scss
 .gauntlet-intro {
   overflow: hidden;
-  background: hsla(216, 58%, 10%, 0.94);
 }
 
 .beam {
@@ -116,40 +114,5 @@ const { skip } = useIntroBeat(
 
 .beam.right {
   margin-left: 6rem;
-}
-
-.kicker {
-  color: hsla(45, 96%, 76%, 0.95);
-  font-size: 1.4rem;
-  font-weight: bold;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-h1 {
-  color: hsla(36, 100%, 97%, 0.97);
-  text-shadow: 0 0.2rem 2.4rem hsla(216, 58%, 5%, 0.8);
-}
-
-hr {
-  border-top-color: hsla(45, 96%, 76%, 0.9);
-}
-
-.stakes {
-  color: hsla(36, 100%, 94%, 0.88);
-}
-
-.hearts {
-  margin-right: 0.6rem;
-}
-
-.heart {
-  color: flame(1, 64%);
-  margin-right: 0.2rem;
-}
-
-.skip-hint {
-  opacity: 0.45;
-  color: hsla(36, 100%, 94%, 0.88);
 }
 </style>

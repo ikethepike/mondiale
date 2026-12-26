@@ -1,6 +1,6 @@
 import {
   FINAL_QUESTION_CAP_MS,
-  INTERSTITIAL_TOTAL_MS,
+  finalOpeningMs,
   SERVER_CONTROLLED_CAPS,
   TIMEOUT_SLACK_MS,
 } from '~~/lib/round-beats'
@@ -12,8 +12,9 @@ import type { SeatCursor } from '~~/types/seat.types'
 /** The camera's flight onto a map stage before its clock starts running. */
 export const FINAL_STAGE_LEAD_MS = 1500
 
-/** A gauntlet stage's own clock in seconds, or undefined for an untimed question. */
-export const finalQuestionSeconds = (
+/** The clock a gauntlet stage paces and draws itself, or undefined for a
+ *  question that only runs against the shared answer cap. */
+export const finalStageSeconds = (
   item: FinalChallengeItem,
   difficulty: GameDifficulty
 ): number | undefined => {
@@ -61,8 +62,16 @@ export const finalLightInTime = (
   }
 }
 
-/** A timed stage's deadline when its question is released at `releasedAt` —
- *  the opening card over — or undefined for an untimed question. */
+/** Every gauntlet question's answer window in seconds. */
+export const finalQuestionSeconds = (
+  item: FinalChallengeItem,
+  difficulty: GameDifficulty
+): number | undefined =>
+  finalStageSeconds(item, difficulty) ??
+  (SERVER_CONTROLLED_CAPS ? FINAL_QUESTION_CAP_MS / 1000 : undefined)
+
+/** A question's deadline when it is released at `releasedAt` — its opening
+ *  cards over — or undefined where nothing caps it. */
 export const finalClockDeadline = (
   item: FinalChallengeItem | undefined,
   difficulty: GameDifficulty,
@@ -73,9 +82,9 @@ export const finalClockDeadline = (
 }
 
 /**
- * The question's answer window, stamped when it opens. The first question
- * waits out the gauntlet's full opening card — a seat that dismisses it sooner
- * releases the clock early through `round-play`.
+ * The question's answer window, stamped when it opens. It waits out the full
+ * opening — a seat that dismisses its cards sooner releases the clock early
+ * through `round-play`.
  */
 export const finalQuestionDeadline = (
   item: FinalChallengeItem | undefined,
@@ -83,19 +92,18 @@ export const finalQuestionDeadline = (
   enteredAt: number,
   firstQuestion: boolean
 ): number | undefined =>
-  finalClockDeadline(item, difficulty, enteredAt + (firstQuestion ? INTERSTITIAL_TOTAL_MS : 0)) ??
-  (SERVER_CONTROLLED_CAPS ? enteredAt + FINAL_QUESTION_CAP_MS : undefined)
+  finalClockDeadline(item, difficulty, enteredAt + finalOpeningMs(firstQuestion))
 
-/** When the gauntlet's opening card is spent: the release its stage clock was
- *  stamped from on a timed question, the full card on an untimed one. */
-export const finalInterstitialEndsAt = (
+/** When the question's opening is spent: the release its clock was stamped from. */
+export const finalOpeningEndsAt = (
   item: FinalChallengeItem | undefined,
   difficulty: GameDifficulty,
-  cursor: Pick<SeatCursor, 'enteredAt' | 'deadline'>
+  cursor: Pick<SeatCursor, 'enteredAt' | 'deadline'>,
+  firstQuestion: boolean
 ): number => {
   const seconds = item ? finalQuestionSeconds(item, difficulty) : undefined
   if (seconds === undefined || cursor.deadline === undefined) {
-    return cursor.enteredAt + INTERSTITIAL_TOTAL_MS
+    return cursor.enteredAt + finalOpeningMs(firstQuestion)
   }
   return cursor.deadline - seconds * 1000 - FINAL_STAGE_LEAD_MS
 }

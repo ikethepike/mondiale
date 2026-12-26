@@ -948,7 +948,7 @@ const getMembership = ({
 /**
  * Modern independence year from the Factbook's free text ("1 January 1956
  * (from Egypt and the UK)"). Ancient/unbroken statehoods without a modern
- * four-digit year stay undefined and sit out the Born In challenge.
+ * four-digit year stay undefined and sit out Birth Order.
  */
 const getIndependence = (data: FactbookResponse): Country['government']['independence'] => {
   const text = data.Government?.['Independence']?.text

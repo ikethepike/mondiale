@@ -44,6 +44,8 @@ import {
   BOT_SWEEP_BASE_MS,
   BOT_SWEEP_JITTER_MS,
   BOT_SWEEP_SPREAD_MS,
+  BOT_FINAL_ACK_JITTER_MS,
+  BOT_FINAL_ACK_MS,
   BOT_FINAL_EXTRA_MS,
   BOT_MARKER_EXTRA_MS,
   BOT_TURN_JITTER_MS,
@@ -326,7 +328,7 @@ const pumpGame = (ctx: EngineContext, game: Game, record: PumpRecord) => {
             rollMs(BOT_BROWSE_ACK_MS, BOT_BROWSE_ACK_JITTER_MS)
           )
         ) {
-          dispatchRevealDone(actorCtx, seq)
+          dispatchRevealDone(actorCtx, 'round-reveal-done', seq)
         }
         break
       }
@@ -339,6 +341,16 @@ const pumpGame = (ctx: EngineContext, game: Game, record: PumpRecord) => {
       case 'gate': {
         if (due(`${seat.id}:${subject}`, () => gateActDelay(game, seat))) {
           dispatchGateAnswer(actorCtx, seq)
+        }
+        break
+      }
+      case 'final-verdict': {
+        if (
+          due(`${seat.id}:${subject}:browse`, () =>
+            rollMs(BOT_FINAL_ACK_MS, BOT_FINAL_ACK_JITTER_MS)
+          )
+        ) {
+          dispatchRevealDone(actorCtx, 'final-reveal-done', seq)
         }
         break
       }
@@ -872,11 +884,15 @@ const dispatchClassicAnswer = (ctx: EngineContext, seq: number) => {
   })
 }
 
-const dispatchRevealDone = (ctx: EngineContext, seq: number) => {
+const dispatchRevealDone = (
+  ctx: EngineContext,
+  event: 'round-reveal-done' | 'final-reveal-done',
+  seq: number
+) => {
   scheduleEngineTask(ctx, 0, async fresh => {
     const seat = brainSeat(fresh, ctx.eventTarget.playerId)
     if (seat?.cursor.seq !== seq) return
-    await botAct(ctx, { event: 'round-reveal-done', subject: seat.cursor.subject, seq })
+    await botAct(ctx, { event, subject: seat.cursor.subject, seq })
   })
 }
 
@@ -1354,7 +1370,6 @@ export const finalAnswerFor = async (
   const {
     acceptsFinalLight,
     boundaryScene,
-    bornAfter,
     changeAccepted,
     changeDecade,
     madeAcceptedCountries,
@@ -1362,6 +1377,7 @@ export const finalAnswerFor = async (
     weighScalesPicks,
     yearbookYear,
   } = await import('~~/lib/challenges/final-challenge')
+  const { birthOrder } = await import('~~/lib/birth-order')
   const wantCorrect = Math.random() < share
   const iso = (correctIso: ISOCountryCode | undefined, pool?: readonly ISOCountryCode[]) => {
     if (wantCorrect && correctIso) return correctIso
@@ -1417,14 +1433,9 @@ export const finalAnswerFor = async (
         namedCities: quotaPicks([...nocturneDealtCities(question)], question.quota, wantCorrect),
       }
     }
-    case 'born-challenge': {
-      const qualifying = playableWorldCountries(game).filter(country =>
-        bornAfter(country, question.year)
-      )
-      return {
-        _type: question._type,
-        isoCodes: quotaPicks(qualifying, question.quota, wantCorrect),
-      }
+    case 'birth-order-challenge': {
+      const order = birthOrder(question)
+      return { _type: question._type, isoCodes: wantCorrect ? order : order.reverse() }
     }
     case 'scales-challenge': {
       // Search the pool for a balancing set the same way a player eyeballs

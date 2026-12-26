@@ -7,7 +7,7 @@
       <!-- Beats past the verdict were never asked, so the denominator is what
            the player actually played, not the whole dealt deck -->
       <span class="headline">
-        You placed {{ hitCount }} of {{ playedCount }} — {{ challenge.quota }} were needed
+        You placed {{ hitCount }} of {{ playedCount }} asked — {{ challenge.quota }} were needed
       </span>
     </span>
     <span class="rows">

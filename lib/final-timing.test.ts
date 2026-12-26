@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   FINAL_STAGE_LEAD_MS,
   finalClockDeadline,
-  finalInterstitialEndsAt,
+  finalOpeningEndsAt,
   finalQuestionDeadline,
   finalQuestionNumber,
 } from '~~/lib/final-timing'
-import { INTERSTITIAL_TOTAL_MS } from '~~/lib/round-beats'
+import {
+  FINAL_CARD_TOTAL_MS,
+  FINAL_QUESTION_CAP_MS,
+  INTERSTITIAL_TOTAL_MS,
+} from '~~/lib/round-beats'
 import type { FinalChallengeItem } from '~~/types/challenges/final-challenge.type'
 
 const AT = 1_000_000
@@ -17,24 +21,30 @@ const NOCTURNE = {
 const REGION = { _type: 'region-challenge' } as unknown as FinalChallengeItem
 
 describe('the gauntlet stage clock', () => {
-  it('the first question waits out the full card; a release counts from the tap', () => {
+  it('the first question waits out both cards, a later one its title card; a release counts from the tap', () => {
     expect(finalQuestionDeadline(NOCTURNE, 'normal', AT, true)).toBe(
-      AT + INTERSTITIAL_TOTAL_MS + FINAL_STAGE_LEAD_MS + 40_000
+      AT + INTERSTITIAL_TOTAL_MS + FINAL_CARD_TOTAL_MS + FINAL_STAGE_LEAD_MS + 40_000
     )
     expect(finalQuestionDeadline(NOCTURNE, 'normal', AT, false)).toBe(
-      AT + FINAL_STAGE_LEAD_MS + 40_000
+      AT + FINAL_CARD_TOTAL_MS + FINAL_STAGE_LEAD_MS + 40_000
     )
     expect(finalClockDeadline(NOCTURNE, 'normal', AT)).toBe(AT + FINAL_STAGE_LEAD_MS + 40_000)
-    expect(finalClockDeadline(REGION, 'normal', AT)).toBeUndefined()
+    expect(finalClockDeadline(REGION, 'normal', AT)).toBe(
+      AT + FINAL_STAGE_LEAD_MS + FINAL_QUESTION_CAP_MS
+    )
   })
 
-  it('the opening card is spent where its stage clock was released', () => {
-    const landed = { enteredAt: AT, deadline: finalQuestionDeadline(NOCTURNE, 'normal', AT, true) }
-    expect(finalInterstitialEndsAt(NOCTURNE, 'normal', landed)).toBe(AT + INTERSTITIAL_TOTAL_MS)
-    const tapped = { enteredAt: AT, deadline: finalClockDeadline(NOCTURNE, 'normal', AT + 700) }
-    expect(finalInterstitialEndsAt(NOCTURNE, 'normal', tapped)).toBe(AT + 700)
-    expect(finalInterstitialEndsAt(REGION, 'normal', { enteredAt: AT })).toBe(
-      AT + INTERSTITIAL_TOTAL_MS
+  it('the opening is spent where its clock was released, on every question', () => {
+    for (const item of [NOCTURNE, REGION]) {
+      const landed = { enteredAt: AT, deadline: finalQuestionDeadline(item, 'normal', AT, true) }
+      expect(finalOpeningEndsAt(item, 'normal', landed, true)).toBe(
+        AT + INTERSTITIAL_TOTAL_MS + FINAL_CARD_TOTAL_MS
+      )
+      const tapped = { enteredAt: AT, deadline: finalClockDeadline(item, 'normal', AT + 700) }
+      expect(finalOpeningEndsAt(item, 'normal', tapped, false)).toBe(AT + 700)
+    }
+    expect(finalOpeningEndsAt(REGION, 'normal', { enteredAt: AT }, false)).toBe(
+      AT + FINAL_CARD_TOTAL_MS
     )
   })
 })

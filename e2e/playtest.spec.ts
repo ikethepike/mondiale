@@ -190,7 +190,7 @@ const act = async (page: Page) => {
         return
       }
     }
-    const intro = page.locator('.gauntlet-intro')
+    const intro = page.locator('.gauntlet-card')
     if (await intro.isVisible()) return void (await intro.click(quick))
 
     const options = page.locator('.card-option:not([disabled]):visible')

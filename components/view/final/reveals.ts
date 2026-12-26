@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import BirthOrderReveal from '~/components/challenge/BirthOrderReveal.vue'
 import DiasporaReveal from '~/components/challenge/DiasporaReveal.vue'
 import EndonymReveal from '~/components/challenge/EndonymReveal.vue'
 import LanguageReveal from '~/components/challenge/LanguageReveal.vue'
@@ -23,10 +24,8 @@ export interface FinalRevealContext {
   /** Per-round tallies the multi-pick rounds accumulate in the view. */
   sunset?: ISOCountryCode[]
   nocturneCities?: string[]
-  endonymPicks: ISOCountryCode[]
-  diasporaPicks: ISOCountryCode[]
-  /** The made round waits on its lazily-loaded exporter table. */
-  madeReady?: boolean
+  /** The multi-pick rounds' taps, in beat order. */
+  picks: readonly ISOCountryCode[]
 }
 
 export interface FinalReveal {
@@ -58,7 +57,7 @@ export const FINAL_REVEALS: Record<FinalChallengeItem['_type'], FinalReveal | un
   },
   'made-challenge': {
     component: MadeReveal,
-    props: ({ challenge, picked, madeReady }) => (madeReady ? { challenge, picked } : undefined),
+    props: ({ challenge, picked }) => ({ challenge, picked }),
   },
   // The stat questions' scorecard: where the answer sits among the rest of the
   // board, and where the player's pick landed.
@@ -86,11 +85,15 @@ export const FINAL_REVEALS: Record<FinalChallengeItem['_type'], FinalReveal | un
   },
   'endonym-challenge': {
     component: EndonymReveal,
-    props: ({ challenge, endonymPicks }) => ({ challenge, picks: endonymPicks }),
+    props: ({ challenge, picks }) => ({ challenge, picks }),
+  },
+  'birth-order-challenge': {
+    component: BirthOrderReveal,
+    props: ({ challenge, picks }) => ({ challenge, picks }),
   },
   'diaspora-challenge': {
     component: DiasporaReveal,
-    props: ({ challenge, diasporaPicks }) => ({ challenge, picks: diasporaPicks }),
+    props: ({ challenge, picks }) => ({ challenge, picks }),
   },
 
   // No bespoke card — these reveal through their own stage, and the shell's
@@ -98,7 +101,6 @@ export const FINAL_REVEALS: Record<FinalChallengeItem['_type'], FinalReveal | un
   'region-challenge': undefined,
   // The beam already shows the numbers.
   'scales-challenge': undefined,
-  'born-challenge': undefined,
   // The easel overlay draws the real line over the player's.
   'boundary-challenge': undefined,
   // The stamped page IS the reveal.
@@ -140,7 +142,7 @@ export const FINAL_PROMPT_SOURCES: Record<
   'membership-challenge': () => datasetAttribution('countries'),
   'language-challenge': () => datasetAttribution('countries'),
   'region-challenge': () => datasetAttribution('countries'),
-  'born-challenge': () => datasetAttribution('countries'),
+  'birth-order-challenge': () => datasetAttribution('countries'),
   'endonym-challenge': () => datasetAttribution('countries'),
   'made-challenge': () => datasetAttribution('commodity-exporters'),
   'treaty-challenge': () => datasetAttribution('treaties'),

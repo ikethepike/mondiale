@@ -1,5 +1,10 @@
 <template>
-  <div v-if="game" class="spectate-stage" :class="`stage-${stage}`">
+  <div
+    v-if="game"
+    class="spectate-stage"
+    :class="`stage-${stage}`"
+    :style="{ '--booth-bar': `${barHeight}px` }"
+  >
     <!-- The persistent stage (layout) renders the board; the booth only aims
          it — this hosts what's drawn over it for a watched walk. -->
     <Transition name="stage-fade">
@@ -31,9 +36,9 @@
     </Transition>
 
     <!-- The booth's one control surface: round brief, follow chips, cheer,
-         spoilers, history, leave — standing where a racer's console would,
-         a band the hidden watch-mode console leaves free. -->
-    <SpectateBar :followed="followed" :race-over="raceOver" />
+         spoilers, history, leave. Mounted views stand clear of it through
+         the `--bottom-clearance` the mount hands them. -->
+    <SpectateBar ref="bar" :followed="followed" :race-over="raceOver" />
 
     <!-- Opponent guesses landing in real time, same redaction the room gets -->
     <GuessTicker
@@ -104,6 +109,17 @@ const followed = computed(() => {
 const stage = computed(() => {
   if (raceOver.value) return 'scores'
   return followed.value ? stageForStep(followed.value.cursor.step) : 'idle'
+})
+
+const bar = ref<InstanceType<typeof SpectateBar>>()
+const barHeight = ref(0)
+watch(bar, (instance, _, onCleanup) => {
+  if (!instance) return
+  const observer = new ResizeObserver(() => {
+    barHeight.value = Math.round(instance.$el.getBoundingClientRect().height)
+  })
+  observer.observe(instance.$el, { box: 'border-box' })
+  onCleanup(() => observer.disconnect())
 })
 
 // The booth is spectateSeatId's ONE writer: mounted views resolve their seat
@@ -341,7 +357,7 @@ onBeforeUnmount(() => {
     flex-direction: column;
     gap: 1rem;
     overflow-y: auto;
-    padding: calc(1rem + var(--safe-top)) 1rem calc(1rem + var(--safe-bottom));
+    padding: calc(1rem + var(--safe-top)) 1rem calc(2rem + var(--booth-bar) + var(--safe-bottom));
   }
 
   :deep(.stage-card) {
@@ -361,7 +377,7 @@ onBeforeUnmount(() => {
   .spectate-ticker {
     position: fixed;
     left: 1rem;
-    bottom: calc(1rem + var(--safe-bottom));
+    bottom: calc(2rem + var(--booth-bar) + var(--safe-bottom));
     max-width: calc(100vw - 2rem);
   }
 }

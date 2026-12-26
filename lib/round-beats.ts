@@ -123,6 +123,14 @@ export const INTERSTITIAL_HOLD_MS = 4500
 /** Hold + the beat's own fade/stagger/rule choreography. */
 export const INTERSTITIAL_TOTAL_MS = INTERSTITIAL_HOLD_MS + MOVE_INTERSTITIAL_OVERHEAD_MS
 
+/** The title card before every gauntlet question. The server's stage clock
+ *  waits it out; a tap releases it early. */
+export const FINAL_CARD_HOLD_MS = 3500
+export const FINAL_CARD_TOTAL_MS = FINAL_CARD_HOLD_MS + MOVE_INTERSTITIAL_OVERHEAD_MS
+/** What stands between landing on a gauntlet question and its clock. */
+export const finalOpeningMs = (firstQuestion: boolean): number =>
+  (firstQuestion ? INTERSTITIAL_TOTAL_MS : 0) + FINAL_CARD_TOTAL_MS
+
 /**
  * The camera's framing sweep onto the walking pawn, sized to land INSIDE the
  * announce lead (enforced in round-beats.test.ts). A turn-OPENING walk sweeps
@@ -214,9 +222,9 @@ export const timelineRoundMs = (challenge: TimelineChallenge): number =>
   TIMEOUT_SLACK_MS
 /** The mid-gauntlet reveal (`final-verdict`): the teachable scorecards —
  *  rankings, lessons, the fact you missed — need longer on screen than a
- *  gate's verdict pill. The knockout keeps the shorter gate hold: its exit
- *  line says everything. */
-export const FINAL_REVEAL_HOLD_MS = 8000
+ *  gate's verdict pill, and its Continue (`final-reveal-done`) ends it sooner.
+ *  The knockout keeps the shorter gate hold: its exit line says everything. */
+export const FINAL_REVEAL_HOLD_MS = 15000
 
 /** Ceiling for classic kinds that carry no clock of their own (a ranking
  *  being dragged, a sketch being drawn) — only armed under the cap switch. */
@@ -256,6 +264,9 @@ export const BOT_READY_JITTER_MS = 2500
 /** A bot "reads" a browsable reveal (the timeline chronicle) this long. */
 export const BOT_BROWSE_ACK_MS = 9000
 export const BOT_BROWSE_ACK_JITTER_MS = 6000
+/** A bot's read of its gauntlet verdict: the finished table is waiting on it. */
+export const BOT_FINAL_ACK_MS = 6000
+export const BOT_FINAL_ACK_JITTER_MS = 2000
 /** The classic think on a round with no server clock (caps off in dev). */
 export const BOT_UNTIMED_THINK_MS = 15000
 export const BOT_UNTIMED_THINK_JITTER_MS = 20000

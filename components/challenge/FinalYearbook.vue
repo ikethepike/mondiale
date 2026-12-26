@@ -5,7 +5,8 @@
         <span class="paper-name">The World Gazette</span>
         <span class="edition">
           <template v-if="!committed">
-            Year unknown · headline {{ shownCount }}/{{ challenge.headlines.length }}
+            Year unknown · headline {{ shownCount }} of {{ challenge.headlines.length
+            }}{{ shownCount < challenge.headlines.length ? ' · more on the way' : '' }}
           </template>
           <template v-else>All the news of one year</template>
         </span>
@@ -58,7 +59,11 @@ import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vu
 import DragDial from '~/components/challenge/DragDial.vue'
 import { COUNTRIES } from '~~/data/countries.gen'
 import { EVENTS } from '~~/data/events.gen'
-import { YEARBOOK_DIAL_BOUNDS, yearbookYear } from '~~/lib/challenges/final-challenge'
+import {
+  YEARBOOK_DIAL_BOUNDS,
+  YEARBOOK_DIAL_START,
+  yearbookYear,
+} from '~~/lib/challenges/final-challenge'
 import { countryName } from '~~/lib/country'
 import { clamp } from '~~/lib/number'
 import { EVENT_KIND_COPY, formatEventYear } from '~~/lib/timeline'
@@ -74,15 +79,20 @@ import { isValidISOCode } from '~~/types/geography.types'
  * same page: the year stamps the masthead, every headline gets its date, and
  * the event descriptions unfold as the lesson.
  */
-const props = defineProps<{ challenge: YearbookChallenge; paused: boolean }>()
+const props = defineProps<{
+  challenge: YearbookChallenge
+  paused: boolean
+  revealed: boolean
+}>()
 
 const emit = defineEmits<{ finished: [year: number] }>()
 
 const DIAL_MIN = YEARBOOK_DIAL_BOUNDS.min
 const DIAL_MAX = YEARBOOK_DIAL_BOUNDS.max
 
-const committed = ref(false)
-const dialYear = ref(Math.round((DIAL_MIN + DIAL_MAX) / 2 / 10) * 10)
+const sent = ref(false)
+const committed = computed(() => sent.value || props.revealed)
+const dialYear = ref(YEARBOOK_DIAL_START)
 
 const year = computed(() => yearbookYear(props.challenge))
 /** What the needle, readout and commit all agree on — whole years inside the rails. */
@@ -121,7 +131,7 @@ const stories = computed(() =>
 
 const commit = () => {
   if (committed.value) return
-  committed.value = true
+  sent.value = true
   stop()
   // The dial unmounts with the console and kills its own tweens on the way out
   dialYear.value = shownYear.value
@@ -157,7 +167,7 @@ watch(expired, ran => {
 
   // The stamped page ducks under the verdict card and its lesson line
   &.committed {
-    max-height: calc(100% - 37rem);
+    max-height: calc(100% - 43rem);
   }
 }
 
