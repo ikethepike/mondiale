@@ -11,8 +11,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The value of everything a country produces in a year, divided by its population — measured at purchasing power parity, so the figure reflects what money actually buys locally rather than exchange rates.',
     markers: {
-      most: 'highest GDP per head',
-      least: 'lowest GDP per head',
+      most: 'highest GDP per person',
+      least: 'lowest GDP per person',
     },
   },
   'economics.militarySpending': {
@@ -222,8 +222,8 @@ const CHALLENGE_DETAILS: {
     phrasing: 'Rank these countries by number of doctors per capita',
     definition: 'Practising physicians per 1,000 people.',
     markers: {
-      most: 'most doctors per head',
-      least: 'fewest doctors per head',
+      most: 'most doctors per person',
+      least: 'fewest doctors per person',
     },
   },
   'health.hospitalBeds': {
@@ -232,8 +232,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Hospital beds per 1,000 people — all inpatient beds, including long-term care, not just acute or intensive care.',
     markers: {
-      most: 'most beds per head',
-      least: 'fewest beds per head',
+      most: 'most beds per person',
+      least: 'fewest beds per person',
     },
   },
   'health.accessToContraceptives': {
