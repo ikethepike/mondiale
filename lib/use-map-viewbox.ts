@@ -47,6 +47,13 @@ export const bleedBox = (box: MapViewBox): MapViewBox => ({
   h: box.h * (1 + OVERLAY_BLEED * 2),
 })
 
+/** Whether a `toScreenPercent` point is inside the bled frame — a tighter cull
+ *  pops marks in mid-pan, because pans between commits never re-lay-out. */
+export const withinBleed = ({ left, top }: { left: number; top: number }): boolean => {
+  const bleed = OVERLAY_BLEED * 100
+  return left >= -bleed && left <= 100 + bleed && top >= -bleed && top <= 100 + bleed
+}
+
 /** A screen-space box in CSS pixels, viewport-relative (a DOMRect's shape). */
 export interface ScreenRect {
   x: number
@@ -90,18 +97,21 @@ export const overlayBox = (rect: ScreenRect) => ({
 })
 
 // --- The singleton poller -----------------------------------------------------
-// One rAF loop no matter how many overlays are mounted. It reads the map svg's
-// viewBox attribute each frame (unchanged frames cost one string compare) and
-// splits what it sees into two tiers: `currentBox` is per-frame and
+// One rAF loop no matter how many overlays are mounted, plus an observer on the
+// map svg's viewBox. The observer reads the camera, not the loop: the loop runs
+// BEFORE the gesture's own rAF, so reading there trails the map by a frame.
+// What it sees splits into two tiers: `currentBox` is per-frame and
 // non-reactive; `committedBox` is the reactive echo every consumer computes
 // against, refreshed on zoom frames, on spent pan-drift budget, and at settle.
 
 const committedBox = ref<MapViewBox>()
 let currentBox: MapViewBox | undefined
 let drifted = false
+let movedSincePoll = false
 let lastRaw = ''
 let frame: number | undefined
 let mapSvg: SVGSVGElement | null = null
+let cameraObserver: MutationObserver | undefined
 
 /**
  * The map svg's painted rect, re-read every frame it moves. Deliberately
@@ -175,20 +185,36 @@ const commit = () => {
   })
 }
 
-const readViewBox = () => {
-  frame = requestAnimationFrame(readViewBox)
-  if (!mapSvg?.isConnected) mapSvg = document.querySelector('.game-map svg')
-  // Before the viewBox early-out: the map's box moves on its own (recede
-  // transition, resize, a harness offset) while the camera holds perfectly
-  // still, and an overlay anchored to a stale rect drifts off the map.
-  readPaintedRect()
-  const attribute = mapSvg?.getAttribute('viewBox') ?? ''
-  if (attribute === lastRaw) {
-    // The camera held still for a frame: land any outstanding pan drift.
-    if (drifted) commit()
+const watchCamera = () => {
+  mapSvg = document.querySelector('.game-map svg')
+  cameraObserver?.disconnect()
+  if (!mapSvg) return
+  cameraObserver ??= new MutationObserver(readCamera)
+  cameraObserver.observe(mapSvg, { attributes: true, attributeFilter: ['viewBox'] })
+}
+
+const pollMap = () => {
+  frame = requestAnimationFrame(pollMap)
+  if (!mapSvg?.isConnected) {
+    watchCamera()
+    readPaintedRect()
+    readCamera()
     return
   }
+  // The map's box moves on its own (recede transition, resize, a harness
+  // offset) while the camera holds perfectly still, and an overlay anchored to
+  // a stale rect drifts off the map.
+  readPaintedRect()
+  // The camera held still for a frame: land any outstanding pan drift.
+  if (!movedSincePoll && drifted) commit()
+  movedSincePoll = false
+}
+
+const readCamera = () => {
+  const attribute = mapSvg?.getAttribute('viewBox') ?? ''
+  if (attribute === lastRaw) return
   lastRaw = attribute
+  movedSincePoll = true
   const raw = attribute.split(/\s+/).map(Number)
   if (raw.length !== 4 || !raw.every(Number.isFinite)) return
   currentBox = { x: raw[0]!, y: raw[1]!, w: raw[2]!, h: raw[3]! }
@@ -244,14 +270,17 @@ const ledger = createCameraLedger(
     // could commit a dead camera before the svg is even queryable.
     lastRaw = ''
     drifted = false
+    movedSincePoll = false
+    mapSvg = null
     currentBox = undefined
     paintedRect.value = undefined
     window.addEventListener('resize', remeasureAll)
-    frame = requestAnimationFrame(readViewBox)
+    frame = requestAnimationFrame(pollMap)
   },
   () => {
     if (frame !== undefined) cancelAnimationFrame(frame)
     frame = undefined
+    cameraObserver?.disconnect()
     window.removeEventListener('resize', remeasureAll)
   }
 )

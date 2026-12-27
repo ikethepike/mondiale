@@ -1,5 +1,5 @@
 <template>
-  <div class="night-lights">
+  <div ref="root" class="night-lights" :style="frameStyle">
     <div
       v-for="light in placed"
       :key="light.key"
@@ -20,7 +20,7 @@
 <script lang="ts" setup>
 import { MAP_PROJECTION } from '~~/data/map.gen'
 import { projectRobinson } from '~~/lib/geo'
-import { useMapViewBox } from '~~/lib/use-map-viewbox'
+import { useMapPanTrack, useMapViewBox } from '~~/lib/use-map-viewbox'
 
 /**
  * The nocturne modes' point layer: warm dots pinned in screen space from
@@ -31,8 +31,7 @@ import { useMapViewBox } from '~~/lib/use-map-viewbox'
  * `state` is the whole visual language: `pulsing` is an unanswered subject
  * (anonymous, breathing), `lit` is one the player got, `missed` is one the
  * reveal surfaces cold. The layer stays pointer-inert per the challenge-shell
- * contract, and the night skin fades it mid-gesture rather than letting it
- * trail the pan (templates/_nocturne-night.scss).
+ * contract.
  */
 export interface NightLight {
   key: string
@@ -52,6 +51,8 @@ const DEFAULT_SIZE = 1
 const props = defineProps<{ lights: NightLight[] }>()
 
 const { viewBox, toScreenPercent } = useMapViewBox()
+const root = ref<HTMLElement>()
+const { frameStyle } = useMapPanTrack(root)
 
 const placed = computed(() => {
   // Read the box so the layout recomputes on every camera commit — the
@@ -69,7 +70,6 @@ const placed = computed(() => {
   inset: 0;
   position: absolute;
   pointer-events: none;
-  transition: opacity 0.15s var(--ease-smooth);
 }
 
 .light {
