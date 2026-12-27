@@ -1,423 +1,567 @@
 <template>
-  <div v-if="challenge" class="trend-race challenge-shell">
+  <div
+    v-if="challenge?.windowEndYear"
+    class="trend-race challenge-shell"
+    :style="{ '--player-color': seatColor }"
+  >
     <Interstitial
       v-if="showInterstitial"
       tone="info"
       kind="trend-race"
-      :title="`Whose ${metricLabel} has ${challenge.direction} the most?`"
-      :stakes="`Every line here has ${challenge.direction} since ${challenge.windowStartYear} — pick the country that moved the most. One pick, ${challenge.durationSeconds} seconds — the closer to the top it finishes, the more it pays.`"
-      @done="begin({ onTimeout: () => resolve() })"
+      :title="`Whose ${metricLabel} ${verb} the most?`"
+      :stakes="stakes"
+      @done="begin({ onTimeout: finish })"
     />
 
-    <ChallengeTimerRadial
-      v-if="!revealed && !showInterstitial"
-      class="round-clock"
-      :value="secondsLeft"
-      :total="challenge.durationSeconds"
-    />
-
-    <ChallengePrompt :attributions="[trendAttribution(challenge.metric)]">
+    <ChallengePrompt
+      :compact="tight"
+      :hint="hint"
+      :hint-tone="hintTone"
+      :attributions="[trendAttribution(challenge.metric)]"
+    >
       <h1 v-if="!revealed" class="map-caption">
-        Which country's {{ metricLabel }} has {{ challenge.direction }} the most since
-        {{ challenge.windowStartYear }}?
+        Back the country whose {{ metricLabel }} {{ verb }} the most
       </h1>
-      <!-- The verdict is the shared dossier, and the question steps aside for it so
-           there is only ever one h1 on screen. The metric is not lost with it: the
-           strip below is labelled "Every country's {metric} today". That strip stays
-           on the stage — a full-width chart, not a caption-sized fact, and the card's
-           60rem cap would only squeeze it. -->
       <ChallengeResult
-        v-if="revealed"
-        :status="pickedWinner ? 'correct' : 'incorrect'"
-        correct-message="Called it"
-        :incorrect-message="picked === undefined ? `Time's up` : 'Not this time'"
+        v-else
+        :status="wonBy ? 'correct' : 'incorrect'"
+        :correct-message="`${winnerName}, backed from ${wonBy}`"
+        :incorrect-message="`${winnerName} won it`"
       >
-        {{ winnerName }} moved the most
+        {{ outcomeLine }}
       </ChallengeResult>
       <GuessTicker :entries="entries" :players="gameStore.game?.players ?? {}" />
     </ChallengePrompt>
 
-    <section ref="stageEl" class="race-stage">
-      <!-- The reveal's second act: the whole world's CURRENT values as a
-           gapminder strip, so the racers land in absolute context. -->
-      <Transition name="caption">
-        <div v-if="revealed" class="spread">
-          <span class="map-caption sub">Every country's {{ metricLabel }} today</span>
+    <section
+      ref="stageEl"
+      class="stage"
+      :class="{
+        revealed,
+        scrollport: revealed,
+        'fade-top': scrollableUp,
+        'fade-bottom': scrollableDown,
+      }"
+      @scroll.passive="syncScrollEdges"
+    >
+      <TrendRaceChart
+        class="chart"
+        :challenge="challenge"
+        :starts-at="round?.playStartsAt"
+        :settled="revealed"
+        :held="held?.isoCode"
+        :held-from="held?.at"
+      />
+      <template v-if="revealed">
+        <ol class="finishers">
+          <li
+            v-for="(runner, index) in finishers"
+            :key="runner.isoCode"
+            :class="{ winner: index === 0, held: runner.isoCode === held?.isoCode }"
+          >
+            <span class="place">{{ formatOrdinal(index + 1) }}</span>
+            <CountryChip tag="span" compact :country="getCountry(runner.isoCode)" />
+            <strong>{{ formatTrendChange(runner.change, challenge.metric) }}</strong>
+            <span class="ends">
+              {{ formatTrendValue(steadyRound(runner.from), challenge.metric) }} →
+              {{ formatTrendValue(steadyRound(runner.to), challenge.metric) }}
+            </span>
+          </li>
+        </ol>
+        <div class="spread">
+          <span class="eyebrow">Every country's {{ metricLabel }} today</span>
           <StatStripPlot
             :metric="challenge.metric"
             :target="winner"
-            :decoy="picked !== undefined && picked !== winner ? picked : undefined"
-            :noted="challenge.options.filter(option => option !== winner && option !== picked)"
+            :decoy="held && held.isoCode !== winner ? held.isoCode : undefined"
+            :noted="challenge.options.filter(o => o !== winner && o !== held?.isoCode)"
           />
         </div>
-      </Transition>
-      <TransitionGroup ref="listEl" tag="ul" name="race" class="race-list">
-        <li v-for="isoCode in raceOrder" :key="isoCode" :data-iso="isoCode">
-          <StatCard
-            :tag="revealed ? 'div' : 'button'"
-            :type="revealed ? undefined : 'button'"
-            class="race-card"
-            :class="cardClass(isoCode)"
-            :topic="metricTopic"
-            :accessor="metricGlyph"
-            :attributions="[]"
-            @click="pick(isoCode)"
-          >
-            <ContourRipple
-              v-if="revealed && isoCode === winner"
-              class="card-ripple"
-              tone="success"
-              :delay="0.3"
-            />
-            <span class="race-country">
-              <CountryFlag class="flag" :country="getCountry(isoCode)" />
-              <strong>{{ countryName(isoCode) }}</strong>
-            </span>
-            <TrendSparkline
-              v-if="revealed && seriesFor(isoCode)"
-              :series="seriesFor(isoCode)!"
-              :metric="challenge.metric"
-              detail="chart"
-              animate-in
-            />
-            <Transition name="caption">
-              <span v-if="revealed" class="rank-tag" :class="{ winner: isoCode === winner }">
-                {{ rankLabel(isoCode) }}
-              </span>
-            </Transition>
-          </StatCard>
-        </li>
-      </TransitionGroup>
-      <Transition name="caption">
-        <RoundContinue v-if="revealed" class="continue-button" :subject="subject" />
-      </Transition>
+      </template>
     </section>
+
+    <footer ref="footerEl" class="shell-footer">
+      <template v-if="!revealed">
+        <div class="stake">
+          <ChallengeTimerRadial
+            class="stake-clock"
+            :value="secondsLeft"
+            :total="challenge.durationSeconds"
+          />
+          <p>
+            <template v-if="gameStore.watching && !held">
+              Backings stay sealed until the finish.
+            </template>
+            <template v-else-if="held">
+              <strong>{{ countryName(held.isoCode) }}</strong> pays {{ payFor(held.at) }} if it
+              wins.
+              <span class="now">Switching now: {{ payFor(position) }}</span>
+            </template>
+            <template v-else>
+              <strong>Back one now</strong> for {{ payFor(position) }} points if it wins.
+              <span v-if="position === 0" class="now">The race is about to start</span>
+            </template>
+          </p>
+        </div>
+        <div class="options card-options" :class="{ even: runners.length === 4 }">
+          <button
+            v-for="runner in runners"
+            :key="runner.isoCode"
+            class="option card-option"
+            :class="{ held: runner.isoCode === held?.isoCode }"
+            type="button"
+            :aria-pressed="runner.isoCode === held?.isoCode"
+            :disabled="gameStore.watching || !started"
+            @click="back(runner.isoCode)"
+          >
+            <CountryTileFlag class="option-flag" :country="getCountry(runner.isoCode)" />
+            <span class="name">{{ countryName(runner.isoCode) }}</span>
+            <span class="change">{{ runner.change }}</span>
+          </button>
+        </div>
+      </template>
+      <RoundContinue v-else :subject="subject" />
+    </footer>
   </div>
 </template>
 <script lang="ts" setup>
 import ChallengePrompt from '~/components/challenge/ChallengePrompt.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import RoundContinue from '~/components/challenge/RoundContinue.vue'
-import StatCard from '~/components/challenge/StatCard.vue'
-import TrendSparkline from '~/components/challenge/TrendSparkline.vue'
-import CountryFlag from '~/components/country/CountryFlag.vue'
-import ContourRipple from '~/components/feedback/ContourRipple.vue'
+import TrendRaceChart from '~/components/challenge/TrendRaceChart.vue'
+import CountryChip from '~/components/country/CountryChip.vue'
+import CountryTileFlag from '~/components/country/CountryTileFlag.vue'
 import ChallengeResult from '~/components/feedback/ChallengeResult.vue'
 import GuessTicker from '~/components/feedback/GuessTicker.vue'
 import Interstitial from '~/components/feedback/Interstitial.vue'
 import StatStripPlot from '~/components/feedback/StatStripPlot.vue'
 import { trendAttribution } from '~~/lib/attribution'
 import { countryName, getCountry } from '~~/lib/country'
-import { prefersReducedMotion } from '~~/lib/motion'
-import { REVEAL_BEAT_MS } from '~~/lib/round-beats'
-import { TREND_METRICS } from '~~/lib/trends'
+import { formatOrdinal, steadyRound } from '~~/lib/number'
+import { formatTrendChange, formatTrendValue, TREND_METRICS } from '~~/lib/trends'
 import { TRENDS } from '~~/lib/trends-data'
-import { centreScrollTop, useIsPhone } from '~~/lib/use-viewport'
+import {
+  readTrendBackings,
+  trendAmountAt,
+  trendRaceChange,
+  trendRacePosition,
+  trendRaceReach,
+  trendRaceYear,
+  trendWinnerPay,
+  type TrendBacking,
+} from '~~/lib/trend-race'
+import { useFooterBerth } from '~~/lib/use-footer-berth'
+import { useScrollEdges } from '~~/lib/use-scroll-edges'
+import { useServerWindow } from '~~/lib/use-server-window'
+import { useIsPhone, useIsShortViewport } from '~~/lib/use-viewport'
 import { useGroupChallenge } from '~~/lib/useGroupChallenge'
 import type { ISOCountryCode } from '~~/types/geography.types'
 
 const {
   challenge,
+  currentRound,
   showInterstitial,
+  started,
+  submitted,
   secondsLeft,
   begin,
+  hint,
+  hintTone,
   announce,
   entries,
   submitOnce,
-  stopCountdown,
-  registerCleanup,
   subject,
   gameStore,
+  spendPick,
+  spentPicks,
+  boothAnswer,
+  outcomeShown: revealed,
 } = useGroupChallenge('trend-race-challenge')
 
-const picked = ref<ISOCountryCode>()
-const revealed = ref(false)
-const sorted = ref(false)
-let sortTimer: ReturnType<typeof setTimeout> | undefined
-// Continue can land before the beat fires — an orphaned timer would write to
-// a torn-down component.
-registerCleanup(() => sortTimer && clearTimeout(sortTimer))
-
+const footerEl = ref<HTMLElement>()
+useFooterBerth(footerEl)
+const stageEl = ref<HTMLElement>()
+const { scrollableUp, scrollableDown, syncScrollEdges } = useScrollEdges(() => stageEl.value)
 const isPhone = useIsPhone()
-const stageEl = ref<HTMLElement | null>(null)
-// TransitionGroup's ref resolves to the component; its $el is the <ul>.
-const listEl = ref<{ $el?: HTMLElement } | null>(null)
+const isShort = useIsShortViewport()
+const tight = computed(() => isPhone.value || isShort.value)
+
+const round = computed(() => currentRound.value?.round)
+const seatColor = computed(() => gameStore.game?.players[gameStore.seatId]?.color)
 
 const metricLabel = computed(() =>
   challenge.value ? TREND_METRICS[challenge.value.metric].label : ''
 )
-const metricTopic = computed(() =>
-  challenge.value ? TREND_METRICS[challenge.value.metric].topic : undefined
+const verb = computed(() => (challenge.value?.direction === 'fallen' ? 'fell' : 'rose'))
+const stakes = computed(() => {
+  const active = challenge.value
+  return active
+    ? `${active.options.length} countries race from ${active.windowStartYear} to ${active.windowEndYear}. Back one early for the full pot. You can switch, but a later backing pays less.`
+    : ''
+})
+
+const { elapsedMs } = useServerWindow(
+  () => round.value?.playStartsAt,
+  () => challenge.value?.durationSeconds ?? 0
 )
-const metricGlyph = computed(() =>
-  challenge.value ? TREND_METRICS[challenge.value.metric].glyph : undefined
+const position = computed(() => trendRacePosition(elapsedMs.value))
+
+const runners = computed(() => {
+  const active = challenge.value
+  if (!active) return []
+  const year = trendRaceYear(active, position.value)
+  const field = active.options.flatMap(isoCode => {
+    const series = TRENDS[isoCode]?.[active.metric]
+    return series ? [{ isoCode, series }] : []
+  })
+  const reach = trendRaceReach(field, active)
+  return field.map(({ isoCode, series }) => ({
+    isoCode,
+    change: formatTrendChange(trendRaceChange(series, active, year), active.metric, reach),
+  }))
+})
+
+const payFor = (at: number) => trendWinnerPay(challenge.value?.maximumPoints ?? 0, at)
+
+/** A tap on its way to the server's record. */
+const pending = ref<TrendBacking>()
+const banked = computed(() =>
+  gameStore.watching
+    ? boothAnswer.value?.backings?.at(-1)
+    : (readTrendBackings(spentPicks.value).at(-1) ??
+      round.value?.groupAnswers[gameStore.seatId]?.backings?.at(-1))
 )
+const held = computed(() => pending.value ?? banked.value)
+
+const back = async (isoCode: ISOCountryCode) => {
+  if (submitted.value || !started.value || pending.value || held.value?.isoCode === isoCode) return
+  pending.value = { isoCode, at: position.value }
+  // Naming the pick would let the table copy whoever knows the answer.
+  announce({ kind: 'presence' })
+  const landed = await spendPick(isoCode)
+  pending.value = undefined
+  if (!landed) announce({ hint: 'That one did not go through. Tap it again.', tone: 'alert' })
+}
+
+const finish = () => submitOnce(held.value ? [held.value.isoCode] : [])
 
 const winner = computed(() => challenge.value?.standings[0])
 const winnerName = computed(() => (winner.value ? countryName(winner.value) : ''))
-const pickedWinner = computed(() => picked.value !== undefined && picked.value === winner.value)
-
-// Deal order is a shuffle, so the rank tags read out of order and the winner
-// can sit below the fold. The reveal re-lays the cards into standings order —
-// the server's ranking, never re-derived here.
-const raceOrder = computed<ISOCountryCode[]>(() => {
+const backedYear = computed(() =>
+  challenge.value && held.value
+    ? Math.floor(trendRaceYear(challenge.value, held.value.at))
+    : undefined
+)
+const wonBy = computed(() =>
+  held.value && held.value.isoCode === winner.value ? backedYear.value : undefined
+)
+const outcomeLine = computed(() => {
   const active = challenge.value
-  if (!active) return []
-  return sorted.value ? active.standings : active.options
+  if (!active) return ''
+  if (!held.value) return 'You never backed a runner.'
+  const place = active.standings.indexOf(held.value.isoCode) + 1
+  if (place === 1)
+    return `It moved furthest from ${active.windowStartYear} to ${active.windowEndYear}.`
+  const finish = `${countryName(held.value.isoCode)}, backed from ${backedYear.value}, finished ${formatOrdinal(place)}`
+  return place === 2 ? `${finish} and still pays a little.` : `${finish}.`
 })
 
-const seriesFor = (isoCode: ISOCountryCode) =>
-  challenge.value ? TRENDS[isoCode]?.[challenge.value.metric] : undefined
-
-const rankLabel = (isoCode: ISOCountryCode) => {
-  const position = challenge.value?.standings.indexOf(isoCode) ?? -1
-  if (position === 0) return `Moved the most`
-  return position === -1 ? '' : `#${position + 1}`
-}
-
-const cardClass = (isoCode: ISOCountryCode) => {
-  if (!revealed.value) return undefined
-  if (isoCode === winner.value) return 'is-winner'
-  if (isoCode === picked.value) return 'was-picked'
-  return 'is-settled'
-}
-
-/**
- * Land the reveal on the player's own card: the sort already puts the winner
- * on top and the header names them, so "where did mine finish?" is what's
- * left. On a timeout there is no pick — fall back to the winner.
- *
- * Scrolls the stage only, never scrollIntoView, whose ancestor walk shifts
- * the whole shell. Layout offsets, not rects: the FLIP moves lie mid-glide.
- */
-const scrollToOutcome = () => {
-  if (!isPhone.value) return
-  const target = picked.value ?? winner.value
-  if (!target) return
-  nextTick(() => {
-    const stage = stageEl.value
-    const item = listEl.value?.$el?.querySelector<HTMLElement>(`[data-iso="${CSS.escape(target)}"]`)
-    if (!stage || !item) return
-    // .race-stage is the only positioned ancestor, so it is the li's
-    // offsetParent and offsetTop already reads in the stage's scroll space.
-    stage.scrollTo({
-      top: centreScrollTop(
-        stage.clientHeight,
-        stage.scrollHeight,
-        item.offsetTop,
-        item.offsetHeight
-      ),
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    })
-  })
-}
-
-/** One resolution path for both the tap and the timeout. */
-const resolve = (isoCode?: ISOCountryCode) => {
+const finishers = computed(() => {
   const active = challenge.value
-  if (!active || revealed.value) return
-  stopCountdown()
-  revealed.value = true
-  picked.value = isoCode
-  // Every card is on screen — naming the pick would hand out the answer.
-  if (isoCode) announce({ kind: 'presence' })
-  submitOnce(isoCode ? [isoCode] : [])
-  // A beat, then the cards rank themselves and the stage finds the pick.
-  sortTimer = setTimeout(() => {
-    sortTimer = undefined
-    sorted.value = true
-    scrollToOutcome()
-  }, REVEAL_BEAT_MS)
-}
-
-const pick = (isoCode: ISOCountryCode) => {
-  if (showInterstitial.value) return
-  resolve(isoCode)
-}
+  if (!active) return []
+  return active.standings.flatMap(isoCode => {
+    const series = TRENDS[isoCode]?.[active.metric]
+    if (!series) return []
+    return [
+      {
+        isoCode,
+        change: trendRaceChange(series, active, active.windowEndYear),
+        from: trendAmountAt(series, active.windowStartYear),
+        to: trendAmountAt(series, active.windowEndYear),
+      },
+    ]
+  })
+})
 </script>
 <style lang="scss" scoped>
+@use '~/assets/scss/rules/ink' as *;
 @use '~/assets/scss/rules/breakpoints' as *;
+@use '~/assets/scss/rules/scroll-fade' as *;
 
-.race-stage {
+.stage {
   flex: 1;
   gap: 2rem;
   display: flex;
   min-height: 0;
-  padding: 0 2rem;
-  position: relative;
+  margin: 0 auto;
   align-items: center;
-  flex-flow: column nowrap;
-  // Centring an overflowing column puts its top above the scroll origin.
-  justify-content: safe center;
-  overflow-y: auto;
   pointer-events: auto;
-  overscroll-behavior: contain;
+  flex-flow: column nowrap;
+  width: min(110rem, calc(100% - 3.2rem));
 
-  > * {
-    flex: none;
+  .chart {
+    flex: 1;
+    min-height: 0;
+  }
+
+  &.revealed {
+    overflow-y: auto;
+    @include scroll-mask($top: 2rem, $bottom: 2.4rem);
+
+    > * {
+      flex: none;
+    }
+    .chart {
+      height: 42dvh;
+      padding-top: 2rem;
+    }
+  }
+}
+
+.shell-footer {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  flex-flow: column nowrap;
+}
+
+.stake {
+  --clock-size: 4.8rem;
+  --clock-seconds-size: 1.6rem;
+
+  gap: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+
+  p {
+    margin: 0;
+    font-size: 1.6rem;
+    color: var(--dark-blue);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .now {
+    opacity: 0.7;
+    margin-left: 0.6rem;
+  }
+}
+
+.options {
+  gap: 1rem;
+  margin: 0 auto;
+  width: min(100rem, 100%);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.option {
+  gap: 0.4rem;
+  padding: 0.8rem;
+  font-size: 1.4rem;
+
+  .option-flag {
+    height: 3.4rem;
+  }
+
+  .change {
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.held {
+    border-color: var(--player-color);
+    box-shadow: 0 0 0 0.25rem var(--player-color);
+  }
+}
+
+.finishers {
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  list-style: none;
+  font-size: 1.4rem;
+  color: var(--dark-blue);
+  width: min(64rem, 100%);
+
+  li {
+    gap: 1rem;
+    display: grid;
+    align-items: center;
+    padding: 0.6rem 1rem;
+    border-radius: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    grid-template-columns: 3rem 1fr auto 18rem;
+  }
+
+  .winner {
+    background: hsla(170.5, 34.7%, 55.1%, 0.18);
+  }
+  .held {
+    box-shadow: inset 0.4rem 0 0 var(--player-color);
+  }
+  .ends {
+    opacity: 0.7;
+    text-align: right;
   }
 }
 
 .spread {
   gap: 1rem;
+  width: 100%;
   display: flex;
   align-items: center;
   flex-flow: column nowrap;
-  pointer-events: auto;
-  width: min(84rem, 94vw);
 
   .stat-strip-plot {
     --swarm-height: clamp(9rem, 18vh, 15rem);
   }
 }
 
-.race-list {
-  gap: 1.4rem;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  list-style: none;
-  pointer-events: auto;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 20rem));
-  justify-content: center;
-  width: 100%;
-
-  li {
-    display: flex;
-  }
-}
-
-.continue-button {
-  bottom: 0;
-  z-index: 7;
-  position: sticky;
-  align-self: center;
-  pointer-events: auto;
-}
-
-.race-card {
-  cursor: pointer;
-  position: relative;
-  transition:
-    transform var(--motion-quick) var(--ease-out-expressive),
-    border-color var(--motion-quick) var(--ease-out-expressive),
-    background-color var(--motion-base) var(--ease-out-expressive);
-
-  @media (hover: hover) {
-    &:is(button):hover {
-      transform: translateY(-0.3rem);
-      border-color: var(--dark-blue);
-    }
-  }
-  &:is(button):active {
-    border-color: var(--dark-blue);
-  }
-  &:is(div) {
-    cursor: default;
-  }
-
-  .card-ripple {
-    inset: -15%;
-    position: absolute;
-    pointer-events: none;
-  }
-
-  .race-country {
-    gap: 0.8rem;
-    display: flex;
-    font-size: 1.6rem;
-    align-items: center;
-
-    .flag {
-      width: 3.2rem;
-      height: 2.1rem;
-      flex: none;
-    }
-  }
-
-  .rank-tag {
-    font-size: 1.2rem;
-    font-weight: bold;
-    opacity: 0.7;
-
-    &.winner {
-      opacity: 1;
-      color: hsl(170.5, 34.7%, 38%);
-    }
-  }
-
-  // Reveal: the steepest mover glows mint, the rest settle back.
-  &.is-winner {
-    border-color: hsla(170.5, 34.7%, 45%, 0.7);
-    background: hsla(170.5, 34.7%, 55.1%, 0.14);
-  }
-  &.was-picked:not(.is-winner) {
-    outline: 0.25rem solid var(--hior-ange);
-    outline-offset: 0.2rem;
-  }
-}
-
-// The reveal's second beat: the shuffled cards re-lay themselves into
-// standings order. --motion-slow, like the timeline's line-move — a rank
-// shuffle is an entrance, not a tick.
-.race-move {
-  transition: transform var(--motion-slow) var(--ease-out-expressive);
-}
-
-// Nothing enters or leaves — the same cards only ever permute. The guard
-// keeps a mid-glide unmount from collapsing the grid under cards in flight.
-.race-leave-active {
-  position: absolute;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .race-move {
-    transition: none;
-  }
-}
-
 @media screen and (max-width: $tablet) {
-  .race-stage {
+  .stage {
+    width: calc(100% - 1.6rem);
+  }
+
+  .stake {
+    --clock-size: 4rem;
+
     justify-content: flex-start;
-    padding: 0.4rem 1.6rem calc(1.2rem + var(--safe-bottom));
+
+    p {
+      font-size: 1.4rem;
+    }
+    .now {
+      display: block;
+      margin-left: 0;
+    }
   }
 
-  // 94vw is wider than the stage's padded inner width — with the stage now a
-  // scroll container that would surface as horizontal jitter.
-  .spread {
-    width: 100%;
+  .options {
+    gap: 0.6rem;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    &.even {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
-  .race-list {
-    gap: 0.8rem;
-    grid-template-columns: minmax(0, 1fr);
+  .option {
+    padding: 0.5rem;
+    font-size: 1.2rem;
+
+    .option-flag {
+      height: 2.2rem;
+    }
   }
 
-  // Phone cards read as rows: flag and name lead. The stat emblem stays a
-  // top-left corner badge (never in flow — it forced a second row); the
-  // content indents past it instead.
-  .race-card {
-    gap: 0.8rem 1rem;
-    padding: 1.2rem 1.4rem 1.2rem 4.2rem;
-    flex-flow: row wrap;
-    text-align: left;
+  .stage.revealed .chart {
+    height: 34dvh;
+    padding-top: 0.6rem;
+  }
 
-    .race-country {
-      flex: 1;
-      min-width: 0;
+  .finishers {
+    gap: 0.4rem;
+  }
+
+  .finishers li {
+    row-gap: 0.2rem;
+    padding-block: 0.4rem;
+    grid-template-columns: 2.6rem 1fr auto;
+
+    .ends {
+      grid-column: 2 / -1;
+      text-align: left;
     }
+  }
+}
 
-    :deep(.topic-icon) {
-      top: 1.3rem;
-      left: 1.2rem;
+@media #{$laptop-window}, #{$short-landscape} {
+  .stage.revealed {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+
+    .chart {
+      top: 0;
+      position: sticky;
+      padding-top: 0.6rem;
+      height: 42dvh;
     }
-
-    :deep(.trend-sparkline) {
-      width: 100%;
+    .spread {
+      grid-column: 1 / -1;
     }
+  }
 
-    .rank-tag {
-      width: 100%;
+  .finishers {
+    gap: 0.4rem;
+    padding-top: 0.6rem;
+
+    li {
+      grid-template-columns: 2.6rem 1fr auto auto;
+    }
+  }
+}
+
+@media (max-height: $short) {
+  .stage.revealed .chart {
+    height: 34dvh;
+  }
+
+  .stake {
+    --clock-size: 3.2rem;
+    --clock-seconds-size: 1.2rem;
+
+    margin-bottom: 0.6rem;
+    justify-content: center;
+
+    p {
+      font-size: 1.4rem;
+    }
+    .now {
+      display: inline;
+      margin-left: 0.6rem;
+    }
+  }
+
+  .options,
+  .options.even {
+    gap: 0.6rem;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+
+  .option {
+    gap: 0.2rem 0.4rem;
+    display: grid;
+    padding: 0.5rem;
+    font-size: 1.2rem;
+    align-content: center;
+    grid-template: 'flag change' auto 'name name' auto / 2.4rem 1fr;
+
+    .option-flag {
+      height: 1.6rem;
+      grid-area: flag;
+    }
+    .name {
+      grid-area: name;
+    }
+    .change {
+      grid-area: change;
+    }
+  }
+
+  .finishers li {
+    row-gap: 0.2rem;
+    padding-block: 0.3rem;
+    grid-template-columns: 2.6rem 1fr auto;
+
+    .ends {
+      grid-column: 2 / -1;
+      text-align: left;
     }
   }
 }

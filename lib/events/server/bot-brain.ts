@@ -1716,11 +1716,19 @@ export const composeClassicSubmission = async (
       ).filter((isoCode): isoCode is ISOCountryCode => !!isoCode)
       return { ranking: hit ? [...wander, target] : wander }
     }
-    case 'ghost-state':
     case 'trend-race': {
+      // A miss backs a runner outside the places: the runner-up's cut would pay
+      // on top of the roll.
+      const { standings } = expectChallengeType(challenge, 'trend-race-challenge')
+      const landed = { ranking: [standings[0]] }
+      if (await lands(landed)) return landed
+      const miss = sample(standings.slice(2))
+      return { ranking: miss ? [miss] : [] }
+    }
+    case 'ghost-state': {
       const target = correct[0]
       if (!target) return { ranking: [] }
-      // Both scorers grade guess ZERO — a decoy in front of the answer throws
+      // The scorer grades guess ZERO — a decoy in front of the answer throws
       // away the round the hit just won.
       if (hit) return { ranking: [target] }
       const miss = wrongPick(game, correct)

@@ -1,7 +1,9 @@
 import { attemptBoardOf } from '~~/lib/attempt-boards'
 import { seatClockEndsAt, TIMEOUT_SLACK_MS } from '~~/lib/round-beats'
-import { latestRound } from '~~/lib/rounds'
-import type { Game } from '~~/types/game.types'
+import { isChallengeOfType, latestRound } from '~~/lib/rounds'
+import { readTrendBackings, recordTrendBacking, trendRacePosition } from '~~/lib/trend-race'
+import type { Game, Round } from '~~/types/game.types'
+import { isValidISOCode } from '~~/types/geography.types'
 import type { Player } from '~~/types/player.type'
 import { defineGameHandler } from '../server-side'
 import { advanceSeat } from './seat-cursor'
@@ -26,11 +28,31 @@ const pickEndsAt = async (
   }
   if (cursor.step !== 'round') return undefined
   const round = latestRound(game)
+  if (round && isChallengeOfType(round.groupChallenge, 'trend-race-challenge')) {
+    const held = readTrendBackings(spent).at(-1)?.isoCode
+    const runs = round.groupChallenge.options.some(option => option === pick)
+    return runs && held !== pick ? seatClockEndsAt(round, cursor.deadline) : undefined
+  }
   const board = attemptBoardOf(round?.groupChallenge)
   if (!round || !board || !board.options.includes(pick)) return undefined
   if (spent.includes(pick) || spent.length >= board.maximumGuesses) return undefined
   return seatClockEndsAt(round, cursor.deadline) ?? Infinity
 }
+
+/** The seat's record with this pick on it. A backing in The Long Run is priced
+ *  on when it was made, so the server stamps the moment into the record. */
+const withPick = (
+  round: Round | undefined,
+  spent: readonly string[],
+  pick: string,
+  at: number
+): string[] =>
+  isChallengeOfType(round?.groupChallenge, 'trend-race-challenge') && isValidISOCode(pick)
+    ? recordTrendBacking(spent, {
+        isoCode: pick,
+        at: trendRacePosition(at - (round?.playStartsAt ?? at)),
+      })
+    : [...spent, pick]
 
 /**
  * A pick on the seat's live option board or multi-pick gauntlet question,
@@ -56,7 +78,12 @@ export const spendPickHandler = defineGameHandler(
         step: cursor.step,
         subject: cursor.subject,
         deadline: cursor.deadline,
-        spent: [...(cursor.spent ?? []), eventData.pick],
+        spent: withPick(
+          cursor.step === 'round' ? latestRound(game) : undefined,
+          cursor.spent ?? [],
+          eventData.pick,
+          receivedAt - TIMEOUT_SLACK_MS
+        ),
       },
       'event:spend-pick'
     )
