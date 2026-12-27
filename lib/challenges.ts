@@ -34,6 +34,7 @@ import {
 } from '~~/types/challenges/challenge-groups.type'
 import {
   type GroupChallengeAccessorId,
+  GROUP_CHALLENGE_ACCESSOR_IDS,
   GROUP_CHALLENGES,
 } from '~~/types/challenges/group-challenge.type'
 import type {
@@ -228,6 +229,7 @@ import {
   trendRaceChange,
   trendRaceOrder,
 } from './trend-race'
+import { buildStatCase, STAT_DETECTIVE_TUNING } from './stat-detective'
 import { getValueByAccessorID } from './values'
 import { isWorldBoard } from './board-regions'
 import { boardLabel, countryOnBoard, REGION_LABELS } from './variant'
@@ -824,24 +826,18 @@ const getStatDetectiveChallenge = ({
 }: {
   game: gameTypes.Game
 }): StatDetectiveChallenge | undefined => {
-  const CLUE_COUNT = 6
-  const pool = shuffleArray(playableCountries(game))
+  const accessors = GROUP_CHALLENGE_ACCESSOR_IDS.filter(id => isAccessorEnabled(game, id))
 
-  for (const country of pool.slice(0, 40)) {
-    const viable = shuffleArray(
-      Object.values(GROUP_CHALLENGES)
-        .map(challenge => challenge.id)
-        .filter(accessorId => isAccessorEnabled(game, accessorId))
-        .filter(accessorId => !!getValueByAccessorID(country, accessorId))
-    )
-    if (viable.length < CLUE_COUNT) continue
+  for (const country of shuffleArray(playableCountries(game))) {
+    const clues = buildStatCase(country, accessors)
+    if (!clues) continue
 
     const photo = photoClueFor(country)
     return {
       _type: 'stat-detective-challenge',
       country,
-      clues: viable.slice(0, CLUE_COUNT),
-      secondsPerClue: 8,
+      clues,
+      secondsPerClue: STAT_DETECTIVE_TUNING.secondsPerClue,
       maximumPoints: maximumRoundPoints(game),
       // The region is table stakes on every difficulty — the numbers are the
       // puzzle; the photo clue stays the finale (when the country has one).

@@ -138,7 +138,7 @@ export interface SketchChallenge {
 export interface StatDetectiveChallenge {
   _type: 'stat-detective-challenge'
   country: ISOCountryCode
-  /** Accessor ids revealed in order, one per interval. */
+  /** Accessor ids revealed in order, vaguest first, one per interval. */
   clues: GroupChallengeAccessorId[]
   secondsPerClue: number
   maximumPoints: number

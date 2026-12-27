@@ -2702,23 +2702,31 @@ const scenarios: Scenario[] = [
   {
     id: 'stat-detective',
     label: 'Stat detective (clue cards)',
-    build: () =>
+    variants: [
+      { id: 'mixed', label: 'Italy' },
+      { id: 'long-copy', label: 'Longest labels and poles' },
+    ],
+    build: variant =>
       mockGame('round', [
         groupRound({
           _type: 'stat-detective-challenge',
           country: 'IT',
-          // A full ladder, and one plotted stat of each ScaleTone: share65Plus
-          // (neutral), equality (inverted), democracyIndex (positive) — the
-          // clue pile that used to squeeze the console off the bottom edge.
-          clues: [
-            'people.population',
-            'geography.area.total',
-            'economics.gdpPerCapita',
-            'government.corruptionIndex',
-            'people.share65Plus',
-            'economics.equality',
-            'government.democracyIndex',
-          ],
+          clues:
+            variant?.id === 'long-copy'
+              ? [
+                  'economics.populationBelowPovertyLine',
+                  'health.alcoholConsumption',
+                  'economics.militarySpending',
+                  'people.netMigration',
+                  'government.recentConflicts',
+                ]
+              : [
+                  'geography.area.total',
+                  'government.corruptionIndex',
+                  'economics.equality',
+                  'economics.touristArrivals',
+                  'people.share65Plus',
+                ],
           secondsPerClue: 4,
           region: 'Europe',
           photo: '/capitals/IT.webp',

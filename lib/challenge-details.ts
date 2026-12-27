@@ -11,8 +11,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The value of everything a country produces in a year, divided by its population — measured at purchasing power parity, so the figure reflects what money actually buys locally rather than exchange rates.',
     markers: {
-      most: 'highest GDP',
-      least: 'lowest GDP',
+      most: 'highest GDP per person',
+      least: 'lowest GDP per person',
     },
   },
   'economics.militarySpending': {
@@ -21,8 +21,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Military spending as a share of the country’s whole economy (GDP) — not the absolute budget, which is why the biggest spenders in dollars don’t automatically top the list.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'highest military spending',
+      least: 'lowest military spending',
     },
   },
   'economics.populationBelowPovertyLine': {
@@ -31,8 +31,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of people living on less than $3 a day, the international extreme-poverty line. Not a national poverty line — a rich country can have real hardship and still read near zero here.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most poverty',
+      least: 'least poverty',
     },
   },
   'economics.equality': {
@@ -41,8 +41,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The Gini index of family income distribution, on a 0–100 scale. Higher means more unequal — a country where everyone earned the same would score 0.',
     markers: {
-      most: 'unequal',
-      least: 'equal',
+      most: 'least equal',
+      least: 'most equal',
     },
     // Gini is theoretically 0–100 but real countries cluster ~24–59; a
     // 20–70 band keeps the plotted marker legible instead of bunched mid-track.
@@ -54,8 +54,8 @@ const CHALLENGE_DETAILS: {
     phrasing: 'Rank these countries by land area',
     definition: 'Land area inside each country’s borders, excluding lakes and rivers.',
     markers: {
-      most: 'largest area',
-      least: 'smallest area',
+      most: 'largest land area',
+      least: 'smallest land area',
     },
   },
   'geography.area.water': {
@@ -64,8 +64,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The area of inland water — lakes, rivers and reservoirs — inside each country’s borders. Territorial seas don’t count.',
     markers: {
-      most: 'largest area',
-      least: 'smallest area',
+      most: 'most surface water',
+      least: 'least surface water',
     },
   },
   'geography.area.total': {
@@ -84,8 +84,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of each country’s land used for growing crops. Orchards, vineyards and grazing pasture don’t count as arable.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most arable',
+      least: 'least arable',
     },
   },
   'geography.area.forested': {
@@ -94,8 +94,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of each country’s land area covered by forest. A share, not an extent — Russia and Brazil hold the most forest but rank mid-table.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most forested',
+      least: 'least forested',
     },
   },
   'geography.highestPeak': {
@@ -104,8 +104,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The elevation of each country’s highest point above sea level — which in flat countries may not be a mountain at all.',
     markers: {
-      most: 'highest mountain',
-      least: 'lowest mountain',
+      most: 'highest peak',
+      least: 'lowest peak',
     },
   },
   'unemployment.youth': {
@@ -114,8 +114,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of 15–24-year-olds in the labour force who are out of work and looking for it. Students not seeking work don’t count, which is why youth rates run far above the overall rate.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most youth joblessness',
+      least: 'least youth joblessness',
     },
   },
   'unemployment.total': {
@@ -124,8 +124,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of each country’s labour force out of work and looking for it. People not seeking work — students, retirees, discouraged workers — aren’t counted on either side of the ratio.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'highest unemployment',
+      least: 'lowest unemployment',
     },
   },
   'infrastructure.rail': {
@@ -134,8 +134,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The total length of each country’s railway network in kilometres of route — an absolute figure, so large countries dominate.',
     markers: {
-      most: 'most kilometers',
-      least: 'fewest kilometers',
+      most: 'longest railways',
+      least: 'shortest railways',
     },
   },
   'gender.womenInParliament': {
@@ -144,8 +144,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of seats in each country’s national parliament (single or lower chamber) held by women.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'highest share of women',
+      least: 'lowest share of women',
     },
   },
   'gender.motherMeanAgeAtBirth': {
@@ -154,8 +154,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The mean age of mothers at childbirth, across all births rather than first births — UN WPP’s measure, which covers 233 countries where the Factbook’s first-birth figure covered 130.',
     markers: {
-      most: 'oldest',
-      least: 'youngest',
+      most: 'oldest mothers',
+      least: 'youngest mothers',
     },
   },
   'health.obesity': {
@@ -164,8 +164,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of adults (18 and over) with a body-mass index of 30 or higher. Overweight but not obese (BMI 25–30) doesn’t count.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most obesity',
+      least: 'least obesity',
     },
   },
   'people.lifeExpectancy': {
@@ -174,8 +174,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'How long a newborn would live on average if the country’s current death rates at every age held for their whole life. High infant mortality drags it down sharply.',
     markers: {
-      most: 'oldest',
-      least: 'youngest',
+      most: 'longest lives',
+      least: 'shortest lives',
     },
   },
   'people.medianAge': {
@@ -203,8 +203,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of people aged 15 and over who can read and write — usually self-reported in national data, not tested.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most literate',
+      least: 'least literate',
     },
   },
   'education.averageYearsOfStudy': {
@@ -213,8 +213,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The years of schooling — primary through university — a child starting school today can expect to complete at current enrolment rates. A forecast about today’s children, not the schooling adults actually received.',
     markers: {
-      most: 'most years',
-      least: 'fewest years',
+      most: 'most schooling',
+      least: 'least schooling',
     },
   },
   'health.doctors': {
@@ -222,8 +222,8 @@ const CHALLENGE_DETAILS: {
     phrasing: 'Rank these countries by number of doctors per capita',
     definition: 'Practising physicians per 1,000 people.',
     markers: {
-      most: 'most doctors',
-      least: 'fewest doctors',
+      most: 'most doctors per person',
+      least: 'fewest doctors per person',
     },
   },
   'health.hospitalBeds': {
@@ -232,8 +232,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Hospital beds per 1,000 people — all inpatient beds, including long-term care, not just acute or intensive care.',
     markers: {
-      most: 'most beds',
-      least: 'fewest beds',
+      most: 'most beds per person',
+      least: 'fewest beds per person',
     },
   },
   'health.accessToContraceptives': {
@@ -242,8 +242,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of married or in-union women aged 15–49 currently using any contraceptive method — a measure of use, not availability.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most contraceptive access',
+      least: 'least contraceptive access',
     },
   },
   'religion.atheism': {
@@ -252,8 +252,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of people declaring no religious affiliation in each country’s census data — the “nones”, which lumps together atheists, agnostics and the unaffiliated.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most atheist',
+      least: 'least atheist',
     },
   },
   'religion.believers': {
@@ -262,8 +262,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of people claiming a religious affiliation in census data — identity, not attendance or practice.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most religious',
+      least: 'least religious',
     },
   },
   'environment.CO2Emissions': {
@@ -282,8 +282,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of each country’s electricity generation that comes from renewables — hydro, wind, solar, geothermal and biomass. Electricity only: fuel burned for transport and heating doesn’t count, and neither does nuclear power.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'highest renewable share',
+      least: 'lowest renewable share',
     },
   },
   'humanRights.gayMarriageLegalized': {
@@ -292,8 +292,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The year same-sex marriage became legal nationwide. Countries where it isn’t legal don’t appear in the round.',
     markers: {
-      most: 'latest',
-      least: 'earliest',
+      most: 'latest marriage law',
+      least: 'earliest marriage law',
     },
   },
   // Individual challenges
@@ -347,8 +347,8 @@ const CHALLENGE_DETAILS: {
     phrasing: 'Rank these countries by the percentage of people with internet access',
     definition: 'The share of people who used the internet in the last few months, on any device.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most online',
+      least: 'least online',
     },
   },
   'people.population': {
@@ -377,8 +377,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of adults who smoke or use any tobacco, including chewed and smokeless kinds — not just cigarettes.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most tobacco use',
+      least: 'least tobacco use',
     },
   },
   'health.alcoholConsumption': {
@@ -387,8 +387,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Litres of pure alcohol per person aged 15 and over per year, non-drinkers included — one litre is roughly eleven bottles of wine.',
     markers: {
-      most: 'most litres',
-      least: 'fewest litres',
+      most: 'most alcohol',
+      least: 'least alcohol',
     },
   },
   'humanRights.refugees': {
@@ -406,8 +406,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The annual rise in consumer prices — what households pay for goods and services. Negative means prices fell.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'highest inflation',
+      least: 'lowest inflation',
     },
   },
   // Legacy — no longer dealt; kept so in-flight games keep rendering.
@@ -548,8 +548,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of the population connected to electricity. Connection only — it says nothing about how reliable or affordable the power is.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'most electrified',
+      least: 'least electrified',
     },
   },
   'energy.fossilFuels': {
@@ -558,8 +558,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of each country’s electricity generation that comes from burning coal, oil and gas. Electricity only: fuel burned for transport and heating doesn’t count.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'highest fossil share',
+      least: 'lowest fossil share',
     },
   },
   'people.netMigration': {
@@ -598,8 +598,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Each country’s methane output in megatons per year, summed across energy, farming and waste. Absolute totals, not converted to CO2-equivalents.',
     markers: {
-      most: 'highest emissions',
-      least: 'lowest emissions',
+      most: 'highest methane',
+      least: 'lowest methane',
     },
   },
   'economics.touristArrivals': {
@@ -628,8 +628,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'All primary energy each country uses per person per year — electricity, transport, heating and industry together — in kilowatt-hours.',
     markers: {
-      most: 'highest use',
-      least: 'lowest use',
+      most: 'highest energy use',
+      least: 'lowest energy use',
     },
   },
   'health.meatConsumption': {
@@ -638,8 +638,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Kilograms of meat available per person per year at retail, from food-supply accounts — includes what gets wasted, so real intake is lower.',
     markers: {
-      most: 'most meat',
-      least: 'least meat',
+      most: 'most meat eaten',
+      least: 'least meat eaten',
     },
   },
   'health.maleHeight': {
@@ -661,8 +661,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Road-traffic deaths per 100,000 people per year — per resident, not per car or kilometre driven.',
     markers: {
-      most: 'most deaths',
-      least: 'fewest deaths',
+      most: 'highest road death rate',
+      least: 'lowest road death rate',
     },
   },
   'environment.airPollution': {
@@ -671,7 +671,7 @@ const CHALLENGE_DETAILS: {
     definition:
       'The fine-particle (PM2.5) concentration the average resident breathes outdoors over a year — population-weighted, so clean wilderness doesn’t offset smoggy cities. The WHO guideline is 5 µg/m³.',
     markers: {
-      most: 'most polluted',
+      most: 'most polluted air',
       least: 'cleanest air',
     },
   },
@@ -682,7 +682,7 @@ const CHALLENGE_DETAILS: {
       'The IUCN Red List Index, 0–1, tracking extinction risk across a country’s species. Higher is better: 1 means no species at risk.',
     markers: {
       most: 'safest wildlife',
-      least: 'most at risk',
+      least: 'most at-risk wildlife',
     },
     // The Red List Index is 0–1 but real countries sit ~0.4–1.
     scale: { min: 0.4, max: 1, tone: 'positive' },
@@ -693,8 +693,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'How many mammal species found in the country are threatened with extinction. A raw count, so large biodiverse countries rank high almost automatically.',
     markers: {
-      most: 'most species',
-      least: 'fewest species',
+      most: 'most threatened mammals',
+      least: 'fewest threatened mammals',
     },
   },
   'environment.protectedLand': {
@@ -703,8 +703,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of each country’s land under legal protection — designation on paper, not how well it’s enforced. Marine reserves don’t count.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'highest protected share',
+      least: 'lowest protected share',
     },
   },
   'environment.freshwaterPerCapita': {
@@ -713,8 +713,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The renewable freshwater generated inside each country per person per year. Rivers flowing in from neighbours don’t count — downstream countries like Egypt score low.',
     markers: {
-      most: 'most water',
-      least: 'least water',
+      most: 'most freshwater',
+      least: 'least freshwater',
     },
   },
   'environment.evSalesShare': {
@@ -723,8 +723,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The share of new cars sold in a year that are electric, plug-in hybrids included — new sales, not the cars already on the road.',
     markers: {
-      most: 'highest percent',
-      least: 'lowest percent',
+      most: 'highest electric share',
+      least: 'lowest electric share',
     },
   },
   'people.deathRate': {
@@ -733,8 +733,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Deaths per 1,000 people per year. A crude rate driven by age structure — healthy but old countries rank above young ones with worse healthcare.',
     markers: {
-      most: 'highest rate',
-      least: 'lowest rate',
+      most: 'highest death rate',
+      least: 'lowest death rate',
     },
   },
   'people.density': {
@@ -742,8 +742,8 @@ const CHALLENGE_DETAILS: {
     phrasing: 'Rank these countries by population density',
     definition: 'People per square kilometre of territory.',
     markers: {
-      most: 'most dense',
-      least: 'most sparse',
+      most: 'densest',
+      least: 'sparsest',
     },
   },
   'people.share65Plus': {
@@ -763,8 +763,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Males per 100 females across the whole population. The extremes are migration stories — Gulf states’ male labour migration pushes far past parity — not birth ratios.',
     markers: {
-      most: 'most men',
-      least: 'most women',
+      most: 'most male',
+      least: 'most female',
     },
   },
 }
