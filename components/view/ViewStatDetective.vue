@@ -5,7 +5,7 @@
       tone="info"
       kind="stat-detective"
       title="Guess the country from its numbers"
-      :stakes="`A clue lands every ${challenge.secondsPerClue} seconds — buzz in early for more points. A wrong buzz locks you out for a moment.`"
+      :stakes="`A clue lands every ${challenge.secondsPerClue} seconds, the most telling last — buzz in early for more points. A wrong buzz locks you out for a moment.`"
       @done="begin"
     />
 
@@ -47,9 +47,17 @@
           :style="{ '--depth': clue.depth }"
         >
           <strong class="clue-value">{{ clue.value }}</strong>
-          <!-- The big value above already shows the number; the plot adds the
-               scale context, so suppress the marker's own value label. -->
-          <ScalePlot v-if="clue.scale" v-bind="clue.scale" />
+          <span v-if="clue.standing" class="clue-standing">{{ clue.standing }}</span>
+          <StatStripPlot
+            class="clue-strip"
+            :accessor-id="clue.accessorId"
+            :target="challenge.country"
+            anonymous
+          />
+          <span v-if="clue.markers" class="clue-poles" aria-hidden="true">
+            <span>{{ clue.markers.least }}</span>
+            <span>{{ clue.markers.most }}</span>
+          </span>
         </StatCard>
         <!-- The final clue: a photo from the country (capital or landmark),
              revealed once every stat has been shown. On phones it takes the
@@ -99,13 +107,14 @@ import StatCard from '~/components/challenge/StatCard.vue'
 import CountryGuessInput from '~/components/country/CountryGuessInput.vue'
 import GuessTicker from '~/components/feedback/GuessTicker.vue'
 import Interstitial from '~/components/feedback/Interstitial.vue'
-import ScalePlot from '~/components/feedback/ScalePlot.vue'
+import StatStripPlot from '~/components/feedback/StatStripPlot.vue'
 import ZoomableImage from '~/components/challenge/ZoomableImage.vue'
 import { BORDERS } from '~~/data/borders.gen'
 import { datasetAttribution, dedupeAttributions } from '~~/lib/attribution'
-import { accessorTopicLabel, getChallengeDetails, getScaleProps } from '~~/lib/challenges'
+import { accessorTopicLabel, getChallengeDetails } from '~~/lib/challenges'
 import { countryName } from '~~/lib/country'
 import { classicPlaySeconds, statDetectiveCluesShown } from '~~/lib/round-beats'
+import { standingLine, worldStanding } from '~~/lib/stat-detective'
 import { useGroupChallenge } from '~~/lib/useGroupChallenge'
 import { useServerWindow } from '~~/lib/use-server-window'
 import { LOCKOUT_SECONDS, useLockoutBeat } from '~~/lib/use-lockout-beat'
@@ -149,9 +158,7 @@ const revealedClues = computed(() => {
   return active.clues.slice(0, revealedCount.value).map(accessorId => {
     const value = getValueByAccessorID(active.country, accessorId)
     const details = getChallengeDetails(accessorId)
-    // Bounded indices (democracy, corruption, gini) carry a fixed scale + pole
-    // labels — plot the value so "0.3 index" reads as "low on a 0–1 scale".
-    const scale = getScaleProps(accessorId, value?.amount)
+    const standing = worldStanding(active.country, accessorId)
     return {
       accessorId,
       label: clueLabel(accessorId),
@@ -160,7 +167,8 @@ const revealedClues = computed(() => {
       // The figure itself rides along so the card's ⓘ credits the exact
       // vintage and whichever source won this country's fallback chain.
       amount: value,
-      scale,
+      standing: standing && standingLine(accessorId, standing),
+      markers: details?.markers,
     }
   })
 })
@@ -349,14 +357,34 @@ footer {
   }
 }
 
-// The photo clue spans the grid and gives the image real room.
-.photo-clue {
-  grid-column: 1 / -1;
+.clue-standing {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
 
-  .photo-clue-stage {
-    width: min(40rem, 84vw);
-    height: min(24rem, 32vh);
-    margin-top: 0.4rem;
+.clue-strip {
+  --swarm-height: 5rem;
+}
+
+.clue-poles {
+  gap: 1rem;
+  width: 100%;
+  display: flex;
+  opacity: 0.65;
+  font-size: 1.1rem;
+  justify-content: space-between;
+}
+
+// Five clues leave the sixth cell for the photo.
+.photo-clue .photo-clue-stage {
+  flex: 1;
+  width: 100%;
+  min-height: 14rem;
+}
+
+@media screen and (min-width: above($tablet)) {
+  .photo-clue :deep(.hint) {
+    display: none;
   }
 }
 
@@ -418,6 +446,8 @@ footer {
   // breaks past the card's border for the reveal-scale moment; only the
   // height compacts for the shorter viewport.
   .photo-clue .photo-clue-stage {
+    flex: none;
+    width: 84vw;
     height: min(34dvh, 30rem);
   }
 }

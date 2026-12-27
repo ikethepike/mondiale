@@ -619,7 +619,7 @@ export const YEARBOOK_TUNING: {
     headlineCount: number
     /** |guess − year| the verdict still accepts. */
     tolerance: number
-    /** Drip cadence, timeline register: slower than stat-detective's 8s —
+    /** Drip cadence, timeline register: slower than stat-detective's —
      *  a headline needs reading, and the dial needs travelling. */
     secondsPerHeadline: number
   }

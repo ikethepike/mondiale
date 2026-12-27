@@ -1,7 +1,8 @@
 <template>
-  <figure class="stat-strip-plot">
+  <figure class="stat-strip-plot" :class="{ anonymous }" :aria-hidden="anonymous || undefined">
     <div class="swarm" @mouseleave="hovered = undefined">
       <button
+        v-if="!anonymous"
         type="button"
         class="chip mode-toggle"
         :aria-pressed="showFlags"
@@ -61,7 +62,7 @@
         <div class="cut-rule" :style="{ left: `${cutX}%` }" />
       </template>
     </div>
-    <figcaption class="legend">
+    <figcaption v-if="!anonymous" class="legend">
       <span v-for="mark in legend" :key="mark.iso" class="chip legend-chip" :class="mark.kind">
         <span class="legend-swatch" aria-hidden="true" />
         {{ mark.name }} · {{ mark.display }}
@@ -106,6 +107,8 @@ const props = defineProps<{
   cutAt?: number
   /** … washing the surviving side (true = everything right of the rule). */
   keepAbove?: boolean
+  /** Mid-round: nothing names a point, the target least of all. */
+  anonymous?: boolean
 }>()
 
 /** Percent-space plot band: x margins clear the edges, y jitters mid-band. */
@@ -217,6 +220,10 @@ const legend = computed(() => marks.value.filter(mark => mark.kind !== 'noted'))
 .stat-strip-plot {
   margin: 0;
   width: 100%;
+}
+
+.anonymous {
+  pointer-events: none;
 }
 
 .swarm {
