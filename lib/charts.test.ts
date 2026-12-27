@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  duelBarWidths,
   MIN_BAR_PERCENT,
   monotoneCurvePath,
   niceTicks,
@@ -151,5 +152,28 @@ describe('rankedBarWidths', () => {
   it('returns a width per value, even with nothing to plot', () => {
     expect(rankedBarWidths([undefined, undefined])).toEqual([0, 0])
     expect(rankedBarWidths([])).toEqual([])
+  })
+})
+
+describe('duelBarWidths', () => {
+  it('keeps the true ratio between two positive values', () => {
+    expect(duelBarWidths([50, 100])).toEqual([50, 100])
+  })
+
+  it('measures a bounded index against its whole scale', () => {
+    expect(duelBarWidths([8, 4], { min: 0, max: 10 })).toEqual([80, 40])
+  })
+
+  it('always draws the higher value longer, negatives included', () => {
+    for (const [higher, lower] of [
+      [3, -5],
+      [-2, -10],
+      [230, 1],
+    ]) {
+      const [long, short] = duelBarWidths([higher, lower])
+      expect(long).toBeGreaterThan(short)
+      expect(short).toBeGreaterThanOrEqual(MIN_BAR_PERCENT)
+      expect(long).toBeLessThanOrEqual(100)
+    }
   })
 })

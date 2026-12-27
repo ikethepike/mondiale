@@ -290,6 +290,7 @@ describe('client timers', () => {
     'components/map/MapInset.vue': { count: 1, category: 'cosmetic' },
     'components/feedback/SourceInfo.vue': { count: 1, category: 'cosmetic' },
     'components/feedback/ReconnectToast.vue': { count: 1, category: 'cosmetic' },
+    'components/challenge/individual/GateHigherLower.vue': { count: 1, category: 'local-input' },
     'components/challenge/individual/GateTrendDuel.vue': { count: 1, category: 'local-input' },
     'components/challenge/individual/GateAtlas.vue': { count: 1, category: 'cosmetic' },
     'components/challenge/VintageField.vue': { count: 2, category: 'cosmetic' },

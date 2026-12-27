@@ -120,6 +120,8 @@ interface GameStoreState {
     /** Educational stat shown on the reveal card ("Women in parliament · 61%"). */
     revealStat?: { label: string; value: string }
     status?: PreviewVerdict
+    /** The question is still playing its own verdict out: the map's wash waits. */
+    washHeld: boolean
     highlighted: Set<ISOCountryCode>
     /** Shapes-only mode: only highlighted/tinted countries render (traversal). */
     solo: boolean
@@ -320,6 +322,7 @@ export const useGameStore = defineStore('game', {
     disconnected: false,
     map: {
       status: undefined,
+      washHeld: false,
       reveal: undefined,
       revealStat: undefined,
       highlighted: new Set([]),

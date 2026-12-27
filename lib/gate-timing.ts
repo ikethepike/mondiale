@@ -57,6 +57,9 @@ export const FAR_FLUNG_SECONDS = 25
 export const OUTLINE_REVEAL_CLOCK_HOLD_MS = 3000
 /** Trend Duel's per-duel reveal: both sparklines flip before the next pair. */
 export const TREND_DUEL_REVEAL_MS = 3200
+/** Higher or Lower's per-duel reveal: the longer bar's run, then time to read both values. */
+export const DUEL_RACE_MS = 1300
+export const HIGHER_LOWER_REVEAL_MS = DUEL_RACE_MS + 1500
 
 export interface GateClock {
   seconds: number
@@ -101,6 +104,7 @@ const GATE_VERDICT_LEADS: Partial<
 > = {
   'logo-politics': ({ partyLogo }) =>
     partyLogo?.ask && partyLogo.ask !== 'origin' ? REVEAL_BEAT_MS : 0,
+  'higher-lower': () => HIGHER_LOWER_REVEAL_MS,
   'trend-duel': () => TREND_DUEL_REVEAL_MS,
 }
 
