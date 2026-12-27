@@ -71,7 +71,8 @@ export interface SeatCursor {
   lit?: string[]
   /** The options an option-board round's seat has picked, in order
    *  (`spend-pick`) — what its attempt price counts, so a reload cannot hand
-   *  the guesses back. On a multi-pick gauntlet question: its `finalPick`s.
+   *  the guesses back. On a multi-pick gauntlet question: its `finalPick`s;
+   *  in The Long Run: every backing with its moment (`recordTrendBacking`).
    *  Carried like `hints`. */
   spent?: string[]
   cause: SeatCause

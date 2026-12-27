@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { getIndividualChallenge, getRoundChallenge, scoreTrendRace } from '~~/lib/challenges'
+import { getIndividualChallenge, getRoundChallenge } from '~~/lib/challenges'
 import { testSeat } from '~~/lib/events/server/test-seat'
-import { readTrend, relativeGap } from '~~/lib/trends'
+import { trendRaceChange } from '~~/lib/trend-race'
+import { isDecisiveGap, readTrend, relativeGap, TREND_METRICS } from '~~/lib/trends'
 import { TRENDS } from '~~/lib/trends-data'
 import type { TrendRaceChallenge } from '~~/types/challenges/group-modes.type'
 import type { Game, GameDifficulty } from '~~/types/game.types'
@@ -151,22 +152,28 @@ describe('dealTrajectoryMatch (via getIndividualChallenge)', () => {
 })
 
 describe('getTrendRaceChallenge (via getRoundChallenge)', () => {
-  it('deals a decisive race over a shared window', async () => {
+  it('deals a decisive race whose standings are the finish the chart draws', async () => {
     process.env.FORCE_ROUND_TYPE = 'trend-race'
-    const challenge = (await getRoundChallenge({ game: game('normal') })) as TrendRaceChallenge
-    expect(challenge._type).toBe('trend-race-challenge')
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      for (let deal = 0; deal < 40; deal++) {
+        const challenge = (await getRoundChallenge({
+          game: game(difficulty),
+        })) as TrendRaceChallenge
+        expect(challenge._type).toBe('trend-race-challenge')
+        const { metric, options, standings, windowStartYear, windowEndYear } = challenge
+        expect([...standings].sort()).toEqual([...options].sort())
 
-    // Standings are a permutation of the options, winner first.
-    expect([...challenge.standings].sort()).toEqual([...challenge.options].sort())
-    expect(challenge.options).toContain(challenge.standings[0])
-
-    // Every option moves in the raced direction over the SHARED window.
-    const seek = challenge.direction === 'risen' ? 'rising' : 'falling'
-    for (const isoCode of challenge.options) {
-      const clipped = TRENDS[isoCode]![challenge.metric]!.filter(
-        ([year]) => year >= challenge.windowStartYear
-      )
-      expect(readTrend(clipped, challenge.metric)?.direction).toBe(seek)
+        const sign = challenge.direction === 'risen' ? 1 : -1
+        const covered = standings.map(isoCode => {
+          const series = TRENDS[isoCode]![metric]!
+          expect(series[0][0]).toBeLessThanOrEqual(windowStartYear)
+          expect(series.at(-1)![0]).toBeGreaterThanOrEqual(windowEndYear)
+          return sign * trendRaceChange(series, challenge, windowEndYear)
+        })
+        expect(covered.every(change => change > 0)).toBe(true)
+        expect(covered).toEqual([...covered].sort((a, b) => b - a))
+        expect(isDecisiveGap(covered[0], covered[1], TREND_METRICS[metric].scale)).toBe(true)
+      }
     }
   })
 
@@ -175,34 +182,5 @@ describe('getTrendRaceChallenge (via getRoundChallenge)', () => {
       const challenge = await getRoundChallenge({ game: game('normal', { trends: false }) })
       expect('_type' in challenge && challenge._type === 'trend-race-challenge').toBe(false)
     }
-  })
-})
-
-describe('scoreTrendRace', () => {
-  const challenge: TrendRaceChallenge = {
-    _type: 'trend-race-challenge',
-    metric: 'childMortality',
-    direction: 'fallen',
-    options: ['KR', 'BD', 'TR', 'PT', 'PL'],
-    standings: ['BD', 'KR', 'TR', 'PT', 'PL'],
-    windowStartYear: 1983,
-    durationSeconds: 30,
-    maximumPoints: 15,
-  }
-
-  it('pays full marks for the winner and tapers to nothing for the weakest', async () => {
-    expect(scoreTrendRace({ challenge, submittedGuesses: ['BD'] })).toEqual({
-      scored: 15,
-      maximum: 15,
-    })
-    const runnerUp = scoreTrendRace({ challenge, submittedGuesses: ['KR'] }).scored
-    expect(runnerUp).toBeGreaterThan(0)
-    expect(runnerUp).toBeLessThan(15)
-    expect(scoreTrendRace({ challenge, submittedGuesses: ['PL'] }).scored).toBe(0)
-  })
-
-  it('scores nothing for a foreign pick or an empty submission', async () => {
-    expect(scoreTrendRace({ challenge, submittedGuesses: ['SE'] }).scored).toBe(0)
-    expect(scoreTrendRace({ challenge, submittedGuesses: [] }).scored).toBe(0)
   })
 })

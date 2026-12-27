@@ -220,6 +220,12 @@ import {
   TREND_METRICS,
 } from './trends'
 import type { TrendReading } from './trends'
+import {
+  TREND_RACE_SECONDS,
+  TREND_RACE_TUNING,
+  trendRaceChange,
+  trendRaceOrder,
+} from './trend-race'
 import { getValueByAccessorID } from './values'
 import { isWorldBoard } from './board-regions'
 import { boardLabel, countryOnBoard, REGION_LABELS } from './variant'
@@ -1909,12 +1915,14 @@ const getPyramidSchemeChallenge = async (
 const getVintageChallenge = async (game: gameTypes.Game) =>
   (await loadVintageAnswers())?.pickVintage(game, maximumRoundPoints(game))
 
+/** Fields drawn per metric before the dealer tries another. */
+const TREND_RACE_FIELD_ATTEMPTS = 4
+
 /**
- * Trend race: which of these countries' stat moved the most? Every dealt card
- * is a decisive mover in the same direction over a SHARED window (series
- * clipped to the latest common start year — comparing different windows would
- * be dishonest), and the winner's margin must itself be decisive. Anything
- * ambiguous falls through to the ranking fallback.
+ * The Long Run: every runner is a decisive mover in the same direction over a
+ * SHARED window, and the winner's margin must itself be decisive. Standings are
+ * the drawn lines' own finish (`trendRaceChange`), so the chart can never
+ * contradict the verdict. Anything ambiguous buys another kind.
  */
 const getTrendRaceChallenge = async ({
   game,
@@ -1938,17 +1946,25 @@ const getTrendRaceChallenge = async ({
     if (candidates.length < optionCount) continue
     const seek = candidates === risers ? 'rising' : 'falling'
 
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const picked = sampleMany(candidates, optionCount)
-      const sharedStart = Math.max(...picked.map(({ isoCode }) => TRENDS[isoCode]![metric]![0][0]))
-      const standings = picked
-        .flatMap(({ isoCode }) => {
-          const clipped = TRENDS[isoCode]![metric]!.filter(([year]) => year >= sharedStart)
-          const reading = readTrend(clipped, metric)
-          return reading?.direction === seek ? [{ isoCode, change: Math.abs(reading.change) }] : []
-        })
-        .sort((a, b) => b.change - a.change)
-      if (standings.length !== optionCount) continue
+    for (let attempt = 0; attempt < TREND_RACE_FIELD_ATTEMPTS; attempt++) {
+      const picked = sampleMany(candidates, optionCount).map(({ isoCode }) => ({
+        isoCode,
+        series: TRENDS[isoCode]![metric]!,
+      }))
+      const window = {
+        windowStartYear: Math.max(...picked.map(({ series }) => series[0][0])),
+        windowEndYear: Math.min(...picked.map(({ series }) => series[series.length - 1][0])),
+      }
+      if (window.windowEndYear - window.windowStartYear < TREND_RACE_TUNING.minimumSpanYears) {
+        continue
+      }
+      const field = picked.map(({ isoCode, series }) => ({
+        isoCode,
+        change: trendRaceChange(series, window, window.windowEndYear),
+      }))
+      if (field.some(({ change }) => (seek === 'rising' ? change <= 0 : change >= 0))) continue
+      const direction = seek === 'rising' ? 'risen' : 'fallen'
+      const standings = trendRaceOrder(field, direction)
       if (!isDecisiveGap(standings[0].change, standings[1].change, TREND_METRICS[metric].scale)) {
         continue
       }
@@ -1956,39 +1972,17 @@ const getTrendRaceChallenge = async ({
       return {
         _type: 'trend-race-challenge',
         metric,
-        direction: seek === 'rising' ? 'risen' : 'fallen',
+        direction,
         options: shuffleArray(standings.map(({ isoCode }) => isoCode)),
         standings: standings.map(({ isoCode }) => isoCode),
-        windowStartYear: sharedStart,
-        durationSeconds: 30,
+        ...window,
+        durationSeconds: TREND_RACE_SECONDS,
         maximumPoints: maximumRoundPoints(game),
       }
     }
   }
 
   return undefined
-}
-
-/**
- * One shot at the steepest mover: full marks for standings[0], a linear taper
- * to nothing for the weakest card. Server-authoritative from the pinned
- * standings — the client's only input is which card it tapped.
- */
-export const scoreTrendRace = ({
-  challenge,
-  submittedGuesses,
-}: {
-  challenge: TrendRaceChallenge
-  submittedGuesses: ISOCountryCode[]
-}): { scored: number; maximum: number } => {
-  const maximum = challenge.maximumPoints
-  const pick = submittedGuesses[0]
-  const position = pick ? challenge.standings.indexOf(pick) : -1
-  if (position === -1) return { scored: 0, maximum }
-  return {
-    scored: Math.round(maximum * attemptFraction(position + 1, challenge.standings.length, 0)),
-    maximum,
-  }
 }
 
 /**

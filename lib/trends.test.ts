@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TrendSeries } from './trends'
-import { dramaScore, formatTrendValue, isDecisiveGap, readTrend } from './trends'
+import { dramaScore, formatTrendChange, formatTrendValue, isDecisiveGap, readTrend } from './trends'
 
 /** Evenly spaced series from `start` to `end` over `years`. */
 const line = (start: number, end: number, years = 30, points = 7): TrendSeries =>
@@ -152,5 +152,16 @@ describe('formatTrendValue', () => {
 
   it('keeps a negative value signed', () => {
     expect(formatTrendValue(-1.2, 'populationGrowthRate')).toBe('-1.2%')
+  })
+})
+
+describe('formatTrendChange', () => {
+  it('signs the move and never rounds a small one away', () => {
+    expect(formatTrendChange(-20.64, 'childMortality')).toBe('−20.6 % points')
+    expect(formatTrendChange(0.44, 'politicalCorruption')).toBe('+0.44')
+    expect(formatTrendChange(-0.004, 'redListIndex')).toBe('−0.004')
+    expect(formatTrendChange(-0.07, 'childMortality', -20.6)).toBe('−0.1 % points')
+    expect(formatTrendChange(-0.01, 'childMortality', -20.6)).toBe('0.0 % points')
+    expect(formatTrendChange(0, 'childMortality')).toBe('0 % points')
   })
 })
