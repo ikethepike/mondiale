@@ -1,7 +1,8 @@
 <template>
-  <figure class="stat-strip-plot">
+  <figure class="stat-strip-plot" :class="{ anonymous }" :aria-hidden="anonymous || undefined">
     <div class="swarm" @mouseleave="hovered = undefined">
       <button
+        v-if="!anonymous"
         type="button"
         class="chip mode-toggle"
         :aria-pressed="showFlags"
@@ -61,7 +62,7 @@
         <div class="cut-rule" :style="{ left: `${cutX}%` }" />
       </template>
     </div>
-    <figcaption class="legend">
+    <figcaption v-if="!anonymous" class="legend">
       <span v-for="mark in legend" :key="mark.iso" class="chip legend-chip" :class="mark.kind">
         <span class="legend-swatch" aria-hidden="true" />
         {{ mark.name }} · {{ mark.display }}
@@ -75,6 +76,7 @@ import { COUNTRIES } from '~~/data/countries.gen'
 import { TRENDS } from '~~/lib/trends-data'
 import { countryName, getCountry } from '~~/lib/country'
 import { formatAmount, clamp } from '~~/lib/number'
+import { stripScale } from '~~/lib/strip-scale'
 import { TREND_METRICS, type TrendMetricId } from '~~/lib/trends'
 import { getValueByAccessorID } from '~~/lib/values'
 import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challenge.type'
@@ -106,6 +108,8 @@ const props = defineProps<{
   cutAt?: number
   /** … washing the surviving side (true = everything right of the rule). */
   keepAbove?: boolean
+  /** Mid-round use: the plot must not name its target. */
+  anonymous?: boolean
 }>()
 
 /** Percent-space plot band: x margins clear the edges, y jitters mid-band. */
@@ -148,19 +152,8 @@ const entries = computed(() => {
 })
 
 const scale = computed(() => {
-  const amounts = entries.value.map(entry => entry.amount)
-  const min = Math.min(...amounts)
-  const max = Math.max(...amounts)
-  // Populations and GDPs span orders of magnitude — a linear axis piles the
-  // world onto one pixel. Go logarithmic when the spread calls for it.
-  const logarithmic = min > 0 && max / min > 50
-  const lo = logarithmic ? Math.log10(min) : min
-  const hi = logarithmic ? Math.log10(max) : max
-  const span = hi - lo || 1
-  return (amount: number) => {
-    const v = logarithmic ? Math.log10(amount) : amount
-    return PLOT_LEFT + ((v - lo) / span) * PLOT_WIDTH
-  }
+  const at = stripScale(entries.value.map(entry => entry.amount))
+  return (amount: number) => PLOT_LEFT + at(amount) * PLOT_WIDTH
 })
 
 /** The cut rule's x, through the same (possibly log) scale as the swarm. */
@@ -217,6 +210,10 @@ const legend = computed(() => marks.value.filter(mark => mark.kind !== 'noted'))
 .stat-strip-plot {
   margin: 0;
   width: 100%;
+}
+
+.anonymous {
+  pointer-events: none;
 }
 
 .swarm {
