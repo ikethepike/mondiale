@@ -57,7 +57,13 @@
 import { MAP_PATHS } from '~~/data/map.gen'
 import type { ISOCountryCode } from '~~/types/geography.types'
 import { CONFLICT_ERAS, type ConflictField } from '~~/types/vendor/ucdp/ucdp.types'
-import { bleedBox, useMapPanTrack, useMapViewBox, WORLD_MAP_WIDTH } from '~~/lib/use-map-viewbox'
+import {
+  bleedBox,
+  useMapPanTrack,
+  useMapViewBox,
+  withinBleed,
+  WORLD_MAP_WIDTH,
+} from '~~/lib/use-map-viewbox'
 
 /**
  * A country's recorded conflict history as dots in map space, arriving one era
@@ -79,7 +85,7 @@ const props = defineProps<{
   sketch?: ISOCountryCode[]
 }>()
 
-const { viewBox } = useMapViewBox()
+const { viewBox, toScreenPercent } = useMapViewBox()
 const root = ref<HTMLElement>()
 const { boxStyle, frameStyle } = useMapPanTrack(root)
 
@@ -134,14 +140,12 @@ const abroadDots = computed(() => {
 /** One label, for the wave that's currently landing — wave centroids sit
  *  nearly on top of each other, so stacked chips would just collide. */
 const chips = computed(() => {
-  const vb = viewBox.value
   const era = props.field.eras[props.shownWaves - 1]
-  if (!vb?.w || !era || props.showChip === false) return []
+  if (!era || props.showChip === false) return []
   const [sumX, sumY] = era.points.reduce(([x, y], point) => [x + point[0], y + point[1]], [0, 0])
-  const left = ((sumX / era.points.length - vb.x) / vb.w) * 100
-  const top = ((sumY / era.points.length - vb.y) / vb.h) * 100
-  if (left < 4 || left > 96 || top < 6 || top > 94) return []
-  return [{ label: CONFLICT_ERAS[era.era] ?? '', left, top }]
+  const screen = toScreenPercent(sumX / era.points.length, sumY / era.points.length)
+  if (!screen || !withinBleed(screen)) return []
+  return [{ label: CONFLICT_ERAS[era.era] ?? '', ...screen }]
 })
 </script>
 <style lang="scss" scoped>

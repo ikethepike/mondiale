@@ -9,7 +9,6 @@
       @done="begin"
     />
 
-    <!-- The stars ride the live camera; the night skin fades them mid-gesture -->
     <NightLights :lights="lights" />
 
     <ChallengePrompt :hint="hint" :hint-tone="hintTone" :attributions="promptSources">

@@ -59,8 +59,8 @@ import type { CityNocturneChallenge } from '~~/types/challenges/final-challenge.
  *
  * The night is real map styling — `useNocturne`'s body class restyles every
  * country path's fill and stroke, so it pans and zooms with zero lag. Only the
- * city dots track the camera (NightLights), and they fade out during
- * gestures. No suggestions — the suggestion list would BE the answer sheet.
+ * city dots track the camera (NightLights). No suggestions — the suggestion
+ * list would BE the answer sheet.
  * Each lit name travels as it lands (`final-light`); the server counts that
  * record, so only the canonical names it kept in time are graded.
  */

@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="map-year-labels" aria-hidden="true">
+  <div ref="root" class="map-year-labels" :style="frameStyle" aria-hidden="true">
     <span
       v-for="chip in chips"
       :key="chip.isoCode"
@@ -25,7 +25,7 @@
 import SonarGlyph from '~/components/challenge/SonarGlyph.vue'
 import { labelAnchorFor } from '~~/lib/label-anchor'
 import { mapRegionCentre } from '~~/lib/sunset-window'
-import { useMapPanTrack, useMapViewBox } from '~~/lib/use-map-viewbox'
+import { useMapPanTrack, useMapViewBox, withinBleed } from '~~/lib/use-map-viewbox'
 import type { ISOCountryCode } from '~~/types/geography.types'
 
 /**
@@ -52,11 +52,11 @@ const props = withDefaults(
   { minGapPx: 44 }
 )
 
-const { viewBox } = useMapViewBox()
+const { viewBox, toScreenPercent } = useMapViewBox()
 // Pans between commits slide the whole layer on the compositor — the O(n²)
 // collision layout below re-runs only when the camera box actually commits.
 const root = ref<HTMLElement>()
-const { size } = useMapPanTrack(root)
+const { size, frameStyle } = useMapPanTrack(root)
 
 const chips = computed(() => {
   const vb = viewBox.value
@@ -78,9 +78,9 @@ const chips = computed(() => {
   for (const entry of props.entries) {
     const anchor = labelAnchorFor(entry.isoCode)?.point
     const centre = anchor ? { x: anchor[0], y: anchor[1] } : mapRegionCentre(entry.isoCode)
-    const left = ((centre.x - vb.x) / vb.w) * 100
-    const top = ((centre.y - vb.y) / vb.h) * 100
-    if (left < 2 || left > 98 || top < 4 || top > 96) continue
+    const screen = toScreenPercent(centre.x, centre.y)
+    if (!screen || !withinBleed(screen)) continue
+    const { left, top } = screen
 
     const px = { x: (left / 100) * width, y: (top / 100) * height }
     if (placed.some(point => Math.hypot(point.x - px.x, point.y - px.y) < props.minGapPx)) continue
