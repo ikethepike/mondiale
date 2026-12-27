@@ -6,6 +6,7 @@ import type {
   ManhuntPosition,
   ManhuntReading,
   UniqueCategoryId,
+  UniqueSheetView,
   UnmaskDossier,
   VintageOutcome,
 } from './challenges/group-modes.type'
@@ -293,12 +294,18 @@ export type ClientEventData =
       event: 'chain-ready'
     }
   | {
-      /** Unique or Bust: lock one board slot to a register entry. The pick
-       *  stays off the broadcast (presence-only) — it lands in the round's
-       *  secret blob until the reveal. A repeat on a locked slot is a no-op. */
+      /** Unique or Bust: write one board slot, or rewrite it while the board is
+       *  open. The pick stays off the broadcast (presence-only) — it lands in
+       *  the round's secret blob until the reveal. */
       event: 'submit-unique-answer'
       category: UniqueCategoryId
       id: string
+    }
+  | {
+      /** Unique or Bust: a seat asks for the words it already wrote (a reload).
+       *  Answered with a targeted 'unique-sheet'. */
+      event: 'fetch-unique-sheet'
+      round: number
     }
   | {
       /** Clean Sweep: a player dismissed their briefing card. The board's one
@@ -599,6 +606,8 @@ export type ServerEventData =
   /** Composition: one seat's own board, emitted ONLY to that seat's socket —
    *  the answer key and a rival's drops never ride a snapshot. */
   | ({ event: 'composition-board' } & CompositionBoardView)
+  /** Unique or Bust: one seat's own words, emitted ONLY to that seat's socket. */
+  | ({ event: 'unique-sheet' } & UniqueSheetView)
   /** A `final-light` the server did not keep (too late, or not the stage's),
    *  told to the lighting socket alone so its stage un-lights the name. */
   | { event: 'final-light-refused'; subject: string; name: string }

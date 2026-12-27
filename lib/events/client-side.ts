@@ -89,6 +89,7 @@ export const WATCH_SAFE_EVENTS: ClientEventData['event'][] = [
   'fetch-unmask-dossier',
   'fetch-two-truths-receipts',
   'fetch-composition-board',
+  'fetch-unique-sheet',
 ]
 
 export const useClientEvents = () => {

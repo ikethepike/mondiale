@@ -3,25 +3,26 @@ import {
   MEGACITY_MINIMUM_POPULATION,
   UNIQUE_BOARD,
   nextOpenCategory,
+  readUniqueAnswer,
   resolveUniqueCollisions,
   riverNameKey,
   uniqueBoardComplete,
   uniqueCategoryShares,
   uniqueEntriesForLetter,
+  uniqueEntryCountry,
   uniqueEntryForAnswer,
   uniqueLetterOf,
   uniqueNameKey,
   uniqueRegisters,
+  uniqueSmallerCities,
   uniqueScoresFromResults,
   uniqueUsedWordKeys,
   uniqueViableLetters,
   type UniqueAnswerSheet,
   type UniqueEntry,
 } from '~~/lib/unique-or-bust'
+import { normalizeAnswer } from '~~/lib/strings'
 import type { UniqueCategoryId, UniqueOrBustChallenge } from '~~/types/challenges/group-modes.type'
-import type { GameRules } from '~~/types/game.types'
-
-const RULES: GameRules = { regions: [], difficulty: 'normal' }
 
 const boardChallenge = (
   order: string[],
@@ -287,7 +288,7 @@ describe('uniqueUsedWordKeys', () => {
 
 describe('uniqueRegisters (generated data)', () => {
   it('fields deep pools for the classic letters in every category', async () => {
-    const registers = await uniqueRegisters(RULES)
+    const registers = await uniqueRegisters()
     for (const category of UNIQUE_BOARD) {
       expect(registers[category].length).toBeGreaterThan(20)
     }
@@ -302,7 +303,7 @@ describe('uniqueRegisters (generated data)', () => {
   })
 
   it('offers several viable letters at a full table', async () => {
-    const registers = await uniqueRegisters(RULES)
+    const registers = await uniqueRegisters()
     const letters = uniqueViableLetters(registers, 8)
     expect(letters.length).toBeGreaterThanOrEqual(5)
     expect(letters).not.toContain('x')
@@ -314,7 +315,7 @@ describe('uniqueRegisters (generated data)', () => {
   // The August 2026 audit: CITIES_PER_COUNTRY clipped "a city over a million"
   // to each country's top 12 (China held 12 of its 174) — pin the deep tail.
   it('covers million-cities far below a country top-12', async () => {
-    const registers = await uniqueRegisters(RULES)
+    const registers = await uniqueRegisters()
     for (const name of ['Qingdao', 'Harbin', 'Nagpur', 'Indore']) {
       expect(
         registers.megacity.find(entry => entry.name === name),
@@ -327,15 +328,15 @@ describe('uniqueRegisters (generated data)', () => {
   // river — merged, the variant name matches as an alias and only the
   // canonical word sits at the table.
   it('folds same-river stretch names into aliases of one canonical entry', async () => {
-    const registers = await uniqueRegisters(RULES)
+    const registers = await uniqueRegisters()
     expect(registers.river.find(entry => entry.name === 'Rhein')).toBeUndefined()
     const rhine = registers.river.find(entry => entry.name === 'Rhine')
-    expect(rhine?.aliases).toContain('Rhein')
+    expect([...(rhine?.known ?? []), ...(rhine?.aliases ?? [])]).toContain('Rhein')
     expect(riverNameKey('The Yellow River')).toBe('yellow')
   })
 
   it('files Stockholm and Sanaa under S as both capital and million-city', async () => {
-    const registers = await uniqueRegisters(RULES)
+    const registers = await uniqueRegisters()
     for (const category of ['capital', 'megacity'] as const) {
       const pool = uniqueEntriesForLetter(registers[category], 'S')
       for (const name of ['Stockholm', 'Sanaa']) {
@@ -344,5 +345,99 @@ describe('uniqueRegisters (generated data)', () => {
         expect(uniqueEntryForAnswer(registers, category, 'S', entry!.id)).toBeDefined()
       }
     }
+  })
+})
+
+describe('whole-world registers', () => {
+  it('gives every entry its own id', async () => {
+    const registers = await uniqueRegisters()
+    for (const category of UNIQUE_BOARD) {
+      const ids = registers[category].map(entry => entry.id)
+      expect(new Set(ids).size, category).toBe(ids.length)
+    }
+  })
+
+  it('places every capital and city in a country', async () => {
+    const { capital, megacity } = await uniqueRegisters()
+    for (const entry of [...capital, ...megacity]) {
+      expect(uniqueEntryCountry(entry.id), entry.name).toBeDefined()
+    }
+  })
+
+  // City-limits counts left these out: each metro is far over the line.
+  it.each([
+    'Miami',
+    'Atlanta',
+    'Boston',
+    'San Francisco',
+    'Athens',
+    'Lisbon',
+    'Hong Kong',
+    'Mecca',
+  ])('holds %s as a million-city', async name => {
+    const { megacity } = await uniqueRegisters()
+    expect(megacity.some(entry => entry.name === name)).toBe(true)
+  })
+
+  it.each(['Thames', 'Tiber', 'Jordan'])('holds the %s', async name => {
+    const { river } = await uniqueRegisters()
+    expect(river.some(entry => riverNameKey(entry.name) === riverNameKey(name))).toBe(true)
+  })
+})
+
+describe('readUniqueAnswer', () => {
+  const read = async (
+    letter: string,
+    category: UniqueCategoryId,
+    typed: string,
+    filled: UniqueCategoryId[] = []
+  ) =>
+    readUniqueAnswer({
+      registers: await uniqueRegisters(),
+      challenge: { letter, categories: UNIQUE_BOARD },
+      category,
+      filled,
+      typed,
+      smallerCities: await uniqueSmallerCities(),
+    })
+
+  it.each<[string, UniqueCategoryId, string, string]>([
+    ['R', 'capital', 'Rekjavik', 'Reykjavik'],
+    ['O', 'capital', 'Wagadugu', 'Ouagadougou'],
+    ['M', 'river', 'Missisipi', 'Mississippi'],
+    ['K', 'country', 'Kyrgistan', 'Kyrgyzstan'],
+    ['M', 'megacity', 'Marsaille', 'Marseille'],
+    ['B', 'megacity', 'Bombay', 'Bombay'],
+    ['M', 'country', 'Myanmar', 'Myanmar'],
+    ['M', 'country', 'monaco', 'Monaco'],
+  ])('%s, %s: reads "%s" as %s', async (letter, category, typed, name) => {
+    const reading = await read(letter, category, typed)
+    expect(reading.kind === 'answer' && normalizeAnswer(reading.entry.name)).toBe(
+      normalizeAnswer(name)
+    )
+  })
+
+  it('files a word under the open blank it fits', async () => {
+    expect(await read('M', 'country', 'Madrid')).toMatchObject({
+      kind: 'answer',
+      category: 'capital',
+    })
+  })
+
+  it('keeps a word in the blank being rewritten', async () => {
+    expect(await read('M', 'capital', 'Manila', ['capital'])).toMatchObject({
+      kind: 'answer',
+      category: 'capital',
+    })
+  })
+
+  it('says why a real place cannot stand', async () => {
+    expect(await read('M', 'capital', 'Paris')).toEqual({ kind: 'wrong-letter', name: 'Paris' })
+    expect(await read('U', 'megacity', 'Utrecht')).toEqual({ kind: 'too-small' })
+    expect(await read('M', 'country', 'Mississippi', ['river'])).toMatchObject({
+      kind: 'filled',
+      category: 'river',
+    })
+    expect(await read('M', 'country', 'Mars')).toEqual({ kind: 'unknown' })
   })
 })

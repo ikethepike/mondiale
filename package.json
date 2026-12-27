@@ -48,6 +48,8 @@
     "generate:changes": "bun run generators/create-change-file.ts",
     "generate:city-plans": "bun run generators/vendors/osm/create-city-plans.ts",
     "generate:cities": "bun run generators/vendors/geonames/create-cities.ts",
+    "generate:million-cities": "bun run generators/vendors/geonames/create-million-cities.ts",
+    "generate:rivers": "bun run generators/vendors/wikidata/create-rivers.ts",
     "generate:map": "bun run generators/vendors/naturalearth/create-map.ts",
     "generate:straits": "bun run generators/create-straits-file.ts",
     "generate:water": "bun run generators/vendors/naturalearth/create-water.ts && bun run generators/create-sea-lanes-file.ts",

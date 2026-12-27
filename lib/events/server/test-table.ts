@@ -194,6 +194,7 @@ export const warmDeferredModules = () =>
   Promise.all([
     import('~~/lib/challenges/final-challenge'),
     import('~~/lib/sunset-window'),
+    import('~~/lib/capitals'),
     import('~~/lib/charts'),
     import('~~/lib/empires'),
     import('~~/lib/migration'),
@@ -209,7 +210,9 @@ export const warmDeferredModules = () =>
     import('~~/data/flag-meanings.gen'),
     import('~~/data/map-hd.gen'),
     import('~~/data/map.gen'),
+    import('~~/data/million-cities.gen'),
     import('~~/data/recognition.gen'),
+    import('~~/data/rivers.gen'),
     import('~~/data/water-facts.gen'),
     import('~~/data/water.gen'),
   ])

@@ -40,7 +40,7 @@
 </template>
 <script lang="ts" setup>
 import { clamp } from '~~/lib/number'
-import { editDistance, normalizeAnswer } from '~~/lib/strings'
+import { editDistance, normalizeAnswer, typoBudget } from '~~/lib/strings'
 import { listScrollTop, useIsCoarsePointer } from '~~/lib/use-viewport'
 
 /**
@@ -81,6 +81,11 @@ const props = defineProps({
     type: Function as PropType<(value: string) => string>,
     default: (value: string) => normalizeAnswer(value),
   },
+  /** Overrides the box's own matching on submit; undefined falls out as a miss. */
+  resolve: {
+    type: Function as PropType<(typed: string) => SuggestOption | undefined>,
+    default: undefined,
+  },
   /** Show the live suggestion list. Off = type from memory, submit to find out. */
   suggest: {
     type: Boolean,
@@ -88,9 +93,14 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits<{ pick: [option: SuggestOption]; miss: [input: string] }>()
+const emit = defineEmits<{
+  pick: [option: SuggestOption]
+  miss: [input: string]
+  typed: [value: string]
+}>()
 
 const query = ref('')
+watch(query, value => emit('typed', value))
 const input = ref<HTMLInputElement>()
 const list = ref<HTMLUListElement>()
 
@@ -170,7 +180,7 @@ const pick = (option: SuggestOption) => {
  *  no substring hit): the same length-scaled budget as country search —
  *  short words earn no edits, so prefix-fishing never lands. */
 const fuzzyMatch = (needle: string): SuggestOption | undefined => {
-  const budget = needle.length >= 7 ? 2 : needle.length >= 4 ? 1 : 0
+  const budget = typoBudget(needle.length)
   if (!budget) return undefined
   let best: { option: SuggestOption; distance: number } | undefined
   for (const { option, keys } of keyed.value) {
@@ -184,11 +194,15 @@ const fuzzyMatch = (needle: string): SuggestOption | undefined => {
   return best?.option
 }
 
-const submitTyped = () => {
-  if (!query.value.trim()) return
+const matchTyped = (): SuggestOption | undefined => {
   const needle = props.normalize(query.value)
   const exact = keyed.value.find(({ keys }) => keys.some(key => key === needle))?.option
-  const choice = exact ?? highlighted.value ?? fuzzyMatch(needle)
+  return exact ?? highlighted.value ?? fuzzyMatch(needle)
+}
+
+const submitTyped = () => {
+  if (!query.value.trim()) return
+  const choice = props.resolve ? props.resolve(query.value) : matchTyped()
   if (!choice) {
     emit('miss', query.value)
     return
@@ -205,6 +219,8 @@ defineExpose({
     if (options?.auto && isCoarsePointer.value) return
     input.value?.focus()
   },
+  /** Mark what was typed, so the next keystroke replaces it. */
+  select: () => input.value?.select(),
 })
 </script>
 <style lang="scss" scoped>

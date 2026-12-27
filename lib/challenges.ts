@@ -511,7 +511,7 @@ const getUniqueOrBustChallenge = async ({
   // Pre-filtered by the mix too — see the note in getManhuntChallenge.
   if (contenders.length < (MINIMUM_TABLE_BY_KIND['unique-or-bust'] ?? 0)) return undefined
 
-  const registers = await uniqueRegisters(game)
+  const registers = await uniqueRegisters()
   const letters = uniqueViableLetters(registers, contenders.length + UNIQUE_LETTER_SLACK)
   const letter = sample(letters)
   if (!letter) return undefined

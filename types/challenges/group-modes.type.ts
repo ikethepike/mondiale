@@ -1213,12 +1213,18 @@ export interface UniqueOrBustChallenge {
   state: UniqueOrBustState
 }
 
+/** One seat's own live sheet, as its socket receives it: entry ids by blank. */
+export interface UniqueSheetView {
+  round: number
+  picks: Partial<Record<UniqueCategoryId, string>>
+}
+
 /** One distinct answer in the reveal's collision grid. */
 export interface UniqueBoardCell {
   /** Collision key: the normalized answer name (uniqueNameKey). */
   key: string
-  /** Register entry id of the first locker's pick — for `country` and
-   *  `capital` cells this is the ISO code, so reveals can wear the flag. */
+  /** Register entry id of the first locker's pick — for every category but
+   *  `river` it leads with the ISO code, so reveals can wear the flag. */
   id: string
   /** Display name as the first locker's register spells it. */
   name: string
@@ -1233,7 +1239,7 @@ export interface UniqueOrBustState extends BriefingState {
   deadline: number
   /** Participants at the deal. */
   order: string[]
-  /** Slots each player has locked — presence only; the words stay in the
+  /** Slots each player has written — presence only; the words stay in the
    *  round's secret blob until the reveal. */
   locked: { [playerId: string]: UniqueCategoryId[] }
   /** The collision grid, filled at resolve — the answers' first and only

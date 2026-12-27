@@ -6,6 +6,7 @@ import { compareStandings } from '~~/lib/player'
 import { previewOn } from '~~/lib/seat-view'
 import type {
   CompositionBoardView,
+  UniqueSheetView,
   ManhuntPosition,
   ManhuntReading,
   UnmaskDossier,
@@ -102,6 +103,9 @@ interface GameStoreState {
   /** This seat's Composition boards, by game and round — from the targeted
    *  'composition-board' emit, never a snapshot. */
   compositionBoards: Record<string, CompositionBoardView>
+  /** This seat's Unique or Bust words, by game and round — from the targeted
+   *  'unique-sheet' emit, never a snapshot. */
+  uniqueSheets: Record<string, UniqueSheetView>
   /** Gauntlet stage names the server refused as too late, by subject — from
    *  the targeted 'final-light-refused' emit; the stage un-lights them. */
   refusedLights: Record<string, string[]>
@@ -303,6 +307,7 @@ export const useGameStore = defineStore('game', {
     unmaskDossiers: {},
     twoTruthsReceipts: {},
     compositionBoards: {},
+    uniqueSheets: {},
     refusedLights: {},
     socket: undefined,
     rejected: false,

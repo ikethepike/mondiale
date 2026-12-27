@@ -54,6 +54,7 @@ import {
   BOT_TUTORIAL_MS,
   BOT_UNIQUE_BASE_MS,
   BOT_UNIQUE_JITTER_MS,
+  BOT_UNIQUE_REACH,
   BOT_UNIQUE_STAGGER_MS,
   BOT_UNTIMED_THINK_JITTER_MS,
   BOT_UNTIMED_THINK_MS,
@@ -1125,8 +1126,12 @@ const dispatchUniqueAnswer = (ctx: EngineContext, playerId: string, category: Un
     const challenge = currentUniqueOrBust(fresh)
     if (!challenge || challenge.state.briefing || challenge.state.finished) return
     if (challenge.state.locked[playerId]?.includes(category)) return
-    const registers = await uniqueRegisters(fresh)
-    const pool = uniqueEntriesForLetter(registers[category], challenge.letter)
+    const registers = await uniqueRegisters()
+    // Best-known first, cut before the rivers nobody at a table would name.
+    const pool = uniqueEntriesForLetter(registers[category], challenge.letter).slice(
+      0,
+      BOT_UNIQUE_REACH
+    )
     if (!pool.length) return
     // NEVER the answer-sheet side key: the sheet is hidden from rivals so
     // nobody can dodge a collision they cannot see, and a bot reading it
