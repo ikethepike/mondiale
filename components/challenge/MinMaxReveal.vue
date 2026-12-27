@@ -48,7 +48,8 @@ import {
   FINAL_STAT_LABELS,
   MINMAX_REVEAL_ROWS,
 } from '~~/lib/challenges/final-challenge'
-import { rankedBarWidths } from '~~/lib/charts'
+import { getChallengeDetails } from '~~/lib/challenges'
+import { duelBarWidths } from '~~/lib/charts'
 import { countryName } from '~~/lib/country'
 import { formatAmount, formatOrdinal } from '~~/lib/number'
 import { boardLabel } from '~~/lib/variant'
@@ -99,7 +100,10 @@ const subtitle = computed(() => {
 
 const rows = computed(() => {
   const shown = extremeEnd.value
-  const widths = rankedBarWidths(shown.map(entry => entry.amount.amount))
+  const widths = duelBarWidths(
+    shown.map(entry => entry.amount.amount),
+    getChallengeDetails(props.challenge.accessorId).scale
+  )
   return shown.map((entry, index) => ({
     isoCode: entry.isoCode,
     place: index + 1,

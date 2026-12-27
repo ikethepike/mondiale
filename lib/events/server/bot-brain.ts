@@ -1427,7 +1427,7 @@ export const finalAnswerFor = async (
     }
     case 'min-challenge':
     case 'max-challenge': {
-      const pick = iso(question.country)
+      const pick = iso(question.country, question.lineup)
       return pick ? { _type: question._type, isoCode: pick } : undefined
     }
     case 'language-challenge': {

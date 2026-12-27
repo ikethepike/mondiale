@@ -1,3 +1,4 @@
+import { DUEL_RACE_MS } from '~~/lib/gate-timing'
 import {
   FINAL_QUESTION_CAP_MS,
   finalOpeningMs,
@@ -12,6 +13,22 @@ import type { SeatCursor } from '~~/types/seat.types'
 
 /** The camera's flight onto a map stage before its clock starts running. */
 export const FINAL_STAGE_LEAD_MS = 1500
+
+/** The podium's race to the real values, then time to read them. */
+export const PODIUM_REVEAL_MS = DUEL_RACE_MS + 1700
+
+/** The stat question answered on a podium of flags; undefined when the map answers. */
+export const podiumOf = (item: FinalChallengeItem | undefined) =>
+  (item?._type === 'min-challenge' || item?._type === 'max-challenge') && item.lineup
+    ? { accessorId: item.accessorId, lineup: item.lineup }
+    : undefined
+
+/** `gateVerdictLeadMs` for the gauntlet: how long the question plays its own
+ *  verdict before the result card. An unanswered one has nothing to play. */
+export const finalVerdictLeadMs = (
+  item: FinalChallengeItem | undefined,
+  answered: boolean
+): number => (answered && podiumOf(item) ? PODIUM_REVEAL_MS : 0)
 
 /** The clock a gauntlet stage paces and draws itself, or undefined for a
  *  question that only runs against the shared answer cap. */

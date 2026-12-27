@@ -58,8 +58,9 @@ const PARTY_LOGO_FLOOR = 640
 // rows — no party holds a Wikidata entity because, in several, no party is
 // legal. The ceiling rose from 6 with the polity swap because the roster now
 // covers 196 countries rather than 192: more of the world is described, so
-// more of the genuinely partyless world is visible.
-const BLANK_COUNTRY_CEILING = 10
+// more of the genuinely partyless world is visible. Libya and Micronesia, both
+// seating only independents, took it to 12.
+const BLANK_COUNTRY_CEILING = 12
 const PARTY_GROUPING_FLOOR = 420
 // Some chambers really are mostly independents (Kuwait bans parties outright),
 // so a few thin joins are honest; a jump means the name-matching broke.

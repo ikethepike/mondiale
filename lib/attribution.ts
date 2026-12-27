@@ -316,8 +316,8 @@ export const SOURCES: Record<SourceId, Source> = {
   polity: {
     provider: 'polity',
     title: 'polity',
-    url: 'https://kodwerk-ab.github.io/polity/v1/polity.json',
-    edition: 'v1',
+    url: 'https://kodwerk-ab.github.io/polity/v2/polity.json',
+    edition: 'v2',
     license: 'ODbL-1.0',
   },
   'cia-world-leaders': {
