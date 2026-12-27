@@ -227,4 +227,21 @@ describe('spent option picks live on the seat', () => {
       trendBackingPay(LONG_RUN, { isoCode: 'BD', at: 1 })
     )
   })
+
+  it('pays an absent Long Run seat off its recorded backing, and nothing without one', async () => {
+    const game = buildGame([onRound()], LONG_RUN)
+    const settle = (spent?: string[]) =>
+      gradeGroupAnswer({
+        game,
+        round: game.rounds[0]!,
+        playerId: 'a',
+        submission: ABSENT_SUBMISSION,
+        seat: { ...game.players.a!.cursor, spent },
+        absent: true,
+      })
+    const backed = await settle(['KR@0.0000', 'BD@0.2500'])
+    expect(backed.scoring.scored).toBe(trendBackingPay(LONG_RUN, { isoCode: 'BD', at: 0.25 }))
+    expect(backed.answer.submitted).toEqual(['BD'])
+    expect((await settle()).scoring).toEqual({ scored: 0, maximum: 20 })
+  })
 })

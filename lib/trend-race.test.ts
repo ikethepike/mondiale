@@ -10,6 +10,7 @@ import {
   trendRaceChange,
   trendRaceOrder,
   trendRacePosition,
+  trendRaceSpan,
   trendRaceTrail,
 } from '~~/lib/trend-race'
 import type { TrendSeries } from '~~/lib/trends'
@@ -54,6 +55,16 @@ describe('the drawn line', () => {
     expect(trail.at(-1)![1]).toBe(trendRaceChange(SERIES, WINDOW, 1995))
   })
 
+  it('cuts a series to the raced window with the ends the race was run on', () => {
+    const span = trendRaceSpan(SERIES, WINDOW)
+    expect(span).toEqual([
+      [1985, 15],
+      [1990, 20],
+      [2000, 0],
+    ])
+    expect(span.at(-1)![1] - span[0]![1]).toBe(trendRaceChange(SERIES, WINDOW, 2000))
+  })
+
   it('orders a falling race by the deepest fall', () => {
     const field = [{ change: -2 }, { change: -9 }, { change: -5 }]
     expect(trendRaceOrder(field, 'fallen').map(({ change }) => change)).toEqual([-9, -5, -2])
@@ -74,6 +85,7 @@ describe('backings', () => {
     expect(trendBackingPay(POT, { isoCode: 'TR', at: 0 })).toBe(0)
     expect(trendBackingPay(POT, { isoCode: 'SE', at: 0 })).toBe(0)
     expect(trendBackingPay(POT, undefined)).toBe(0)
+    expect(trendBackingPay({ ...POT, maximumPoints: 22 }, { isoCode: 'KR', at: 0 })).toBe(7)
   })
 
   it('survives the record, keeps the newest, and drops what it cannot read', () => {

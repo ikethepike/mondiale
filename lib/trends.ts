@@ -508,7 +508,7 @@ export const formatTrendValue = (
 export const formatTrendChange = (change: number, metric: TrendMetricId): string => {
   const { unit } = TREND_METRICS[metric]
   const currency = PREFIX_UNITS.has(unit)
-  const sign = change < 0 ? '−' : '+'
+  const sign = change < 0 ? '−' : change > 0 ? '+' : ''
   const size = Math.abs(change)
   const figure =
     currency || size >= 1000

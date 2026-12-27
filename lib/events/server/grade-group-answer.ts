@@ -73,7 +73,8 @@ export const ABSENT_SUBMISSION: GroupSubmission = { ranking: [] }
  * and a force-settled absence can never be scored by different rules.
  *
  * `absent` marks a seat the round is settling without an answer: the mode's
- * `correct` set is still graded in for the scorecard, but the pay is zero —
+ * `correct` set is still graded in for the scorecard, but the pay is zero
+ * (unless The Long Run's record already holds the seat's backing) —
  * an empty submission only counts as a correct play (no-mans-land's Bir
  * Tawil) when a live player actually locked it in.
  *
@@ -574,7 +575,9 @@ export const gradeGroupAnswer = async ({
     }
   }
 
-  if (absent) scoring = { scored: 0, maximum: scoring.maximum }
+  // A recorded backing IS the answer: a seat whose phone locked mid-race has
+  // nothing left to send, so only a seat that never backed settles at zero.
+  if (absent && !answer.backings?.length) scoring = { scored: 0, maximum: scoring.maximum }
 
   if (landedAt !== undefined && !absent) answer = { ...answer, buzzAt: landedAt }
 

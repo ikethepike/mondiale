@@ -284,6 +284,7 @@ export const SCORECARD_REVEALS: Partial<Record<RoundChallengeKind, ScorecardReve
               options: challenge.standings,
               answer: challenge.standings[0],
               picked: answers.submitted?.[0],
+              window: challenge.windowEndYear ? challenge : undefined,
               ...(playerId === viewerId
                 ? {}
                 : { pickLabel: `${playerDisplayName(players[playerId])}'s pick` }),

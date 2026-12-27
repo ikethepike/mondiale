@@ -96,9 +96,16 @@ let frame: number | undefined
 const run = () => {
   livePosition.value =
     props.startsAt === undefined ? 0 : trendRacePosition(readServerNow() - props.startsAt)
-  if (!props.settled) frame = requestAnimationFrame(run)
+  frame = props.settled ? undefined : requestAnimationFrame(run)
 }
 onMounted(run)
+// The booth can turn from a finished seat to one still racing.
+watch(
+  () => props.settled,
+  settled => {
+    if (!settled && frame === undefined) run()
+  }
+)
 onBeforeUnmount(() => frame !== undefined && cancelAnimationFrame(frame))
 
 const plot = ref<HTMLElement>()

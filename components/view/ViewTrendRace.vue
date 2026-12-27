@@ -89,7 +89,10 @@
             :total="challenge.durationSeconds"
           />
           <p>
-            <template v-if="held">
+            <template v-if="gameStore.watching && !held">
+              Backings stay sealed until the finish.
+            </template>
+            <template v-else-if="held">
               <strong>{{ countryName(held.isoCode) }}</strong> pays {{ payFor(held.at) }} if it
               wins.
               <span class="now">Switching now: {{ payFor(position) }}</span>
@@ -100,7 +103,7 @@
             </template>
           </p>
         </div>
-        <div class="options card-options">
+        <div class="options card-options" :class="{ even: runners.length === 4 }">
           <button
             v-for="runner in runners"
             :key="runner.isoCode"
@@ -108,7 +111,7 @@
             :class="{ held: runner.isoCode === held?.isoCode }"
             type="button"
             :aria-pressed="runner.isoCode === held?.isoCode"
-            :disabled="gameStore.watching || !started || !!pending"
+            :disabled="gameStore.watching || !started"
             @click="back(runner.isoCode)"
           >
             <CountryTileFlag class="option-flag" :country="getCountry(runner.isoCode)" />
@@ -140,10 +143,10 @@ import { TRENDS } from '~~/lib/trends-data'
 import {
   readTrendBackings,
   trendAmountAt,
-  trendBackingWorth,
   trendRaceChange,
   trendRacePosition,
   trendRaceYear,
+  trendWinnerPay,
   type TrendBacking,
 } from '~~/lib/trend-race'
 import { useFooterBerth } from '~~/lib/use-footer-berth'
@@ -212,8 +215,7 @@ const runners = computed(() => {
   })
 })
 
-const payFor = (at: number) =>
-  Math.round((challenge.value?.maximumPoints ?? 0) * trendBackingWorth(at))
+const payFor = (at: number) => trendWinnerPay(challenge.value?.maximumPoints ?? 0, at)
 
 /** A tap on its way to the server's record. */
 const pending = ref<TrendBacking>()
@@ -254,7 +256,8 @@ const outcomeLine = computed(() => {
   const place = active.standings.indexOf(held.value.isoCode) + 1
   if (place === 1)
     return `It moved furthest from ${active.windowStartYear} to ${active.windowEndYear}.`
-  return `${countryName(held.value.isoCode)}, backed from ${backedYear.value}, finished ${formatOrdinal(place)}.`
+  const finish = `${countryName(held.value.isoCode)}, backed from ${backedYear.value}, finished ${formatOrdinal(place)}`
+  return place === 2 ? `${finish} and still pays a little.` : `${finish}.`
 })
 
 const finishers = computed(() => {
@@ -432,6 +435,10 @@ const finishers = computed(() => {
   .options {
     gap: 0.6rem;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    &.even {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .option {

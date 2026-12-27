@@ -65,10 +65,12 @@ const PROSE_SCALES = [
   [1e6, 'million'],
 ] as const
 
-/** The decimals a figure is worth at its size: 675, 23.6, 0.44. */
+/** The decimals a figure is worth at its size: 675, 23.6, 0.44, 0.012. */
 export const steadyDecimals = (value: number): number => {
   const size = Math.abs(value)
-  return size >= 100 ? 0 : size >= 1 ? 1 : 2
+  if (size === 0 || size >= 100) return 0
+  if (size >= 1) return 1
+  return size >= 0.1 ? 2 : 3
 }
 
 export const steadyRound = (value: number): number => Number(value.toFixed(steadyDecimals(value)))

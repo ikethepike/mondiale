@@ -27,7 +27,7 @@ export interface TrendBacking {
   at: number
 }
 
-type TrendRaceWindow = Pick<TrendRaceChallenge, 'windowStartYear' | 'windowEndYear'>
+export type TrendRaceWindow = Pick<TrendRaceChallenge, 'windowStartYear' | 'windowEndYear'>
 
 /** How far the race has run, 0 on the start line and 1 at the finish. */
 export const trendRacePosition = (elapsedMs: number): number =>
@@ -53,19 +53,31 @@ export const trendRaceChange = (
   year: number
 ): number => trendAmountAt(series, year) - trendAmountAt(series, window.windowStartYear)
 
+/** A series cut to the raced window (up to `year`), its ends read off the line. */
+export const trendRaceSpan = (
+  series: TrendSeries,
+  window: TrendRaceWindow,
+  year = window.windowEndYear
+): TrendSeries => {
+  const inner = series.filter(
+    ([pointYear]) => pointYear > window.windowStartYear && pointYear < year
+  )
+  return [
+    [window.windowStartYear, trendAmountAt(series, window.windowStartYear)],
+    ...inner,
+    [year, trendAmountAt(series, year)],
+  ]
+}
+
 /** The line a runner has drawn by `year`, as change since the start. */
 export const trendRaceTrail = (
   series: TrendSeries,
   window: TrendRaceWindow,
   year: number
 ): TrendSeries => {
-  const inner = series
-    .map(([pointYear]) => pointYear)
-    .filter(pointYear => pointYear > window.windowStartYear && pointYear < year)
-  return [window.windowStartYear, ...inner, year].map(pointYear => [
-    pointYear,
-    trendRaceChange(series, window, pointYear),
-  ])
+  const span = trendRaceSpan(series, window, year)
+  const [, start] = span[0]
+  return span.map(([pointYear, amount]) => [pointYear, amount - start])
 }
 
 /** The field by ground covered in the raced direction, furthest first. */
@@ -97,17 +109,21 @@ export const readTrendBackings = (spent: readonly string[] | undefined): TrendBa
       : []
   })
 
+/** What a backing made at `at` pays if its country wins. */
+export const trendWinnerPay = (maximumPoints: number, at: number): number =>
+  clampScore(maximumPoints * trendBackingWorth(at), maximumPoints)
+
 /** What one backing pays if the race ends as it is dealt. */
 export const trendBackingPay = (
   challenge: Pick<TrendRaceChallenge, 'standings' | 'maximumPoints'>,
   backing: TrendBacking | undefined
 ): number => {
-  const place = backing ? challenge.standings.indexOf(backing.isoCode) : -1
-  const share = place === 0 ? 1 : place === 1 ? TREND_RACE_TUNING.runnerUpShare : 0
-  return backing
-    ? clampScore(
-        challenge.maximumPoints * share * trendBackingWorth(backing.at),
-        challenge.maximumPoints
-      )
-    : 0
+  if (!backing) return 0
+  const place = challenge.standings.indexOf(backing.isoCode)
+  if (place === 0) return trendWinnerPay(challenge.maximumPoints, backing.at)
+  if (place !== 1) return 0
+  return clampScore(
+    challenge.maximumPoints * TREND_RACE_TUNING.runnerUpShare * trendBackingWorth(backing.at),
+    challenge.maximumPoints
+  )
 }

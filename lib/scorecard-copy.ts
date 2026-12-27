@@ -211,6 +211,8 @@ export const scorecardLabels = (context: ScorecardCopyContext): ScorecardLabels 
         return { submitted: 'Your Answer', correct: 'The Country' }
       case 'flag-palette':
         return { submitted: 'Your Answer', correct: 'The Country' }
+      case 'trend-race':
+        return { submitted: 'Your Backing', correct: 'The Winner' }
       case 'lay-of-the-land': {
         const family =
           context.challenge && isChallengeOfType(context.challenge, 'water-blitz-challenge')
