@@ -16,6 +16,7 @@ import type { ManhuntChallenge } from '~~/types/challenges/group-modes.type'
 import type { Game } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
 import { armBotPump, forgetBotStateForTests } from './bot-brain'
+import { drawLabel, setDrawSource } from './draws'
 import { rearmManhunt, startManhunt } from './manhunt-beats'
 import { dropArmedTimersForTests } from './seat-cursor'
 import { testSeat } from './test-seat'
@@ -82,14 +83,20 @@ const despotAt = async (table: TestTable) => {
   return trail[trail.length - 1]
 }
 
-/** A seeded table with the briefing dismissed and the first beat running. */
+/** A seeded table with the briefing dismissed and the first beat running. A
+ *  test that sends detectives to named countries must name its `hideout` too,
+ *  or a random deal can put the despot under one of them. */
 const openChase = async (
   game = buildGame(),
-  options: Parameters<typeof createTestTable>[1] = {}
+  { hideout, ...options }: Parameters<typeof createTestTable>[1] & { hideout?: ISOCountryCode } = {}
 ) => {
   const table = await createTestTable(game, options)
   const fresh = await table.read()
+  if (hideout) {
+    setDrawSource(label => (label === drawLabel.manhuntSeed() ? { value: hideout } : undefined))
+  }
   await startManhunt(table.ctx(DESPOT), fresh, latestChallengeOfType(fresh, 'manhunt-challenge')!)
+  setDrawSource(undefined)
   await table.redis.set(fresh.id, fresh)
   for (const id of [DESPOT, ...DETECTIVES]) await table.send(id, { event: 'manhunt-ready' })
   return table
@@ -124,6 +131,7 @@ describe('the Despot beat engine', () => {
     table = undefined
     dropArmedTimersForTests()
     forgetBotStateForTests()
+    setDrawSource(undefined)
     vi.useRealTimers()
     vi.unstubAllEnvs()
   })
@@ -168,7 +176,7 @@ describe('the Despot beat engine', () => {
   })
 
   it('captures on a stakeout of the hideout and scores the table', async () => {
-    table = await openChase()
+    table = await openChase(buildGame(), { hideout: 'DE' })
     const at = await despotAt(table)
     const { state } = await manhuntOf(table)
     await table.send('a', { event: 'submit-manhunt-claim', isoCode: at, turn: state.turn })
@@ -209,7 +217,7 @@ describe('the Despot beat engine', () => {
   })
 
   it('answers a ping privately and lets it share a country with a stakeout', async () => {
-    table = await openChase()
+    table = await openChase(buildGame(), { hideout: 'DE' })
     const at = await despotAt(table)
     const { state } = await manhuntOf(table)
     await table.send('a', { event: 'submit-manhunt-ping', isoCode: 'FR', turn: state.turn })
