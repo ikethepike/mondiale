@@ -10,12 +10,24 @@
         <VariantPicker />
 
         <nav class="pane-content">
-          <ButtonFilled class="start-button">
+          <ButtonLine v-if="heldRoom" element="NuxtLink" :to="`/room/${heldRoom}`" class="wide">
+            <span
+              >Back to <strong>{{ heldRoom }}</strong></span
+            >
+          </ButtonLine>
+          <ButtonFilled class="start-button" :disabled="!online">
             <div class="button-content">
               <span>Create Game</span>
               <img src="~/assets/icons/arrow-right.svg" />
             </div>
           </ButtonFilled>
+          <p v-if="!online" class="side-doors" role="status">
+            You're offline. <NuxtLink to="/atlas">Explore the atlas</NuxtLink>
+          </p>
+          <p v-else class="side-doors">
+            <a href="/?join" @click.prevent="joining = true">Join a game</a>
+            <button v-if="installRoute" type="button" @click="onInstall">Install the app</button>
+          </p>
         </nav>
       </form>
     </article>
@@ -37,11 +49,21 @@
         <span class="flag" v-html="deployFlag.svg" />
       </NuxtLink>
     </footer>
+
+    <JoinRoomModal v-if="joining" @close="joining = false" />
+    <InstallStepsModal v-if="showInstallSteps" @close="showInstallSteps = false" />
   </main>
 </template>
 <script lang="ts" setup>
+import InstallStepsModal from '~/components/modal/InstallStepsModal.vue'
+import JoinRoomModal from '~/components/modal/JoinRoomModal.vue'
 import { forgeFlag } from '~~/lib/flags/forge'
+import { lastRoom } from '~~/lib/last-room'
 import { newRoomPath } from '~~/lib/room-name'
+import { useInstall } from '~~/lib/use-install'
+import { useOnline } from '~~/lib/use-online'
+import { usePageMeta } from '~~/lib/use-page-meta'
+
 const router = useRouter()
 const currentYear = new Date().getFullYear()
 const { commitHash } = useRuntimeConfig().public
@@ -51,6 +73,25 @@ definePageMeta({
   pageTransition: {
     name: 'start',
   },
+})
+
+usePageMeta({ path: '/' })
+
+const online = useOnline()
+const joining = ref(false)
+const showInstallSteps = ref(false)
+const heldRoom = ref<string>()
+const { route: installRoute, install } = useInstall()
+
+const onInstall = () => {
+  if (installRoute.value === 'steps') showInstallSteps.value = true
+  else void install()
+}
+
+// Read after hydration: the page is prerendered, and none of this is known then.
+onMounted(() => {
+  heldRoom.value = lastRoom()
+  joining.value = 'join' in router.currentRoute.value.query
 })
 
 const onSubmit = (event: Event) => {
@@ -116,8 +157,31 @@ header {
 }
 
 nav {
-  gap: 2rem;
+  gap: 1.4rem;
   display: flex;
+  flex-flow: column nowrap;
+}
+.wide {
+  width: 100%;
+}
+.side-doors {
+  gap: 2.4rem;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  font-size: 1.4rem;
+
+  a,
+  button {
+    padding: 0.6rem 0;
+    border: none;
+    font: inherit;
+    cursor: pointer;
+    background: none;
+    color: var(--text-color);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
 }
 .start-button {
   width: 100%;

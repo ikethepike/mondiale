@@ -1,10 +1,10 @@
 import type { Redis } from '@upstash/redis'
+import { GAME_STATE_TTL_SECONDS } from '~~/lib/game-ttl'
 import { SERVER_CONTROLLED_CAPS } from '~~/lib/round-beats'
 import { seatInvariantViolations, type SeatViolation } from '~~/lib/seat-invariants'
 import type { Game } from '~~/types/game.types'
 import {
   enqueueGameTask,
-  GAME_STATE_TTL_SECONDS,
   isDraining,
   useServerSideEvents,
   type GameServer,

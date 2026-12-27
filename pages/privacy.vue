@@ -15,6 +15,16 @@
     <p class="lead">That's the entire policy.</p>
   </StaticPage>
 </template>
+<script lang="ts" setup>
+import { usePageMeta } from '~~/lib/use-page-meta'
+
+usePageMeta({
+  path: '/privacy',
+  title: 'Privacy',
+  description:
+    "Mondiale doesn't track you. No accounts, no analytics, no ads, no tracking cookies.",
+})
+</script>
 <style lang="scss" scoped>
 .lead {
   margin-bottom: 2rem;

@@ -1,4 +1,10 @@
 import { execSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { build } from 'vite'
+import { SHELL_PAGES } from './lib/service-worker-policy'
+import { SITE_NAME, SITE_TITLE, SITE_URL } from './lib/site'
 
 // Baked in at build time for /health. In Docker the .git dir is excluded, so
 // the SHA arrives via the GIT_SHA build arg (see Dockerfile + deploy script);
@@ -13,6 +19,7 @@ const commitHash = (() => {
     return 'unknown'
   }
 })()
+const buildTime = new Date().toISOString()
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -26,8 +33,18 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: 'Mondiale',
+      htmlAttrs: { lang: 'en' },
+      title: SITE_TITLE,
       meta: [
+        // Only a page that calls usePageMeta is meant to be found; the dev harnesses never do.
+        { name: 'robots', content: 'noindex' },
+        { name: 'application-name', content: SITE_NAME },
+        { name: 'apple-mobile-web-app-title', content: SITE_NAME },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
+        { name: 'format-detection', content: 'telephone=no' },
+        { name: 'color-scheme', content: 'light' },
         {
           // maximum-scale=1 suppresses the input-focus auto-zoom; iOS still
           // honours user pinch gestures despite it (accessibility override),
@@ -135,7 +152,39 @@ export default defineNuxtConfig({
     debugToken: '',
     public: {
       commitHash,
-      buildTime: new Date().toISOString(),
+      buildTime,
+      // NUXT_PUBLIC_SITE_URL
+      siteUrl: SITE_URL,
+    },
+  },
+  hooks: {
+    async 'nitro:build:public-assets'(nitro) {
+      const { publicDir } = nitro.options.output
+      // Prerendered pages inline their own styles, so their HTML never names these files.
+      const pageNames = SHELL_PAGES.map(page => page.slice(1) || 'index')
+      const pageStyles = readdirSync(join(publicDir, '_nuxt'))
+        .filter(file => file.endsWith('.css') && pageNames.includes(file.split('.')[0]))
+        .map(file => `/_nuxt/${file}`)
+      await build({
+        configFile: false,
+        publicDir: false,
+        logLevel: 'warn',
+        resolve: { alias: { '~~': fileURLToPath(new URL('.', import.meta.url)) } },
+        define: {
+          __BUILD_VERSION__: JSON.stringify(`${commitHash}-${buildTime}`),
+          __PAGE_STYLES__: JSON.stringify(pageStyles),
+        },
+        build: {
+          outDir: publicDir,
+          emptyOutDir: false,
+          lib: {
+            entry: fileURLToPath(new URL('./service-worker/index.ts', import.meta.url)),
+            formats: ['iife'],
+            name: 'serviceWorker',
+            fileName: () => 'sw.js',
+          },
+        },
+      })
     },
   },
   nitro: {

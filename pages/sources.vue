@@ -42,6 +42,13 @@ import {
   type ProviderId,
   type SourceId,
 } from '~~/lib/attribution'
+import { usePageMeta } from '~~/lib/use-page-meta'
+
+usePageMeta({
+  path: '/sources',
+  title: 'Sources',
+  description: 'The open data behind every fact, map and photograph in Mondiale.',
+})
 
 // Logos live beside each other; the registry names the file, the bundler
 // resolves it — so a new provider needs no edit here.
