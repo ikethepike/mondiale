@@ -392,7 +392,7 @@ footer {
   }
 }
 
-@media screen and (min-width: above($tablet)) and (max-height: $low) {
+@media screen and #{$laptop-window} {
   .clue-list {
     gap: 0.8rem;
     padding: 0 1.6rem;
@@ -443,7 +443,6 @@ footer {
   }
 }
 
-// Too short for two rows: the newest clue leads, as on a phone.
 @media screen and (min-width: above($tablet)) and (max-height: $short) {
   .clue-card {
     order: var(--depth);
@@ -528,12 +527,8 @@ footer {
     order: -1;
     grid-column: 1 / -1;
   }
-  // The finale goes full-bleed on phones — the 84vw plate deliberately
-  // breaks past the card's border for the reveal-scale moment; only the
-  // height compacts for the shorter viewport.
   .photo-clue .photo-clue-stage {
     flex: none;
-    width: 84vw;
     height: min(34dvh, 30rem);
   }
 }

@@ -11,8 +11,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The value of everything a country produces in a year, divided by its population — measured at purchasing power parity, so the figure reflects what money actually buys locally rather than exchange rates.',
     markers: {
-      most: 'highest GDP',
-      least: 'lowest GDP',
+      most: 'highest GDP per head',
+      least: 'lowest GDP per head',
     },
   },
   'economics.militarySpending': {
@@ -222,8 +222,8 @@ const CHALLENGE_DETAILS: {
     phrasing: 'Rank these countries by number of doctors per capita',
     definition: 'Practising physicians per 1,000 people.',
     markers: {
-      most: 'most doctors',
-      least: 'fewest doctors',
+      most: 'most doctors per head',
+      least: 'fewest doctors per head',
     },
   },
   'health.hospitalBeds': {
@@ -232,8 +232,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Hospital beds per 1,000 people — all inpatient beds, including long-term care, not just acute or intensive care.',
     markers: {
-      most: 'most beds',
-      least: 'fewest beds',
+      most: 'most beds per head',
+      least: 'fewest beds per head',
     },
   },
   'health.accessToContraceptives': {
@@ -292,8 +292,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'The year same-sex marriage became legal nationwide. Countries where it isn’t legal don’t appear in the round.',
     markers: {
-      most: 'latest',
-      least: 'earliest',
+      most: 'latest marriage law',
+      least: 'earliest marriage law',
     },
   },
   // Individual challenges
@@ -638,8 +638,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Kilograms of meat available per person per year at retail, from food-supply accounts — includes what gets wasted, so real intake is lower.',
     markers: {
-      most: 'most meat',
-      least: 'least meat',
+      most: 'most meat eaten',
+      least: 'least meat eaten',
     },
   },
   'health.maleHeight': {
@@ -742,8 +742,8 @@ const CHALLENGE_DETAILS: {
     phrasing: 'Rank these countries by population density',
     definition: 'People per square kilometre of territory.',
     markers: {
-      most: 'most dense',
-      least: 'most sparse',
+      most: 'densest',
+      least: 'sparsest',
     },
   },
   'people.share65Plus': {
@@ -763,8 +763,8 @@ const CHALLENGE_DETAILS: {
     definition:
       'Males per 100 females across the whole population. The extremes are migration stories — Gulf states’ male labour migration pushes far past parity — not birth ratios.',
     markers: {
-      most: 'most men',
-      least: 'most women',
+      most: 'most male',
+      least: 'most female',
     },
   },
 }

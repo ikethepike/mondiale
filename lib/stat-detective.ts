@@ -1,5 +1,5 @@
 import { COUNTRIES } from '~~/data/countries.gen'
-import { sampleMany } from '~~/lib/arrays'
+import { shuffleArray } from '~~/lib/arrays'
 import { getChallengeDetails } from '~~/lib/challenge-details'
 import { formatOrdinal } from '~~/lib/number'
 import { sentenceCase } from '~~/lib/strings'
@@ -128,7 +128,7 @@ export const buildStatCase = (
 
   /** `count` clues of distinct families, from the preferred ones while they last. */
   const deal = (from: Clue[], count: number, preferred: (clue: Clue) => boolean): Clue[] => {
-    const shuffled = sampleMany(from, from.length)
+    const shuffled = shuffleArray(from)
     const dealt: Clue[] = []
     for (const clue of [
       ...shuffled.filter(preferred),
