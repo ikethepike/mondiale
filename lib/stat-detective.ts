@@ -9,13 +9,10 @@ import type { ISOCountryCode } from '~~/types/geography.types'
 
 export const STAT_DETECTIVE_TUNING = {
   clues: 5,
-  /** Clues that must sit in the world's outer tenth; they close the case. */
   standouts: 2,
   secondsPerClue: 6,
   standoutShare: 0.1,
-  /** Closers come from this near the top or bottom where the country has them. */
   headlinePlace: 10,
-  /** Openers lean away from the middle of the field. */
   openerShare: 1 / 3,
 } as const
 
@@ -98,7 +95,6 @@ const depth = ({ place, tied }: WorldStanding): number => place + tied - 1
 export const isStandout = (standing: WorldStanding): boolean =>
   depth(standing) / standing.total <= STAT_DETECTIVE_TUNING.standoutShare
 
-/** "4th largest population of 194", "Happiest of 147". */
 export const standingLine = (
   accessorId: GroupChallengeAccessorId,
   { end, place, tied, total }: WorldStanding
@@ -106,7 +102,7 @@ export const standingLine = (
   const marker = getChallengeDetails(accessorId)?.markers?.[end]
   if (!marker) return undefined
   const ranked = place === 1 ? marker : `${formatOrdinal(place)} ${marker}`
-  return `${sentenceCase(tied > 1 ? `joint ${ranked}` : ranked)} of ${total}`
+  return `${sentenceCase(tied > 1 ? `joint ${ranked}` : ranked)} among ${total}`
 }
 
 type Clue = { id: GroupChallengeAccessorId; share: number; standing: WorldStanding }

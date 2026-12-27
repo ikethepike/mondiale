@@ -5,7 +5,7 @@
       tone="info"
       kind="stat-detective"
       title="Guess the country from its numbers"
-      :stakes="`A clue lands every ${challenge.secondsPerClue} seconds, the most telling last — buzz in early for more points. A wrong buzz locks you out for a moment.`"
+      :stakes="`A clue lands every ${challenge.secondsPerClue} seconds, the vaguest first — buzz in early for more points. A wrong buzz locks you out for a moment.`"
       @done="begin"
     />
 
@@ -375,7 +375,6 @@ footer {
   justify-content: space-between;
 }
 
-// Five clues leave the sixth cell for the photo.
 .photo-clue .photo-clue-stage {
   flex: 1;
   width: 100%;
@@ -385,6 +384,38 @@ footer {
 @media screen and (min-width: above($tablet)) {
   .photo-clue :deep(.hint) {
     display: none;
+  }
+}
+
+@media screen and (min-width: above($tablet)) and (max-height: $low) {
+  .clue-list {
+    gap: 0.8rem;
+    max-width: 104rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .clue-card {
+    gap: 0.2rem;
+    padding: 0.8rem 1.2rem;
+
+    .clue-value {
+      font-size: 1.8rem;
+    }
+  }
+  .clue-strip {
+    --swarm-height: 3.2rem;
+  }
+  .photo-clue .photo-clue-stage {
+    min-height: 10rem;
+  }
+}
+
+// Too short for two rows: the newest clue leads, as on a phone.
+@media screen and (min-width: above($tablet)) and (max-height: $short) {
+  .clue-card {
+    order: var(--depth);
+  }
+  .photo-clue {
+    order: -1;
   }
 }
 

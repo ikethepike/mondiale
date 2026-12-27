@@ -107,7 +107,7 @@ const props = defineProps<{
   cutAt?: number
   /** … washing the surviving side (true = everything right of the rule). */
   keepAbove?: boolean
-  /** Mid-round: nothing names a point, the target least of all. */
+  /** Mid-round use: the plot must not name its target. */
   anonymous?: boolean
 }>()
 

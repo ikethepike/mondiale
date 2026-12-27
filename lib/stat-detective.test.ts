@@ -69,8 +69,8 @@ describe('worldStanding', () => {
   it('reads as a sentence', () => {
     const line = (place: number, tied: number) =>
       standingLine('people.population', { end: 'most', place, tied, total: 194 })
-    expect(line(1, 1)).toBe('Largest population of 194')
-    expect(line(4, 1)).toBe('4th largest population of 194')
-    expect(line(4, 2)).toBe('Joint 4th largest population of 194')
+    expect(line(1, 1)).toBe('Largest population among 194')
+    expect(line(4, 1)).toBe('4th largest population among 194')
+    expect(line(4, 2)).toBe('Joint 4th largest population among 194')
   })
 })
