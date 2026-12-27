@@ -85,7 +85,7 @@ import type { ISOCountryCode } from '~~/types/geography.types'
  * round's protagonists ringed in the verdict colours — the `target` (truth)
  * and the `decoy` (lie / wrong pick) — and any `noted` countries emphasised
  * without a verdict. Values come from an accessor (two-truths) or from a
- * trend metric's latest series point (trend race), never both.
+ * trend metric's latest series point (The Long Run), never both.
  *
  * Fills its host's width (size with a width rule + `--swarm-height` on the
  * host). Hover reads any point via the tooltip; the flags toggle swaps the

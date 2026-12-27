@@ -921,9 +921,10 @@ export interface HeritageHuntState {
 }
 
 /**
- * Trend race: which of these countries' stat has risen/fallen the most since
- * `windowStartYear`? Everyone picks one card before the countdown ends; the
- * reveal flips every card to its sparkline, ranked.
+ * The Long Run: the countries' lines draw themselves year by year and the one
+ * whose stat has risen/fallen furthest at the finish wins. A seat backs a
+ * runner at any moment and may switch; only its latest backing pays, priced on
+ * how early it was made (`lib/trend-race.ts`).
  */
 export interface TrendRaceChallenge {
   _type: 'trend-race-challenge'
@@ -931,12 +932,14 @@ export interface TrendRaceChallenge {
   direction: 'risen' | 'fallen'
   /** Display order (shuffled once at deal, same for every player). */
   options: ISOCountryCode[]
-  /** Options by |change| over the shared window, steepest first — standings[0]
+  /** Options by drawn change over the shared window, furthest first — standings[0]
    *  is the answer. Pinned at deal so scoring survives a data regeneration
    *  mid-game. */
   standings: ISOCountryCode[]
   /** Every option's series is compared from this year on. */
   windowStartYear: number
+  /** The finish line: the last year every option has data for. */
+  windowEndYear: number
   durationSeconds: number
   maximumPoints: number
 }

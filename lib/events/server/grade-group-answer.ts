@@ -10,7 +10,6 @@ import {
   scoreNoMansLand,
   scorePinLandmark,
   scoreTraversalSubmission,
-  scoreTrendRace,
   scoreWaterGuesses,
   speaksTongue,
 } from '~~/lib/challenges'
@@ -40,6 +39,7 @@ import { languageBounce } from '~~/lib/language-rounds'
 import { expectChallengeType } from '~~/lib/rounds'
 import { blitzCounted, blitzScore, buzzScore, hintDockedScore } from '~~/lib/scoring'
 import { starChartAnswers } from '~~/lib/star-chart'
+import { readTrendBackings, trendBackingPay, trendRacePosition } from '~~/lib/trend-race'
 import { terraAnswers, terraRestoredHoles } from '~~/lib/terra-incognita'
 import { clamp } from '~~/lib/number'
 import { isPerfectSheet, scoreSheet, toSheet } from '~~/lib/two-truths'
@@ -73,7 +73,8 @@ export const ABSENT_SUBMISSION: GroupSubmission = { ranking: [] }
  * and a force-settled absence can never be scored by different rules.
  *
  * `absent` marks a seat the round is settling without an answer: the mode's
- * `correct` set is still graded in for the scorecard, but the pay is zero —
+ * `correct` set is still graded in for the scorecard, but the pay is zero
+ * (unless The Long Run's record already holds the seat's backing) —
  * an empty submission only counts as a correct play (no-mans-land's Bir
  * Tawil) when a live player actually locked it in.
  *
@@ -470,8 +471,24 @@ export const gradeGroupAnswer = async ({
     }
     case 'trend-race': {
       const challenge = expectChallengeType(roundChallenge, 'trend-race-challenge')
-      answer = { submitted: submission.ranking, correct: [challenge.standings[0]] }
-      scoring = scoreTrendRace({ challenge, submittedGuesses: submission.ranking })
+      const recorded = readTrendBackings(seat?.spent)
+      const claimed = submission.ranking[0]
+      // The record wins over the submit: a switch tapped too late to be recorded
+      // must not void the backing it meant to replace.
+      const backings =
+        recorded.length || !claimed
+          ? recorded
+          : [{ isoCode: claimed, at: trendRacePosition(elapsedMs() ?? 0) }]
+      const held = backings.at(-1)
+      answer = {
+        submitted: held ? [held.isoCode] : [],
+        correct: [challenge.standings[0]],
+        ...(backings.length ? { backings } : {}),
+      }
+      scoring = {
+        scored: trendBackingPay(challenge, held),
+        maximum: challenge.maximumPoints,
+      }
       break
     }
     case 'vintage': {
@@ -558,7 +575,9 @@ export const gradeGroupAnswer = async ({
     }
   }
 
-  if (absent) scoring = { scored: 0, maximum: scoring.maximum }
+  // A recorded backing IS the answer: a seat whose phone locked mid-race has
+  // nothing left to send, so only a seat that never backed settles at zero.
+  if (absent && !answer.backings?.length) scoring = { scored: 0, maximum: scoring.maximum }
 
   if (landedAt !== undefined && !absent) answer = { ...answer, buzzAt: landedAt }
 

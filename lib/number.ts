@@ -65,6 +65,16 @@ const PROSE_SCALES = [
   [1e6, 'million'],
 ] as const
 
+/** The decimals a figure is worth at its size: 675, 23.6, 0.44, 0.012. */
+export const steadyDecimals = (value: number): number => {
+  const size = Math.abs(value)
+  if (size === 0 || size >= 100) return 0
+  if (size >= 1) return 1
+  return size >= 0.1 ? 2 : 3
+}
+
+export const steadyRound = (value: number): number => Number(value.toFixed(steadyDecimals(value)))
+
 /** "26,145", "94 million", "1.3 billion" — a figure as a sentence says it. */
 export const formatProseNumber = (value: number, fractionDigits = 0): string => {
   for (const [scale, word] of PROSE_SCALES) {
