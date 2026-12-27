@@ -140,6 +140,7 @@ import { heritagePlaces } from '~~/lib/places'
 import { PLAYER_COLORS } from '~~/data/palette'
 import { getCorrectRanking, scoreChallengeSubmission } from '~~/lib/challenges'
 import { SWEEP_SETS } from '~~/lib/clean-sweep'
+import { uniqueKey } from '~~/lib/unique-or-bust'
 import { isChallengeOfType, latestChallengeOfType, latestRound } from '~~/lib/rounds'
 import { vintageStoryKey } from '~~/lib/vintage-story'
 import { loadVintageAnswers } from '~~/lib/vintage-answers'
@@ -200,6 +201,7 @@ import type {
   ManhuntState,
   TongueBuzzChallenge,
   TrendRaceChallenge,
+  UniqueCategoryId,
 } from '~~/types/challenges/group-modes.type'
 import {
   drawnCard,
@@ -734,6 +736,9 @@ const installStubSocket = () => {
     if (event === 'pull-rip-cord') atlasSim.ripCord(eventData ?? {})
     if ((Object.values(CLASSIC_READY_EVENTS) as string[]).includes(event)) simulateClassicReady()
     if (event === 'timeline-ready') simulateTimelineReady()
+    if (event === 'unique-ready') simulateUniqueReady()
+    if (event === 'fetch-unique-sheet') simulateUniqueSheet()
+    if (event === 'submit-unique-answer') simulateUniqueAnswer(eventData ?? {})
     if (event === 'government-ready') simulateGovernmentReady()
     if (event === 'submit-government-pick') simulateGovernmentPick(eventData ?? {})
     if (event === 'submit-group-challenge-answers') simulateGroupSettle(eventData ?? {})
@@ -761,6 +766,33 @@ const installStubSocket = () => {
     io: { on: () => {}, off: () => {} },
   }
   gameStore.socket = stub as never
+}
+
+const uniqueChallenge = () =>
+  gameStore.game && latestChallengeOfType(gameStore.game, 'unique-or-bust-challenge')
+
+const simulateUniqueReady = () => {
+  const challenge = uniqueChallenge()
+  if (!challenge) return
+  challenge.state.ready = [...challenge.state.order]
+  challenge.state.briefing = false
+  challenge.state.deadline = Date.now() + challenge.durationSeconds * 1000
+}
+
+const simulateUniqueSheet = () => {
+  const game = gameStore.game
+  if (!game) return
+  const round = game.rounds.length - 1
+  gameStore.uniqueSheets = {
+    ...gameStore.uniqueSheets,
+    [uniqueKey(game.id, round)]: { round, picks: { country: 'MM', megacity: 'US:Miami' } },
+  }
+}
+
+const simulateUniqueAnswer = (data: Record<string, unknown>) => {
+  const locked = uniqueChallenge()?.state.locked
+  const category = data.category as UniqueCategoryId
+  if (locked && !locked[ME]?.includes(category)) locked[ME] = [...(locked[ME] ?? []), category]
 }
 
 /** The harness seat's Composition attempts, per dealt game — the server's sheet. */
@@ -3582,6 +3614,29 @@ const scenarios: Scenario[] = [
           },
         }),
       ]),
+  },
+  {
+    id: 'unique-reload',
+    label: 'Unique or Bust (reloaded mid-round, Europe board)',
+    build: () => {
+      const game = mockGame('round', [
+        groupRound({
+          _type: 'unique-or-bust-challenge',
+          letter: 'M',
+          categories: ['country', 'capital', 'river', 'megacity'],
+          durationSeconds: 75,
+          maximumPoints: MAXIMUM_POINTS,
+          state: {
+            ready: [ME, RIVAL, THIRD],
+            deadline: Date.now() + 48000,
+            order: [ME, RIVAL, THIRD],
+            locked: { [ME]: ['country', 'megacity'], [RIVAL]: ['country'] },
+          },
+        }),
+      ])
+      game.regions = ['europe']
+      return game
+    },
   },
   {
     id: 'unique-reveal',

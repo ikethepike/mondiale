@@ -46,7 +46,7 @@
           :style="{ '--land-delay': `${panelIndex * 0.12 + cellIndex * 0.07}s` }"
         >
           <!-- Country cells are chosen-country labels — CountryChip by law.
-               Capital cells label the CITY, so the chip's country name would
+               Capital and city cells label the CITY, so the chip's country name would
                be wrong; they wear the flag as provenance beside their own. -->
           <CountryChip
             v-if="panel.category === 'country' && countryFor(cell)"
@@ -54,10 +54,11 @@
             compact
             tag="span"
             :country="countryFor(cell)!"
+            :name="cell.name"
           />
           <template v-else>
             <CountryFlag
-              v-if="panel.category === 'capital' && countryFor(cell)"
+              v-if="panel.category !== 'river' && countryFor(cell)"
               class="cell-flag"
               :country="countryFor(cell)!"
               mode="background"
@@ -90,13 +91,13 @@ import SourceInfo from '~/components/feedback/SourceInfo.vue'
 import { datasetAttribution, type DataSetId } from '~~/lib/attribution'
 import { getCountry } from '~~/lib/country'
 import { seatLabel } from '~~/lib/player'
-import { UNIQUE_CATEGORIES } from '~~/lib/unique-or-bust'
+import { UNIQUE_CATEGORIES, uniqueEntryCountry } from '~~/lib/unique-or-bust'
 import type {
   UniqueBoardCell,
   UniqueCategoryId,
   UniqueOrBustChallenge,
 } from '~~/types/challenges/group-modes.type'
-import { isValidISOCode, type Country } from '~~/types/geography.types'
+import type { Country } from '~~/types/geography.types'
 import type { Player } from '~~/types/player.type'
 
 /**
@@ -110,8 +111,8 @@ import type { Player } from '~~/types/player.type'
 const CATEGORY_DATASETS: { [category in UniqueCategoryId]: DataSetId } = {
   country: 'countries',
   capital: 'capitals',
-  river: 'water',
-  megacity: 'cities',
+  river: 'rivers',
+  megacity: 'million-cities',
 }
 
 const props = defineProps<{
@@ -146,9 +147,10 @@ const standings = computed(() => {
     .sort((a, b) => b.banked - a.banked)
 })
 
-/** Country and capital cells carry their ISO code as the cell id. */
-const countryFor = (cell: UniqueBoardCell): Country | undefined =>
-  isValidISOCode(cell.id) ? getCountry(cell.id) : undefined
+const countryFor = (cell: UniqueBoardCell): Country | undefined => {
+  const isoCode = uniqueEntryCountry(cell.id)
+  return isoCode && getCountry(isoCode)
+}
 </script>
 <style lang="scss" scoped>
 @use '~/assets/scss/rules/breakpoints' as *;
