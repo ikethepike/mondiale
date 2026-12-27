@@ -63,6 +63,7 @@
     "generate:capital-facts": "bun run generators/create-capital-facts-file.ts",
     "generate:name-facts": "bun run generators/create-name-facts-file.ts",
     "generate:water-facts": "bun run generators/create-water-facts-file.ts",
+    "generate:brand-assets": "bun run generators/create-brand-assets.ts",
     "generate:tongue-facts": "bun run generators/create-tongue-facts-file.ts",
     "upscale": "bun --env-file=./.env run generators/upscale-image.ts"
   },

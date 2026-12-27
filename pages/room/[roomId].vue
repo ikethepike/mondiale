@@ -50,7 +50,12 @@ import ViewWaitingRoom from '~/components/view/ViewWaitingRoom.vue'
 import { useClientEvents } from '~~/lib/events/client-side'
 import { loadFlags } from '~~/lib/country'
 import { useGameAnnouncements } from '~~/lib/use-game-announcements'
+import { forgetRoom, rememberRoom } from '~~/lib/last-room'
+import { isDrawnRoomName } from '~~/lib/room-name'
+import { isSettledStep } from '~~/lib/seat-transitions'
+import { useAppBadge } from '~~/lib/use-app-badge'
 import { useJoinRoom } from '~~/lib/use-join-room'
+import { usePageMeta } from '~~/lib/use-page-meta'
 import { usePhaseTransition } from '~~/lib/phase-transitions'
 import {
   observeLongTasks,
@@ -62,6 +67,7 @@ import {
 import { AUTOPILOT_RECLAIM_HOLD_MS } from '~~/lib/round-beats'
 import { useSeatRenderAck } from '~~/lib/use-seat-render-ack'
 import { readServerNow, useServerNow } from '~~/lib/use-server-now'
+import { useWakeLock } from '~~/lib/use-wake-lock'
 
 // ROUTING READS `self`, NEVER `player`: `player` resolves to the booth's
 // followed seat, so a latecomer watcher HAS a `player` while following — a
@@ -233,6 +239,27 @@ watch(
 
 const joinRoom = useJoinRoom()
 
+const roomId = String(useRoute().params.roomId)
+const roomName = isDrawnRoomName(roomId) ? roomId : 'A game'
+usePageMeta({
+  path: `/room/${encodeURIComponent(roomId)}`,
+  title: roomName,
+  shareTitle: "You're invited to a game of Mondiale",
+  description: `${roomName} is waiting for you. Tap to take your seat: no account, nothing to download.`,
+  card: 'invite',
+  indexed: false,
+})
+
+const seatStep = computed(() => self.value?.cursor.step)
+useWakeLock(() => !!game.value && !gameStore.rejected && seatStep.value !== 'victory')
+useAppBadge(() => !!game.value?.started && !!seatStep.value && !isSettledStep(seatStep.value))
+// The store still holds the previous room until this one's first snapshot lands.
+const stepHere = computed(() => (game.value?.id === roomId ? seatStep.value : undefined))
+watch([stepHere, () => gameStore.rejected], ([step, rejected]) => {
+  if (rejected || step === 'victory' || step === 'kicked') forgetRoom(roomId)
+  else if (step) rememberRoom(roomId)
+})
+
 onMounted(() => {
   // Ephemeral cross-room residue: a notice fired seconds before switching
   // rooms would resolve its name against the NEW game's players, and a
@@ -240,6 +267,7 @@ onMounted(() => {
   // fresh lobby. Entering a room starts clean.
   gameStore.board.notices = []
   gameStore.reclaim = undefined
+  gameStore.rejected = false
 
   joinRoom()
 

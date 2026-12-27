@@ -19,7 +19,7 @@ const PORT = 3100
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: /pawn-replay\.spec\.ts/,
+  testMatch: /(pawn-replay|pwa)\.spec\.ts/,
   timeout: 120_000,
   // The suite is ~35s locally; CI cold-starts the server and runs slower.
   ...(process.env.CI ? { retries: 1, workers: 1 } : {}),

@@ -6,10 +6,16 @@
     </h1>
     <p class="status" role="status" aria-live="polite">
       <span class="pulse" aria-hidden="true" />
-      Joining room…
+      {{ online ? 'Joining room…' : "You're offline. We'll join as soon as you're back." }}
     </p>
   </main>
 </template>
+
+<script lang="ts" setup>
+import { useOnline } from '~~/lib/use-online'
+
+const online = useOnline()
+</script>
 
 <style lang="scss" scoped>
 .loading-room {

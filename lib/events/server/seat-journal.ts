@@ -1,6 +1,6 @@
 import type { Redis } from '@upstash/redis'
 import type { SeatJournalEntry, SeatRender } from '~~/types/seat.types'
-import { GAME_STATE_TTL_SECONDS } from '../server-side'
+import { GAME_STATE_TTL_SECONDS } from '~~/lib/game-ttl'
 
 /** How many transitions a game's ring keeps — enough for a whole short game. */
 export const SEAT_JOURNAL_RING = 1000

@@ -12,11 +12,9 @@ import type { Player } from '../../types/player.type'
 import type { EventHandler } from '~~/server/middleware/socket.server'
 import { secretsKey } from '~~/lib/player-secret'
 import { syncLegacyBoard } from '~~/lib/board-regions'
+import { GAME_STATE_TTL_SECONDS } from '~~/lib/game-ttl'
 import { wireGame } from '~~/lib/wire-view'
 import type { Redis } from '@upstash/redis'
-
-/** Game-state artifacts (game, secrets, hidden seeds) all expire together. */
-export const GAME_STATE_TTL_SECONDS = 172800
 
 /** The one set-then-expire pair for game-state keys — TTL can't be forgotten. */
 export const setWithGameTtl = async (redis: Redis, key: string, value: unknown): Promise<void> => {

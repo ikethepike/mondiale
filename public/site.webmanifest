@@ -1,11 +1,102 @@
 {
+  "id": "/",
   "name": "Mondiale",
   "short_name": "Mondiale",
-  "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
-  ],
+  "description": "Race your friends around the world on flags, borders, capitals and the stories behind them.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
   "theme_color": "hsl(36, 100%, 98%)",
   "background_color": "hsl(36, 100%, 98%)",
-  "display": "standalone"
+  "categories": ["games", "education", "social"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/pwa/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa/monochrome-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "monochrome"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New game",
+      "description": "Open a fresh room and invite the table",
+      "url": "/new",
+      "icons": [{ "src": "/pwa/shortcut-new.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Join a game",
+      "description": "Paste an invite or type a room's three words",
+      "url": "/?join",
+      "icons": [{ "src": "/pwa/shortcut-join.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Atlas",
+      "description": "Every country's facts, on or offline",
+      "url": "/atlas",
+      "icons": [{ "src": "/pwa/shortcut-atlas.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "share_target": {
+    "action": "/join",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
+  "launch_handler": { "client_mode": ["focus-existing", "auto"] },
+  "handle_links": "preferred",
+  "screenshots": [
+    {
+      "src": "/pwa/border-chain-narrow.webp",
+      "sizes": "1082x2342",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Border Chain: walk from country to country"
+    },
+    {
+      "src": "/pwa/pin-landmark-narrow.webp",
+      "sizes": "1082x2342",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Drop a pin where the photo was taken"
+    },
+    {
+      "src": "/pwa/individual-flag-pick-narrow.webp",
+      "sizes": "1082x2342",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Pick the flag to break through a gate"
+    },
+    {
+      "src": "/pwa/border-chain-wide.webp",
+      "sizes": "1920x1200",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Border Chain: walk from country to country"
+    },
+    {
+      "src": "/pwa/pin-landmark-wide.webp",
+      "sizes": "1920x1200",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Drop a pin where the photo was taken"
+    }
+  ]
 }
