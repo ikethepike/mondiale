@@ -16,7 +16,10 @@ describe('roomPathFromInvite', () => {
     [''],
     ['beat nose'],
     ['one too many words'],
+    ['https://mondiale.app'],
     ['https://mondiale.app/atlas'],
+    ['mondiale.app/atlas'],
+    ['mondiale.app.uk'],
     [`/room/${'a'.repeat(65)}`],
     ['/room/'],
   ])('finds no room in %j', invite => {

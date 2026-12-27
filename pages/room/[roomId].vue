@@ -253,8 +253,10 @@ usePageMeta({
 const seatStep = computed(() => self.value?.cursor.step)
 useWakeLock(() => !!game.value && !gameStore.rejected && seatStep.value !== 'victory')
 useAppBadge(() => !!game.value?.started && !!seatStep.value && !isSettledStep(seatStep.value))
-watch([seatStep, () => gameStore.rejected], ([step, rejected]) => {
-  if (rejected || step === 'victory') forgetRoom()
+// The store still holds the previous room until this one's first snapshot lands.
+const stepHere = computed(() => (game.value?.id === roomId ? seatStep.value : undefined))
+watch([stepHere, () => gameStore.rejected], ([step, rejected]) => {
+  if (rejected || step === 'victory' || step === 'kicked') forgetRoom(roomId)
   else if (step) rememberRoom(roomId)
 })
 
@@ -265,6 +267,7 @@ onMounted(() => {
   // fresh lobby. Entering a room starts clean.
   gameStore.board.notices = []
   gameStore.reclaim = undefined
+  gameStore.rejected = false
 
   joinRoom()
 

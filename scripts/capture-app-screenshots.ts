@@ -9,20 +9,21 @@ import sharp from 'sharp'
 const base = process.argv[2] ?? 'http://localhost:3000'
 const OUT = path.join(import.meta.dirname, '..', 'public', 'pwa')
 
-const FORMS = {
-  narrow: { viewport: { width: 412, height: 892 }, deviceScaleFactor: 2.625 },
-  wide: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 },
-}
 /** Each scenario and how long after its intro it looks its best. */
-const SCENARIOS = { 'border-chain': 1500, 'pin-landmark': 7000, 'individual-flag-pick': 3000 }
+const NARROW = { 'border-chain': 1500, 'pin-landmark': 7000, 'individual-flag-pick': 3000 }
+const WIDE = { 'border-chain': 1500, 'pin-landmark': 7000 }
+const FORMS = {
+  narrow: { viewport: { width: 412, height: 892 }, deviceScaleFactor: 2.625, scenarios: NARROW },
+  wide: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5, scenarios: WIDE },
+}
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
 })
-for (const [form, screen] of Object.entries(FORMS)) {
+for (const [form, { scenarios, ...screen }] of Object.entries(FORMS)) {
   await Promise.all(
-    Object.entries(SCENARIOS).map(async ([scenario, settle]) => {
+    Object.entries(scenarios).map(async ([scenario, settle]) => {
       const context = await browser.newContext({
         ...screen,
         isMobile: form === 'narrow',

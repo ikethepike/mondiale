@@ -20,6 +20,8 @@ const IMAGES = 'mondiale-images'
 /** A tab opened before a deploy still lazy-loads the previous build's chunks. */
 const ASSET_BUILDS_KEPT = 2
 const IMAGES_KEPT = 200
+/** Every player refetches after a deploy, and the server caps its open connections. */
+const INSTALL_LANES = 4
 const SLOW_NETWORK_MS = 4000
 const FONTS = ['/fonts/lusitana/Lusitana.woff2', '/fonts/lusitana/Lusitana-Bold.woff2']
 
@@ -31,6 +33,17 @@ const fetchOk = async (path: string, init?: RequestInit) => {
   return response
 }
 
+const inLanes = async <Item, Result>(items: Item[], work: (item: Item) => Promise<Result>) => {
+  const queue = [...items]
+  const results: Result[] = []
+  const lane = async () => {
+    for (let item = queue.shift(); item !== undefined; item = queue.shift())
+      results.push(await work(item))
+  }
+  await Promise.all(Array.from({ length: INSTALL_LANES }, lane))
+  return results
+}
+
 const keepAsset = async (cache: Cache, path: string) => {
   const response = (await caches.match(path)) ?? (await fetchOk(path))
   await cache.put(path, response.clone())
@@ -39,28 +52,22 @@ const keepAsset = async (cache: Cache, path: string) => {
 
 const install = async () => {
   const [shell, assets] = await Promise.all([caches.open(SHELL), caches.open(ASSETS)])
-  const pages = await Promise.all(
-    [...SHELL_PAGES, OFFLINE_PAGE].map(async path => {
-      const response = await fetchOk(path, { cache: 'no-cache' })
-      await shell.put(path, response.clone())
-      return response.text()
-    })
-  )
-  await Promise.all(
-    SHELL_PAGES.map(payloadOf).map(async path =>
-      shell.put(path, await fetchOk(path, { cache: 'no-cache' }))
-    )
+  const pages = await inLanes([...SHELL_PAGES, OFFLINE_PAGE], async path => {
+    const response = await fetchOk(path, { cache: 'no-cache' })
+    await shell.put(path, response.clone())
+    return response.text()
+  })
+  await inLanes(SHELL_PAGES.map(payloadOf), async path =>
+    shell.put(path, await fetchOk(path, { cache: 'no-cache' }))
   )
 
   const named = new Set([...FONTS, ...__PAGE_STYLES__, ...pages.flatMap(assetsNamedIn)])
-  const nested = await Promise.all(
-    [...named].map(async path => {
-      const response = await keepAsset(assets, path)
-      return path.endsWith('.css') ? assetsNamedIn(await response.text()) : []
-    })
-  )
+  const nested = await inLanes([...named], async path => {
+    const response = await keepAsset(assets, path)
+    return path.endsWith('.css') ? assetsNamedIn(await response.text()) : []
+  })
   const rest = new Set(nested.flat().filter(path => !named.has(path)))
-  await Promise.all([...rest].map(path => keepAsset(assets, path)))
+  await inLanes([...rest], path => keepAsset(assets, path))
   await self.skipWaiting()
 }
 

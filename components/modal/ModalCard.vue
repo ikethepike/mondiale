@@ -1,6 +1,8 @@
 <template>
   <ModalWrapper class="card-overlay" @click.self="$emit('close')">
     <article
+      ref="card"
+      tabindex="-1"
       class="pane tl decorator-bottom modal-card"
       role="dialog"
       aria-modal="true"
@@ -35,6 +37,11 @@ defineProps({
 })
 
 defineEmits(['close'])
+
+const card = ref<HTMLElement>()
+onMounted(() => {
+  if (!card.value?.contains(document.activeElement)) card.value?.focus()
+})
 </script>
 <style lang="scss" scoped>
 @use '~/assets/scss/rules/ink' as *;
@@ -52,6 +59,7 @@ defineEmits(['close'])
 }
 
 .modal-card {
+  outline: none;
   width: 100%;
   margin: auto;
   max-width: 40rem;

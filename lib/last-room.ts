@@ -6,8 +6,6 @@ const LAST_ROOM_STORAGE_KEY = 'GL_LAST_ROOM'
 export const rememberRoom = (id: string): void =>
   localStorage.setItem(LAST_ROOM_STORAGE_KEY, JSON.stringify({ id, at: Date.now() }))
 
-export const forgetRoom = (): void => localStorage.removeItem(LAST_ROOM_STORAGE_KEY)
-
 /** The room this browser last held a seat in, while the server may still have it. */
 export const lastRoom = (): string | undefined => {
   try {
@@ -17,4 +15,9 @@ export const lastRoom = (): string | undefined => {
   } catch {
     return undefined
   }
+}
+
+/** Drops one room, never a seat still held in another. */
+export const forgetRoom = (id: string): void => {
+  if (lastRoom() === id) localStorage.removeItem(LAST_ROOM_STORAGE_KEY)
 }

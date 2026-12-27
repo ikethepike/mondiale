@@ -10,7 +10,12 @@
         <VariantPicker />
 
         <nav class="pane-content">
-          <ButtonLine v-if="heldRoom" element="NuxtLink" :to="`/room/${heldRoom}`" class="wide">
+          <ButtonLine
+            v-if="heldRoom"
+            element="NuxtLink"
+            :to="`/room/${encodeURIComponent(heldRoom)}`"
+            class="wide"
+          >
             <span
               >Back to <strong>{{ heldRoom }}</strong></span
             >

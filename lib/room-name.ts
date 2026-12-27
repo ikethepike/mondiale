@@ -19,6 +19,8 @@ export const isDrawnRoomName = (id: string): boolean => THREE_WORDS.test(id)
 export const roomPathFromInvite = (invite: string): string | undefined => {
   const linked = invite.match(/\/room\/([\w-]{1,64})(?![\w-])/)?.[1]
   if (linked) return `/room/${linked}`
+  // Any other address also splits into words: mondiale.app/atlas is not a room.
+  if (/[/:@]|\w\.\w/.test(invite)) return undefined
   const words =
     invite
       .toLowerCase()

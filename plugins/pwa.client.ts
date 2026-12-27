@@ -42,6 +42,8 @@ export default defineNuxtPlugin(nuxtApp => {
   })
 
   if (import.meta.dev || !('serviceWorker' in navigator)) return
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+  if (connection?.saveData) return
   const register = () =>
     navigator.serviceWorker
       .register('/sw.js')
