@@ -2702,18 +2702,31 @@ const scenarios: Scenario[] = [
   {
     id: 'stat-detective',
     label: 'Stat detective (clue cards)',
-    build: () =>
+    variants: [
+      { id: 'mixed', label: 'Italy' },
+      { id: 'long-copy', label: 'Longest labels and poles' },
+    ],
+    build: variant =>
       mockGame('round', [
         groupRound({
           _type: 'stat-detective-challenge',
           country: 'IT',
-          clues: [
-            'economics.gdpPerCapita',
-            'government.corruptionIndex',
-            'economics.equality',
-            'economics.touristArrivals',
-            'people.share65Plus',
-          ],
+          clues:
+            variant?.id === 'long-copy'
+              ? [
+                  'economics.populationBelowPovertyLine',
+                  'health.alcoholConsumption',
+                  'economics.militarySpending',
+                  'people.netMigration',
+                  'government.recentConflicts',
+                ]
+              : [
+                  'geography.area.total',
+                  'government.corruptionIndex',
+                  'economics.equality',
+                  'economics.touristArrivals',
+                  'people.share65Plus',
+                ],
           secondsPerClue: 4,
           region: 'Europe',
           photo: '/capitals/IT.webp',

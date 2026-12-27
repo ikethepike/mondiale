@@ -91,7 +91,7 @@
           <CountryGuessInput
             ref="guessInput"
             :disabled="submitted || !started || lockedOut"
-            :placeholder="lockedOut ? 'Locked out…' : 'Buzz in — type the country'"
+            :placeholder="lockedOut ? 'Locked out…' : 'Buzz in — name it…'"
             @guess="onGuess"
             @miss="announce({ hint: 'No country by that name' })"
           />
@@ -360,6 +360,7 @@ footer {
 .clue-standing {
   font-size: 1.4rem;
   font-weight: 600;
+  text-wrap: balance;
 }
 
 .clue-strip {
@@ -371,8 +372,12 @@ footer {
   width: 100%;
   display: flex;
   opacity: 0.65;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   justify-content: space-between;
+
+  > :last-child {
+    text-align: right;
+  }
 }
 
 .photo-clue .photo-clue-stage {
@@ -390,6 +395,7 @@ footer {
 @media screen and (min-width: above($tablet)) and (max-height: $low) {
   .clue-list {
     gap: 0.8rem;
+    padding: 0 1.6rem;
     max-width: 104rem;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -409,10 +415,58 @@ footer {
   }
 }
 
+@media screen and (min-width: $desktop) and (min-height: $tall) {
+  .clue-list {
+    gap: 1.6rem;
+    max-width: 124rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .clue-card {
+    gap: 1rem;
+    padding: 2rem;
+
+    .clue-value {
+      font-size: 3.2rem;
+    }
+    :deep(.stat-label) {
+      font-size: 1.6rem;
+    }
+  }
+  .clue-standing {
+    font-size: 1.8rem;
+  }
+  .clue-poles {
+    font-size: 1.4rem;
+  }
+  .clue-strip {
+    --swarm-height: 7rem;
+  }
+}
+
 // Too short for two rows: the newest clue leads, as on a phone.
 @media screen and (min-width: above($tablet)) and (max-height: $short) {
   .clue-card {
     order: var(--depth);
+    padding: 0.6rem 1rem;
+
+    .clue-value {
+      font-size: 1.6rem;
+    }
+    :deep(.stat-label) {
+      font-size: 1.1rem;
+    }
+  }
+  .clue-standing {
+    font-size: 1.2rem;
+  }
+  .clue-poles {
+    display: none;
+  }
+  .clue-strip {
+    --swarm-height: 2.4rem;
+  }
+  .photo-clue .photo-clue-stage {
+    min-height: 8rem;
   }
   .photo-clue {
     order: -1;
@@ -472,6 +526,7 @@ footer {
   // The newest clue leads the pile, wherever it sits in DOM order.
   .photo-clue {
     order: -1;
+    grid-column: 1 / -1;
   }
   // The finale goes full-bleed on phones — the 84vw plate deliberately
   // breaks past the card's border for the reveal-scale moment; only the
@@ -480,6 +535,12 @@ footer {
     flex: none;
     width: 84vw;
     height: min(34dvh, 30rem);
+  }
+}
+
+@media screen and (max-width: $phone) {
+  .clue-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -76,6 +76,7 @@ import { COUNTRIES } from '~~/data/countries.gen'
 import { TRENDS } from '~~/lib/trends-data'
 import { countryName, getCountry } from '~~/lib/country'
 import { formatAmount, clamp } from '~~/lib/number'
+import { stripScale } from '~~/lib/strip-scale'
 import { TREND_METRICS, type TrendMetricId } from '~~/lib/trends'
 import { getValueByAccessorID } from '~~/lib/values'
 import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challenge.type'
@@ -151,19 +152,8 @@ const entries = computed(() => {
 })
 
 const scale = computed(() => {
-  const amounts = entries.value.map(entry => entry.amount)
-  const min = Math.min(...amounts)
-  const max = Math.max(...amounts)
-  // Populations and GDPs span orders of magnitude — a linear axis piles the
-  // world onto one pixel. Go logarithmic when the spread calls for it.
-  const logarithmic = min > 0 && max / min > 50
-  const lo = logarithmic ? Math.log10(min) : min
-  const hi = logarithmic ? Math.log10(max) : max
-  const span = hi - lo || 1
-  return (amount: number) => {
-    const v = logarithmic ? Math.log10(amount) : amount
-    return PLOT_LEFT + ((v - lo) / span) * PLOT_WIDTH
-  }
+  const at = stripScale(entries.value.map(entry => entry.amount))
+  return (amount: number) => PLOT_LEFT + at(amount) * PLOT_WIDTH
 })
 
 /** The cut rule's x, through the same (possibly log) scale as the swarm. */

@@ -41,7 +41,7 @@ const CHALLENGE_DETAILS: {
     definition:
       'The Gini index of family income distribution, on a 0–100 scale. Higher means more unequal — a country where everyone earned the same would score 0.',
     markers: {
-      most: 'most unequal',
+      most: 'least equal',
       least: 'most equal',
     },
     // Gini is theoretically 0–100 but real countries cluster ~24–59; a
