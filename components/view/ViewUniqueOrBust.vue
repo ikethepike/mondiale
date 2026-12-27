@@ -5,11 +5,11 @@
       tone="info"
       kind="unique-or-bust"
       title="Only the lonely answer pays"
-      :stakes="`One letter, ${challenge.categories.length} blanks, one shared clock. An answer any rival also picks cancels to zero — reach past the obvious.`"
+      :stakes="`One letter, ${challenge.categories.length} blanks, the whole world to pick from. An answer any rival also gives cancels to zero.`"
       @done="beginRound"
     />
 
-    <ChallengePrompt :hint="hint" :hint-tone="hintTone">
+    <ChallengePrompt>
       <template v-if="!finished">
         <!-- The letter stays sealed through the briefing: it drops for the
              whole table at once, when the clock starts. -->
@@ -18,17 +18,12 @@
           <span>The letter is</span>
           <UniqueLetterBadge :letter="challenge.letter" />
         </h1>
-        <span v-if="!briefing" class="map-caption sub">{{ statusLine }}</span>
+        <span v-if="!briefing" class="map-caption sub">{{ scopeLine }}</span>
       </template>
       <template v-else>
         <h1 class="map-caption">The board is in — duplicates cancel</h1>
         <span class="map-caption sub">{{ verdictLine }}</span>
       </template>
-      <GuessTicker
-        v-if="!briefing && !finished"
-        :entries="entries"
-        :players="gameStore.game?.players ?? {}"
-      />
     </ChallengePrompt>
 
     <!-- The briefing: a rules card each player dismisses explicitly (The
@@ -46,78 +41,92 @@
       <h2>{{ state.recap ? 'Same rules, new letter' : 'Unique or Bust' }}</h2>
       <ul class="briefing-points">
         <li>A letter drops when everyone's ready. Four blanks start with it: {{ boardLine }}.</li>
-        <li>Everyone writes on one clock, {{ challenge.durationSeconds }} seconds.</li>
+        <li>{{ scopeLine }}. A city's suburbs count toward its million.</li>
         <li>An answer only you hold pays. Shared answers cancel to zero.</li>
+        <li v-if="!state.recap">
+          You have {{ challenge.durationSeconds }} seconds. Near-enough spelling is fine, and you
+          can change an answer until time is up or every sheet is full.
+        </li>
         <li v-if="!state.recap">A word counts once — no repeating an answer across blanks.</li>
-        <li v-if="!state.recap">Each pick locks its blank — commit with care.</li>
       </ul>
     </BriefingCard>
 
-    <section v-else-if="!finished && !showInterstitial" class="guess-box board">
-      <ul class="slot-list">
-        <li
-          v-for="category in challenge.categories"
-          :key="category"
-          class="slot-row"
-          :class="{ active: category === activeCategory, done: isMineLocked(category) }"
-        >
+    <section v-else-if="writing" class="board">
+      <ul class="answer-sheet">
+        <li v-for="category in challenge.categories" :key="category">
           <button
             type="button"
-            class="slot-face"
-            :disabled="isMineLocked(category)"
-            @click="activeCategory = category"
+            class="blank"
+            :class="{ active: category === activeCategory, filled: isMineLocked(category) }"
+            :aria-pressed="category === activeCategory"
+            @click="writeIn(category)"
           >
-            <StatTopicIcon class="slot-icon" v-bind="UNIQUE_CATEGORIES[category].icon" />
-            <span class="slot-prompt">{{ UNIQUE_CATEGORIES[category].prompt }}</span>
-            <!-- A locked country is a chosen-country label — it wears the flag. -->
+            <StatTopicIcon class="blank-icon" v-bind="UNIQUE_CATEGORIES[category].icon" />
+            <span class="blank-prompt">{{ UNIQUE_CATEGORIES[category].prompt }}</span>
+            <!-- Rivals who have filled this blank — presence, never the word. -->
+            <span class="blank-rivals">
+              <PlayerPawn
+                v-for="playerId in rivalsLocked(category)"
+                :key="playerId"
+                class="rival-pawn"
+                :player="gameStore.game?.players[playerId]"
+              />
+            </span>
+            <span v-if="category === activeCategory && typed" class="blank-answer writing">
+              {{ typed }}
+            </span>
             <CountryChip
-              v-if="ownCountryPick(category)"
-              class="slot-chip"
+              v-else-if="category === 'country' && pickCountry(category)"
+              class="blank-answer"
               compact
               tag="span"
-              :country="ownCountryPick(category)!"
+              :country="pickCountry(category)!"
+              :name="ownPicks[category]!.name"
             />
-            <span v-else-if="ownPick(category)" class="slot-answer">
-              {{ ownPick(category)!.name }}
+            <span v-else-if="ownPicks[category]" class="blank-answer">
+              <CountryFlag
+                v-if="category !== 'river' && pickCountry(category)"
+                class="blank-flag"
+                :country="pickCountry(category)!"
+                mode="background"
+              />
+              <span class="blank-word">{{ ownPicks[category]!.name }}</span>
             </span>
-            <span v-else-if="isMineLocked(category)" class="slot-answer">Locked in</span>
-            <span v-else class="slot-answer open">{{ challenge.letter }}…</span>
+            <span v-else-if="isMineLocked(category)" class="blank-answer">Written</span>
+            <span v-else class="blank-answer open">{{ challenge.letter }}…</span>
+            <span v-if="isMineLocked(category) && category !== activeCategory" class="blank-change">
+              Change
+            </span>
           </button>
-          <!-- Rivals who have locked this blank — presence, never the word. -->
-          <span class="slot-locks">
-            <PlayerPawn
-              v-for="playerId in rivalsLocked(category)"
-              :key="playerId"
-              class="lock-pawn"
-              :player="gameStore.game?.players[playerId]"
-            />
-          </span>
         </li>
       </ul>
     </section>
 
     <!-- Plain footer, no suggest-berth: the box is blind (no dropdown) — it
          only needs the keyboard lift. -->
-    <footer v-if="!briefing && !finished && !showInterstitial">
+    <footer v-if="writing">
       <div class="guess-box">
+        <Transition name="caption">
+          <p v-if="note" class="map-caption note" role="status">{{ note }}</p>
+        </Transition>
         <ChallengeConsole
           class="console"
           :value="secondsOnClock"
           :total="challenge.durationSeconds"
         >
-          <!-- Blind box: a recall round with a browsable dropdown is a menu.
-               Typos still land through the submit-time fuzzy match. -->
+          <!-- Blind box: a recall round with a browsable dropdown is a menu. -->
           <SuggestInput
-            v-if="!allMineLocked"
+            v-show="activeCategory"
             ref="input"
-            :options="activeOptions"
+            :options="[]"
             :suggest="false"
-            :normalize="activeNormalize"
-            placeholder="Type your answer…"
-            @pick="pick"
-            @miss="announce({ hint: `Nothing on the ${categoryLabel} list by that name` })"
+            :resolve="read"
+            :placeholder="consolePrompt"
+            @typed="onTyped"
+            @pick="write"
+            @miss="input?.select()"
           />
-          <p v-else class="all-in map-caption">All in — waiting for the table…</p>
+          <p v-if="!activeCategory" class="all-in">All in — tap an answer to change it</p>
         </ChallengeConsole>
       </div>
     </footer>
@@ -140,37 +149,35 @@ import UniqueLetterBadge from '~/components/challenge/UniqueLetterBadge.vue'
 import UniqueRevealGrid from '~/components/challenge/UniqueRevealGrid.vue'
 import BriefingCard from '~/components/challenge/BriefingCard.vue'
 import CountryChip from '~/components/country/CountryChip.vue'
-import GuessTicker from '~/components/feedback/GuessTicker.vue'
+import CountryFlag from '~/components/country/CountryFlag.vue'
 import Interstitial from '~/components/feedback/Interstitial.vue'
 import PlayerPawn from '~/components/player/PlayerPawn.vue'
+import { isWorldBoard } from '~~/lib/board-regions'
 import { getCountry } from '~~/lib/country'
 import {
   UNIQUE_CATEGORIES,
   nextOpenCategory,
-  riverNameKey,
-  uniqueEntriesForLetter,
+  readUniqueAnswer,
+  uniqueEntryCountry,
+  uniqueEntryForAnswer,
+  uniqueKey,
   uniqueNameKey,
   uniqueRegisters,
+  uniqueSmallerCities,
   type UniqueEntry,
+  type UniqueReading,
+  type UniqueRegisters,
 } from '~~/lib/unique-or-bust'
+import { listJoin } from '~~/lib/strings'
 import { useDeadlineClock } from '~~/lib/use-deadline-clock'
 import { useAckOnce } from '~~/lib/use-ack-once'
 import { useGroupChallenge } from '~~/lib/useGroupChallenge'
+import { boardLabel } from '~~/lib/variant'
 import type { UniqueCategoryId, UniqueOrBustState } from '~~/types/challenges/group-modes.type'
-import { isValidISOCode } from '~~/types/geography.types'
 
-const {
-  challenge,
-  currentRound,
-  showInterstitial,
-  started,
-  hint,
-  hintTone,
-  announce,
-  entries,
-  gameStore,
-  update,
-} = useGroupChallenge('unique-or-bust-challenge')
+const { challenge, showInterstitial, started, gameStore, update } = useGroupChallenge(
+  'unique-or-bust-challenge'
+)
 
 // Total fallback: timers and watchers keep evaluating for a beat after the
 // round advances past this mode, so the state must never dereference undefined.
@@ -179,6 +186,9 @@ const state = computed(() => challenge.value?.state ?? EMPTY_STATE)
 const finished = computed(() => !!state.value.finished)
 const briefing = computed(
   () => !!state.value.briefing && !finished.value && !showInterstitial.value
+)
+const writing = computed(
+  () => !!challenge.value && !state.value.briefing && !finished.value && !showInterstitial.value
 )
 
 // The server owns the one deadline — this only repaints it. The composable's
@@ -197,84 +207,39 @@ const beginRound = () => {
 const { sent: sentReady, send: sendReady } = useAckOnce(() => ({ event: 'unique-ready' }))
 
 const boardLine = computed(() =>
-  (challenge.value?.categories ?? [])
-    .map(category => UNIQUE_CATEGORIES[category].prompt.toLowerCase())
-    .join(', ')
-)
-
-/** Letter-filtered options per category, from the shared registers. */
-const optionsByCategory = ref<Partial<Record<UniqueCategoryId, UniqueEntry[]>>>({})
-
-// Immediate watch, not onMounted: the challenge can land a beat after mount,
-// and an early return then would leave every suggestion list empty all round.
-watch(
-  challenge,
-  async active => {
-    if (!active || Object.keys(optionsByCategory.value).length) return
-    const rules = gameStore.game ?? { regions: [], difficulty: 'normal' as const }
-    const registers = await uniqueRegisters(rules)
-    optionsByCategory.value = Object.fromEntries(
-      active.categories.map(category => [
-        category,
-        uniqueEntriesForLetter(registers[category], active.letter),
-      ])
+  listJoin(
+    (challenge.value?.categories ?? []).map(category =>
+      UNIQUE_CATEGORIES[category].prompt.toLowerCase()
     )
-  },
-  { immediate: true }
+  )
 )
 
-const activeCategory = ref<UniqueCategoryId>('country')
+const scopeLine = computed(() => {
+  const regions = gameStore.game?.regions ?? []
+  return isWorldBoard(regions)
+    ? 'Anywhere in the world counts'
+    : `Anywhere in the world counts, not just ${boardLabel(regions)}`
+})
 
-// Keyed on the DEAL, not the snapshot. `challenge` is a computed over the game
-// object and the server re-emits it on every rival lock — re-seeding per
-// snapshot stole the focused slot mid-keystroke and sent the answer to another
-// category's register (a typed capital matched against the country list).
-watch(
-  () => [challenge.value?.letter, currentRound.value?.number].join(':'),
-  () => {
-    const active = challenge.value
-    if (active) activeCategory.value = active.categories[0]
-  },
-  { immediate: true }
-)
+const registers = shallowRef<UniqueRegisters>()
+const smallerCities = shallowRef<ReadonlySet<string>>()
+void Promise.all([uniqueRegisters(), uniqueSmallerCities()]).then(([built, smaller]) => {
+  registers.value = built
+  smallerCities.value = smaller
+})
 
-/** The category the live option list was built from. Submits resolve against
- *  THIS, never a re-read of activeCategory, so a snapshot landing between the
- *  keystroke and the emit can never reroute an answer to another register. */
-const optionsCategory = computed<UniqueCategoryId>(() => activeCategory.value)
-
-const categoryLabel = computed(() => UNIQUE_CATEGORIES[optionsCategory.value].label.toLowerCase())
-/** River guesses forgive a trailing "River" ("Yellow River" → Yellow); every
- *  other register matches on the plain word key. */
-const activeNormalize = computed(() =>
-  optionsCategory.value === 'river' ? riverNameKey : uniqueNameKey
-)
-const activeOptions = computed<SuggestOption[]>(
-  () => optionsByCategory.value[optionsCategory.value] ?? []
-)
-
+/** The seat's own words, client-side only — the wire carries presence. */
+const ownPicks = ref<Partial<Record<UniqueCategoryId, UniqueEntry>>>({})
 const myLocked = computed(() => state.value.locked[gameStore.seatId] ?? [])
 const isMineLocked = (category: UniqueCategoryId) =>
-  myLocked.value.includes(category) || ownPicks.value[category] !== undefined
-/** Every blank of mine that is spent — the server's locks plus picks still in
- *  flight, so focus never steps back onto a slot whose ack hasn't landed. */
-const minePicked = computed<UniqueCategoryId[]>(() =>
-  (challenge.value?.categories ?? []).filter(category => isMineLocked(category))
-)
-const allMineLocked = computed(() =>
-  (challenge.value?.categories ?? []).every(category => isMineLocked(category))
-)
+  myLocked.value.includes(category) || !!ownPicks.value[category]
+/** The server's locks plus picks still in flight, so focus never steps back
+ *  onto a blank whose ack hasn't landed. */
+const filled = computed(() => (challenge.value?.categories ?? []).filter(isMineLocked))
 
-/** Own picks, client-side only — the wire carries presence. After a mid-round
- *  reconnect the slot shows "Locked in" instead; the reveal restores the word. */
-const ownPicks = ref<Partial<Record<UniqueCategoryId, SuggestOption>>>({})
-const ownPick = (category: UniqueCategoryId) => ownPicks.value[category]
-
-/** The locked country slot's chip subject — id is the ISO code there. */
-const ownCountryPick = (category: UniqueCategoryId) => {
-  if (category !== 'country') return undefined
-  const pick = ownPicks.value[category]
-  return pick && isValidISOCode(pick.id) ? getCountry(pick.id) : undefined
+const pickCountry = (category: UniqueCategoryId) => {
+  const isoCode = uniqueEntryCountry(ownPicks.value[category]?.id ?? '')
+  return isoCode && getCountry(isoCode)
 }
 
 const rivalsLocked = (category: UniqueCategoryId) =>
@@ -282,65 +247,142 @@ const rivalsLocked = (category: UniqueCategoryId) =>
     playerId => playerId !== gameStore.seatId && state.value.locked[playerId]?.includes(category)
   )
 
-// A slot that just locked must not keep focus — step to the next OPEN blank
-// through the shared rule (an open slot keeps focus, so this is inert while
-// the player is mid-word).
-watch(myLocked, () => {
-  const active = challenge.value
-  if (!active) return
-  const next = nextOpenCategory(active.categories, minePicked.value, activeCategory.value)
-  if (next) activeCategory.value = next
-})
+// A reload finds the blanks written but not the words: ask for them back.
+const roundIndex = (gameStore.game?.rounds.length ?? 0) - 1
+if (!gameStore.watching && myLocked.value.length) {
+  void update({ event: 'fetch-unique-sheet', round: roundIndex })
+}
+const heldSheet = computed(
+  () => gameStore.game && gameStore.uniqueSheets[uniqueKey(gameStore.game.id, roundIndex)]
+)
+watch(
+  [heldSheet, registers],
+  ([sheet, built]) => {
+    const active = challenge.value
+    if (!sheet || !built || !active) return
+    for (const category of active.categories) {
+      const id = sheet.picks[category]
+      if (!id || ownPicks.value[category]) continue
+      const entry = uniqueEntryForAnswer(built, category, active.letter, id)
+      if (entry) ownPicks.value = { ...ownPicks.value, [category]: entry }
+    }
+  },
+  { immediate: true }
+)
+
+/** The blank being written; undefined once the sheet is full. */
+const activeCategory = ref<UniqueCategoryId | undefined>(
+  challenge.value?.categories.find(category => !isMineLocked(category))
+)
 
 const input = ref<InstanceType<typeof SuggestInput>>()
+const typed = ref('')
+const note = ref('')
 
-const pick = (option: SuggestOption) => {
-  const category = optionsCategory.value
-  if (!challenge.value || finished.value || isMineLocked(category)) return
+const onTyped = (value: string) => {
+  typed.value = value
+  if (value) note.value = ''
+}
 
-  // The option must belong to the register the list was built from. The server
-  // drops a mismatch silently by design, so without this a misrouted pick would
-  // vanish with no feedback at all.
-  const pool = optionsByCategory.value[category] ?? []
-  if (!pool.some(entry => entry.id === option.id)) {
-    // Neutral: a pick that landed on the wrong register costs nothing, and
-    // the player hasn't answered wrong — they've answered elsewhere.
-    announce({ hint: `That answer isn't on the ${categoryLabel.value} list` })
-    return
-  }
+const writeIn = (category: UniqueCategoryId) => {
+  if (gameStore.watching) return
+  activeCategory.value = category
+  note.value = ''
+  nextTick(() => input.value?.focus())
+}
 
-  // One word never fills two blanks. The server drops a reuse silently, so the
-  // rejection has to speak here — and say WHICH blank already holds the word.
-  const wordKey = uniqueNameKey(option.name)
-  const reused = challenge.value.categories.find(
-    slot => slot !== category && uniqueNameKey(ownPicks.value[slot]?.name ?? '') === wordKey
-  )
-  if (reused) {
-    announce({
-      hint: `${option.name} is already your ${UNIQUE_CATEGORIES[reused].label.toLowerCase()} — a word counts once`,
-    })
-    return
-  }
+watch(
+  writing,
+  open => {
+    if (open) nextTick(() => input.value?.focus({ auto: true }))
+  },
+  { immediate: true, flush: 'post' }
+)
 
-  ownPicks.value = { ...ownPicks.value, [category]: option }
-  update({ event: 'submit-unique-answer', category, id: option.id })
-  // Presence only — the room learns a blank was filled, never the word.
-  announce({ kind: 'presence' })
+const consolePrompt = computed(() =>
+  activeCategory.value
+    ? `${UNIQUE_CATEGORIES[activeCategory.value].prompt} with ${challenge.value?.letter}…`
+    : ''
+)
 
-  const next = nextOpenCategory(challenge.value.categories, minePicked.value, category)
-  if (next && next !== category) {
-    activeCategory.value = next
-    nextTick(() => input.value?.focus())
+const blankName = (category: UniqueCategoryId) => UNIQUE_CATEGORIES[category].label.toLowerCase()
+
+/** Why a typed answer can't stand, in words that say what to do next. */
+const refusal = (
+  reading: Exclude<UniqueReading, { kind: 'answer' }>,
+  category: UniqueCategoryId,
+  answer: string
+): string => {
+  switch (reading.kind) {
+    case 'wrong-letter':
+      return `${reading.name} doesn't start with ${challenge.value?.letter}`
+    case 'too-small':
+      return `${answer} is under a million people`
+    case 'filled':
+      return `${reading.name} fits ${blankName(reading.category)} — tap that blank to change it`
+    case 'unclear':
+      return `Did you mean ${listJoin(reading.names.slice(0, 3), 'or')}?`
+    case 'unknown':
+      return `No ${blankName(category)} we know is called ${answer}`
   }
 }
 
-const statusLine = computed(() => {
-  const total = challenge.value?.categories.length ?? 0
-  const mine = (challenge.value?.categories ?? []).filter(category => isMineLocked(category)).length
-  if (mine >= total) return 'All in — waiting for the table'
-  const open = total - mine
-  return `${open} ${open === 1 ? 'blank' : 'blanks'} left — one answer locks each`
-})
+/** Where the last accepted answer belongs — not always the blank it was typed in. */
+let landing: UniqueCategoryId | undefined
+
+const read = (answer: string): SuggestOption | undefined => {
+  const category = activeCategory.value
+  if (!challenge.value || !registers.value || !category || finished.value) return undefined
+  const reading = readUniqueAnswer({
+    registers: registers.value,
+    challenge: challenge.value,
+    category,
+    filled: filled.value,
+    typed: answer,
+    smallerCities: smallerCities.value,
+  })
+  if (reading.kind !== 'answer') {
+    note.value = refusal(reading, category, answer.trim())
+    return undefined
+  }
+  const reused = challenge.value.categories.find(
+    slot =>
+      slot !== reading.category &&
+      uniqueNameKey(ownPicks.value[slot]?.name ?? '') === uniqueNameKey(reading.entry.name)
+  )
+  if (reused) {
+    note.value = `${reading.entry.name} is already your ${blankName(reused)} — a word counts once`
+    return undefined
+  }
+  landing = reading.category
+  return { id: reading.entry.id, name: reading.entry.name }
+}
+
+// One at a time: a retried send must never land after the rewrite that replaced it.
+let sending: Promise<unknown> = Promise.resolve()
+const send = (category: UniqueCategoryId, entry: SuggestOption, previous?: UniqueEntry) => {
+  sending = sending
+    .then(() => update({ event: 'submit-unique-answer', category, id: entry.id }))
+    .catch(() => false)
+    .then(delivered => {
+      if (delivered || ownPicks.value[category]?.id !== entry.id) return
+      ownPicks.value = { ...ownPicks.value, [category]: previous }
+      note.value = `${entry.name} didn't reach the table — write it again`
+    })
+}
+
+const write = (entry: SuggestOption) => {
+  const category = landing
+  const from = activeCategory.value
+  if (!challenge.value || !category || !from) return
+  const previous = ownPicks.value[category]
+  ownPicks.value = { ...ownPicks.value, [category]: entry }
+  if (previous?.id !== entry.id) send(category, entry, previous)
+  note.value = category === from ? '' : `${entry.name} — filed under ${blankName(category)}`
+
+  activeCategory.value = nextOpenCategory(challenge.value.categories, filled.value, from)
+  nextTick(() => input.value?.focus())
+}
 
 /** Own banked points, straight off the collision grid the server published. */
 const verdictLine = computed(() => {
@@ -365,88 +407,84 @@ const verdictLine = computed(() => {
 }
 
 .board {
-  // Centred in the space under the prompt: the suggestion list opens downward
-  // from the console and needs the room below.
-  margin: auto 0;
-  // The shell clips a stage by default, which hid the last blank under the
-  // console on a short window; the blanks scroll instead.
+  // The sheet stands on the console it is written from.
+  display: flex;
   overflow-y: auto;
-}
-
-.slot-list {
-  margin: auto 0;
-  padding: 0;
-  gap: 0.6rem;
-  flex: none;
-  display: flex;
-  list-style: none;
-  flex-flow: column nowrap;
-  width: min(42rem, calc(100vw - 3.2rem));
-}
-
-.slot-row {
-  gap: 0.8rem;
-  display: flex;
+  padding: 1rem 0;
   align-items: center;
+  flex-flow: column nowrap;
+}
 
-  // The focused blank has to be unmistakable: the box is blind, so this row is
-  // the only thing telling you which register your next word lands in.
-  &.active .slot-face {
-    border-style: solid;
-    border-color: ink(0.55);
-    background: milk(0.97);
-    box-shadow: 0 0 0 0.25rem ink(0.12);
-  }
+.answer-sheet {
+  margin: auto 0 0;
+  padding: 0;
+  flex: none;
+  overflow: hidden;
+  list-style: none;
+  border-radius: $cardRadius;
+  background: milk(0.92);
+  border: 0.1rem solid ink(0.2);
+  width: min(42rem, calc(100vw - 3.2rem));
 
-  &.done .slot-face {
-    opacity: 0.75;
-    border-style: solid;
+  li + li {
+    border-top: 0.1rem solid $hairline;
   }
 }
 
-.slot-face {
-  flex: 1;
-  gap: 1rem;
-  display: flex;
-  min-width: 0;
+.blank {
+  width: 100%;
+  border: none;
+  display: grid;
   cursor: pointer;
   text-align: left;
+  background: none;
   align-items: center;
   font-family: inherit;
-  font-size: 1.5rem;
-  padding: 0.7rem 1.2rem;
-  border-radius: 1rem;
   color: var(--dark-blue);
-  background: milk(0.85);
-  border: 0.15rem dashed ink(0.25);
-  justify-content: space-between;
+  pointer-events: auto;
+  gap: 0.2rem 1rem;
+  padding: 0.9rem 1.4rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon prompt rivals' 'icon answer change';
 
-  &:disabled {
-    cursor: default;
+  // The box is blind, so this row is the only thing telling you which
+  // register your next word lands in.
+  &.active {
+    background: ink(0.07);
+    box-shadow: inset 0.4rem 0 0 var(--dark-blue);
+
+    .blank-icon {
+      opacity: 1;
+    }
   }
 }
 
-.slot-icon {
-  flex: none;
-  width: 1.7rem;
-  height: 1.7rem;
-  opacity: 0.5;
-  color: var(--dark-blue);
+.blank-icon {
+  grid-area: icon;
+  width: 2.2rem;
+  height: 2.2rem;
+  opacity: 0.45;
 }
 
-.slot-prompt {
-  flex: none;
+.blank-prompt {
+  grid-area: prompt;
   opacity: 0.7;
   font-size: 1.25rem;
-  text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-right: auto;
+  text-transform: uppercase;
 }
 
-.slot-answer {
+.blank-answer {
+  grid-area: answer;
+  gap: 0.6rem;
+  padding: 0;
   min-width: 0;
+  display: flex;
   overflow: hidden;
+  font-size: 2rem;
   font-weight: 600;
+  line-height: 1.3;
+  align-items: center;
   white-space: nowrap;
   text-overflow: ellipsis;
 
@@ -454,30 +492,55 @@ const verdictLine = computed(() => {
     opacity: 0.35;
     font-weight: 400;
   }
-}
 
-// Flush in the row like its text siblings — the chip's padding is for
-// floating over the map.
-.slot-chip {
-  padding: 0;
-  min-width: 0;
+  &.writing {
+    font-weight: 400;
+  }
 
   :deep(.chip-name) {
+    font-size: 2rem;
     font-weight: 600;
   }
 }
 
-.slot-locks {
-  gap: 0.2rem;
-  width: 4.4rem;
-  display: flex;
-  flex: none;
-  justify-content: flex-start;
+.blank-word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-  .lock-pawn {
+.blank-flag {
+  flex: none;
+  width: 2.4rem;
+  height: 1.6rem;
+  border-radius: 0.25rem;
+}
+
+.blank-change {
+  grid-area: change;
+  opacity: 0.65;
+  font-size: 1.25rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.blank-rivals {
+  grid-area: rivals;
+  gap: 0.2rem;
+  display: flex;
+  min-height: 1.7rem;
+
+  .rival-pawn {
     width: 1.3rem;
     height: 1.7rem;
   }
+}
+
+.note {
+  margin: 0 auto 0.8rem;
+  width: fit-content;
+  font-size: 1.5rem;
+  text-align: center;
+  max-width: min(42rem, calc(100vw - 3.2rem));
 }
 
 .all-in {
@@ -497,11 +560,56 @@ const verdictLine = computed(() => {
   max-width: min(76rem, calc(100% - 2.4rem));
 }
 
-@media screen and (max-width: $tablet), (max-height: $short) {
-  .slot-face {
-    font-size: 1.35rem;
-    padding: 0.55rem 1rem;
+// Under a keyboard or in a short window all four blanks still have to show.
+@mixin compact-sheet {
+  .answer-sheet {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    li + li {
+      border-top: none;
+    }
+
+    li:nth-child(even) {
+      border-left: 0.1rem solid $hairline;
+    }
+
+    li:nth-child(n + 3) {
+      border-top: 0.1rem solid $hairline;
+    }
   }
+
+  .blank {
+    padding: 0.5rem 1rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'prompt rivals' 'answer answer';
+  }
+
+  .blank-icon,
+  .blank-change {
+    display: none;
+  }
+
+  .blank-prompt {
+    overflow: hidden;
+    font-size: 1.1rem;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+  }
+
+  .blank-answer,
+  .blank-answer :deep(.chip-name) {
+    font-size: 1.7rem;
+  }
+}
+
+@media screen and (max-height: $short) {
+  @include compact-sheet;
+}
+
+:root.keyboard-up {
+  @include compact-sheet;
 }
 
 @media screen and (max-width: $tablet) {

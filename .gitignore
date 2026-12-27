@@ -23,6 +23,8 @@ screenshots/
 generators/vendors/**
 !generators/vendors/**/
 !generators/vendors/**/*.ts
+# Converted by hand from the UN .xls, so no script can fetch it back
+!generators/vendors/undesa/wup-2018-agglomerations.csv
 
 # Regenerated report, not source of truth
 generators/data/currency-coin-review.txt

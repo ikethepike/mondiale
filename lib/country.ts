@@ -1,7 +1,7 @@
 import { COUNTRIES } from '~~/data/countries.gen'
 import type { Country, ISOCountryCode } from '~~/types/geography.types'
 import { shuffleArray } from './arrays'
-import { baseEncode, editDistance, normalizeAnswer, withArticle } from './strings'
+import { baseEncode, editDistance, normalizeAnswer, typoBudget, withArticle } from './strings'
 
 export const getCountry = (isoCode: ISOCountryCode): Country => COUNTRIES[isoCode]
 
@@ -249,6 +249,13 @@ const COUNTRY_ALIASES: { [alias: string]: ISOCountryCode } = {
   korea: 'KR',
 }
 
+/** Every name a typed answer may use for this country, the data's own first. */
+export const countrySpellings = (isoCode: ISOCountryCode): string[] => [
+  COUNTRIES[isoCode].name.english,
+  ...localNameVariants(COUNTRIES[isoCode]),
+  ...Object.keys(COUNTRY_ALIASES).filter(alias => COUNTRY_ALIASES[alias] === isoCode),
+]
+
 let nameIndex: Map<string, ISOCountryCode> | undefined
 const getNameIndex = (): Map<string, ISOCountryCode> => {
   if (nameIndex) return nameIndex
@@ -289,7 +296,7 @@ export const resolveTypedCountry = (input: string): Country | undefined => {
   const direct = findCountryByName(input)
   if (direct) return direct
   const normalized = normalizeCountryName(input)
-  const maxEdits = normalized.length >= 7 ? 2 : normalized.length >= 4 ? 1 : 0
+  const maxEdits = typoBudget(normalized.length)
   if (!maxEdits) return undefined
 
   const hits = new Map<ISOCountryCode, number>()
@@ -328,7 +335,7 @@ export const searchCountriesByName = (
   const normalized = normalizeCountryName(query)
   if (!normalized) return []
 
-  const maxEdits = normalized.length >= 7 ? 2 : normalized.length >= 4 ? 1 : 0
+  const maxEdits = typoBudget(normalized.length)
   const extra = Object.entries(alsoNamed ?? {}).map(
     ([isoCode, name]) => [normalizeCountryName(name ?? ''), isoCode as ISOCountryCode] as const
   )

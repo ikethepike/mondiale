@@ -111,7 +111,7 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
     url: 'https://www.un.org/development/desa/pd/',
     logo: 'un-wpp.svg',
     description:
-      'International Migrant Stock: where the world’s foreign-born live, counted by country of birth and country of residence.',
+      'International Migrant Stock: where the world’s foreign-born live, counted by country of birth and country of residence. World Urbanization Prospects: how many people live in each city’s metro area.',
   },
   untc: {
     name: 'UN Treaty Collection',
@@ -248,6 +248,7 @@ export type SourceId =
   | 'imf-weo'
   | 'un-wpp-2024'
   | 'un-migrant-stock-2024'
+  | 'un-wup-2018'
   | 'untc-mtdsg'
   | 'ucdp-acd'
   | 'ucdp-ged'
@@ -376,6 +377,13 @@ export const SOURCES: Record<SourceId, Source> = {
     // The revision's last estimate year; later rows are projections and never
     // enter the game.
     year: 2023,
+  },
+  'un-wup-2018': {
+    provider: 'un-pd-migration',
+    title: 'World Urbanization Prospects',
+    url: 'https://population.un.org/wup/',
+    edition: '2018 revision',
+    license: 'CC BY 3.0 IGO',
   },
   'un-migrant-stock-2024': {
     provider: 'un-pd-migration',
@@ -837,6 +845,8 @@ export type DataSetId =
   | 'borders'
   | 'straits'
   | 'cities'
+  | 'million-cities'
+  | 'rivers'
   | 'city-plans'
   | 'capitals'
   | 'anthems'
@@ -977,6 +987,24 @@ export const DATASETS: Record<DataSetId, DataSet> = {
     origins: [
       { source: 'geonames-cities15000' },
       { source: 'mondiale-editorial', dataset: 'data/static/city-endonyms.ts' },
+    ],
+  },
+  'million-cities': {
+    label: 'Cities over a million',
+    files: ['data/million-cities.gen.ts'],
+    origins: [
+      { source: 'geonames-cities15000' },
+      { source: 'un-wup-2018', dataset: 'Urban agglomerations over 300,000' },
+      { source: 'naturalearth-10m', dataset: '1:10m populated places' },
+      { source: 'mondiale-editorial', dataset: 'data/static/city-other-names.ts' },
+    ],
+  },
+  rivers: {
+    label: 'River names',
+    files: ['data/rivers.gen.ts'],
+    origins: [
+      { source: 'wikidata-items', dataset: 'P31 river, with English names' },
+      { source: 'naturalearth-10m', dataset: '1:10m river centerlines' },
     ],
   },
   capitals: {

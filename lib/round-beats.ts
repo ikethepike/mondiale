@@ -293,6 +293,8 @@ export const BOT_UNTIMED_THINK_JITTER_MS = 20000
 export const BOT_UNIQUE_BASE_MS = 4000
 export const BOT_UNIQUE_STAGGER_MS = 6000
 export const BOT_UNIQUE_JITTER_MS = 5000
+/** How deep into a letter's pool a bot reaches for a word. */
+export const BOT_UNIQUE_REACH = 40
 /** Clean Sweep's claim cadence: base + (1 − share) × spread per claim. */
 export const BOT_SWEEP_BASE_MS = 1200
 export const BOT_SWEEP_SPREAD_MS = 3500

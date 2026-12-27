@@ -47,8 +47,8 @@ export const currentUniqueOrBust = (game: Game): UniqueOrBustChallenge | undefin
 
 const roundIndexOf = (game: Game): number => game.rounds.length - 1
 
-const fetchAnswerSheet = async (
-  redis: Redis,
+export const fetchAnswerSheet = async (
+  redis: Pick<Redis, 'get'>,
   gameId: string,
   roundIndex: number
 ): Promise<UniqueAnswerSheet> =>
@@ -115,10 +115,11 @@ const beginBoard = async (ctx: ChainContext, game: Game, challenge: UniqueOrBust
 }
 
 /**
- * A player locked a board slot. The pick is validated against the shared
- * register (unknown ids and wrong-letter names are a silent no-op — the client
- * only offers valid options), lands in the secret blob, and only presence
- * rides the snapshot. The last slot of a full table resolves early.
+ * A player wrote a board slot — or rewrote it: an answer stands until the
+ * board is in. The pick is validated against the shared register (unknown ids
+ * and wrong-letter names are a silent no-op — the client only offers valid
+ * options), lands in the secret blob, and only presence rides the snapshot.
+ * The last slot of a full table resolves early.
  */
 export const applyUniqueAnswer = async (
   ctx: ChainContext,
@@ -132,21 +133,21 @@ export const applyUniqueAnswer = async (
   if (state.briefing || state.finished) return
   if (!state.order.includes(playerId)) return
   if (!challenge.categories.includes(category)) return
-  if (state.locked[playerId]?.includes(category)) return
 
-  const registers = await uniqueRegisters(game)
+  const registers = await uniqueRegisters()
   const entry = uniqueEntryForAnswer(registers, category, challenge.letter, id)
   if (!entry) return
 
   const sheet = await fetchAnswerSheet(ctx.redis, game.id, roundIndexOf(game))
   // One word never fills two blanks — the client bounces this with a hint;
   // here it's the same silent no-op as any other off-register pick.
-  if (uniqueUsedWordKeys(registers, challenge, sheet[playerId]).has(uniqueNameKey(entry.name))) {
-    return
-  }
+  const others = { ...sheet[playerId], [category]: undefined }
+  if (uniqueUsedWordKeys(registers, challenge, others).has(uniqueNameKey(entry.name))) return
   ;(sheet[playerId] ??= {})[category] = id
   await setWithGameTtl(ctx.redis, uniqueKey(game.id, roundIndexOf(game)), sheet)
 
+  // A rewrite changes nothing the room may see.
+  if (state.locked[playerId]?.includes(category)) return
   state.locked[playerId] = [...(state.locked[playerId] ?? []), category]
 
   if (uniqueBoardComplete(challenge)) {
@@ -172,7 +173,7 @@ const resolveUniqueBoard = async (
   const server = useServerSideEvents(ctx)
 
   const sheet = await fetchAnswerSheet(ctx.redis, game.id, roundIndexOf(game))
-  const registers = await uniqueRegisters(game)
+  const registers = await uniqueRegisters()
   // The settle task re-derives the scores from these persisted results
   // (uniqueScoresFromResults) — the sheet is read exactly once, here.
   const { results } = resolveUniqueCollisions(challenge, sheet, registers)
