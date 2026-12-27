@@ -60,6 +60,7 @@ import type {
   PinLandmarkChallenge,
   PyramidSchemeChallenge,
   SilhouetteChallenge,
+  HalveChallenge,
   SketchChallenge,
   StarChartChallenge,
   GovernmentChallenge,
@@ -158,6 +159,7 @@ import {
   pickManhuntVaults,
 } from './manhunt'
 import { UNIQUE_BOARD, UNIQUE_TUNING, uniqueRegisters, uniqueViableLetters } from './unique-or-bust'
+import { halveSeconds, pickHalve } from './halve'
 import { pickStarChart, starChartInitials, starChartSeconds } from './star-chart'
 import {
   pickVanishDeck,
@@ -196,6 +198,7 @@ import {
   governedOutsideFamily,
   governingParty,
   impostorParties,
+  partiesOutOfPower,
   type Party,
   partiesWithLogo,
   partySpectrum,
@@ -1163,6 +1166,16 @@ const getGroundPlanChallenge = (game: gameTypes.Game): GroundPlanChallenge | und
   }
 }
 
+const getHalveChallenge = (game: gameTypes.Game): HalveChallenge => {
+  const dealt = pickHalve(game)
+  return {
+    _type: 'halve-challenge',
+    ...dealt,
+    durationSeconds: halveSeconds(dealt.cuts.length),
+    maximumPoints: maximumRoundPoints(game),
+  }
+}
+
 /**
  * The Star Chart: the map goes dark and three capitals pulse at their true
  * coordinates — type which city each one is. Every rule of the deal (the
@@ -2104,6 +2117,7 @@ const ROUND_DEALERS: Record<RoundChallengeKind, RoundDealer> = {
   'trend-race': game => getTrendRaceChallenge({ game }),
   'pyramid-scheme': game => getPyramidSchemeChallenge(game),
   vintage: game => getVintageChallenge(game),
+  halve: game => getHalveChallenge(game),
 }
 
 /**
@@ -3048,17 +3062,17 @@ const dealLogoPolitics = (
       const leader = governingParty(isoCode)
       return leader ? askable(isoCode).find(party => party === leader) : undefined
     }
+    const ousted = (isoCode: ISOCountryCode) => {
+      const outside = partiesOutOfPower(isoCode)
+      return askable(isoCode).filter(party => outside.includes(party))
+    }
 
     const seat = wantsYes
       ? shuffleArray(candidates).find(isoCode => governs(isoCode)?.logo)
-      : shuffleArray(candidates).find(isoCode =>
-          askable(isoCode).some(party => party.logo && party !== governingParty(isoCode))
-        )
+      : shuffleArray(candidates).find(isoCode => ousted(isoCode).length)
 
     if (seat) {
-      const party = wantsYes
-        ? governs(seat)
-        : sample(askable(seat).filter(candidate => candidate !== governingParty(seat)))
+      const party = wantsYes ? governs(seat) : sample(ousted(seat))
       if (party?.logo) {
         return { country: seat, partyLogo: { ...stamp(party), ask: 'ruling', rules: wantsYes } }
       }

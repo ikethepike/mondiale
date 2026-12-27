@@ -170,6 +170,7 @@ export const useClientEvents = () => {
     gameStore.map.reveal = undefined
     gameStore.map.revealStat = undefined
     gameStore.map.status = undefined
+    gameStore.map.washHeld = false
     gameStore.map.solo = false
     gameStore.map.landmass = false
     gameStore.map.labels = false

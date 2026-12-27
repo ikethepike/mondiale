@@ -1,19 +1,12 @@
 import { COUNTRIES } from '~~/data/countries.gen'
 import { LEADERS } from '~~/data/leaders.gen'
 import type { ISOCountryCode } from '~~/types/geography.types'
-import type { MediaCredit } from './attribution'
+import type { CountryLeaders, LeaderProfile, LeaderRole } from '~~/types/leader.types'
 import { mentionsCountry } from './country'
-import { editDistance } from './strings'
+import { LEADER_ROLES, officeState, ROLE_BY_OFFICE } from './offices'
+import { editDistance, listJoin } from './strings'
 
-export interface LeaderProfile extends MediaCredit {
-  name: string
-  image?: string
-  description?: string
-  office?: string
-  party?: string
-  bornYear?: number
-  sinceYear?: number
-}
+export type { LeaderProfile }
 
 const LEADER_TITLE_NOISE = new Set([
   'the',
@@ -164,6 +157,25 @@ export const phrasedLeader = (isoCode: ISOCountryCode): LeaderProfile | undefine
  *  pair (San Marino's Captains Regent) rather than one person. */
 const COLLECTIVE_NAME = /\b(?:council|committee|junta|presidency|directorate)\b|\s(?:and|&)\s/i
 
+const isCoHeld = (leader: LeaderProfile) => !!leader.coHolders?.length
+
+/** Everyone holding the office, as equals: "Daniel Ortega and Rosario Murillo". */
+export const leaderNames = (leader: LeaderProfile): string =>
+  listJoin([leader.name, ...(leader.coHolders ?? [])])
+
+/** "since 2019 · 6 yrs", or nothing — a tenure and a birth year describe one
+ *  person, so neither is printed beside an office several people hold. */
+export const leaderTenure = (leader: LeaderProfile): string | undefined => {
+  if (!leader.sinceYear || isCoHeld(leader)) return undefined
+  const years = new Date().getFullYear() - leader.sinceYear
+  return years >= 1
+    ? `since ${leader.sinceYear} · ${years} yr${years === 1 ? '' : 's'}`
+    : `since ${leader.sinceYear}`
+}
+
+export const leaderBirth = (leader: LeaderProfile): string | undefined =>
+  leader.bornYear && !isCoHeld(leader) ? `b. ${leader.bornYear}` : undefined
+
 /**
  * The leader every leader quiz deals, names, pictures and hints. It is
  * `politicalLeader`'s own profile, so the reveal headlines whoever the question
@@ -172,9 +184,13 @@ const COLLECTIVE_NAME = /\b(?:council|committee|junta|presidency|directorate)\b|
  * usually names its own country, so the country sits the quiz out.
  */
 export const quizLeader = (isoCode: ISOCountryCode): LeaderProfile | undefined => {
-  if (LEADERS[isoCode]?.executivePower === 'collective') return undefined
+  const entry = LEADERS[isoCode]
+  if (!entry || entry.executivePower === 'collective') return undefined
+  // `politicalLeader` falls back to the other office, who is not in charge.
+  const governing = entry.executivePower && ROLE_BY_OFFICE[entry.executivePower]
+  if (governing && entry.vacant?.includes(governing)) return undefined
   const leader = politicalLeader(isoCode)
-  return leader && !COLLECTIVE_NAME.test(leader.name) ? leader : undefined
+  return leader && !isCoHeld(leader) && !COLLECTIVE_NAME.test(leader.name) ? leader : undefined
 }
 
 /** Wikidata's stand-in for a partyless politician; never a real answer. */
@@ -218,20 +234,46 @@ export const leaderHintFacts = (leader: LeaderProfile, isoCode: ISOCountryCode):
  */
 export const countryLedBy = (isoCode: ISOCountryCode, name: string): boolean => {
   const entry = LEADERS[isoCode]
-  return entry?.headOfState?.name === name || entry?.headOfGovernment?.name === name
+  return [entry?.headOfState, entry?.headOfGovernment].some(
+    leader => leader?.name === name || leader?.coHolders?.includes(name)
+  )
 }
 
-/** Both distinct roles for a country's atlas/reveal (state + government). */
-export const leaderRoles = (
-  isoCode: ISOCountryCode
-): { role: 'Head of state' | 'Head of government'; leader: LeaderProfile }[] => {
-  const entry = LEADERS[isoCode]
-  if (!entry) return []
-  const roles: { role: 'Head of state' | 'Head of government'; leader: LeaderProfile }[] = []
-  if (entry.headOfState) roles.push({ role: 'Head of state', leader: entry.headOfState })
-  // Only list government separately when it's a different person.
-  if (entry.headOfGovernment && entry.headOfGovernment.name !== entry.headOfState?.name) {
-    roles.push({ role: 'Head of government', leader: entry.headOfGovernment })
-  }
-  return roles
+export interface OfficeLine {
+  role: 'Head of state' | 'Head of government'
+  /** Who holds it, or that nobody does. */
+  label: string
+  leader?: LeaderProfile
 }
+
+const ROLE_LABELS: { [role in LeaderRole]: OfficeLine['role'] } = {
+  headOfState: 'Head of state',
+  headOfGovernment: 'Head of government',
+}
+
+/**
+ * Each distinct office of a country and who holds it. A vacant or unrecorded
+ * office gets a line saying so; a head of government who is only the head of
+ * state again gets none.
+ */
+export const officeLines = (entry: CountryLeaders | undefined): OfficeLine[] => {
+  if (!entry) return []
+  return LEADER_ROLES.flatMap((role): OfficeLine[] => {
+    const leader = entry[role]
+    const line = { role: ROLE_LABELS[role] }
+    switch (officeState(role, leader, entry.vacant)) {
+      case 'vacant':
+        return [{ ...line, label: 'Vacant' }]
+      case 'unknown':
+        return [{ ...line, label: 'Unknown' }]
+      case 'not-separate':
+        return []
+      case 'held':
+        if (!leader) return []
+        if (role === 'headOfGovernment' && leader.name === entry.headOfState?.name) return []
+        return [{ ...line, label: leaderNames(leader), leader }]
+    }
+  })
+}
+
+export const leaderRoles = (isoCode: ISOCountryCode): OfficeLine[] => officeLines(LEADERS[isoCode])

@@ -300,6 +300,7 @@ describe('round beats', () => {
     for (const challenge of [
       { variant: 'logo-politics', partyLogo: { image: '', name: '', ask: 'ruling' } },
       { variant: 'trend-duel' },
+      { variant: 'higher-lower' },
     ] as Pick<IndividualChallenge, 'variant' | 'partyLogo'>[]) {
       const { variant } = challenge
       expect(gateVerdictLeadMs(challenge), variant).toBeGreaterThan(0)

@@ -4,7 +4,8 @@ import type { GroupChallengeAccessorId } from './group-challenge.type'
 import type { LatLng } from '~~/lib/geo'
 import type { TrendMetricId } from '~~/lib/trends'
 import type { Spectrum } from '~~/lib/parties'
-import type { BoardRegion, GameDifficulty } from '../game.types'
+import type { BoardRegion, GameDifficulty, GameVariant } from '../game.types'
+import type { HalveStat } from '../halve.types'
 import type { ISOCountryCode, Region } from '../geography.types'
 
 /**
@@ -1451,6 +1452,16 @@ export interface VintageOutcome {
   zeroAt: number
 }
 
+/** Halve the World: straight lines across a region, each scored by how evenly it splits a total. */
+export interface HalveChallenge {
+  _type: 'halve-challenge'
+  region: GameVariant
+  /** What each line must halve: one stat a line, or both on one line. */
+  cuts: HalveStat[][]
+  durationSeconds: number
+  maximumPoints: number
+}
+
 export type GroupModeChallenge =
   | CleanSweepChallenge
   | PyramidSchemeChallenge
@@ -1486,3 +1497,4 @@ export type GroupModeChallenge =
   | UniqueOrBustChallenge
   | TerraIncognitaChallenge
   | VintageChallenge
+  | HalveChallenge

@@ -1,6 +1,6 @@
 import { COUNTRIES } from '~~/data/countries.gen'
 import { ISOCountryCodes } from '~~/data/iso-codes.gen'
-import type { BoardRegion, GameVariant } from '~~/types/game.types'
+import { boardRegions, type BoardRegion, type GameVariant } from '~~/types/game.types'
 import type { ISOCountryCode, Region } from '~~/types/geography.types'
 import { isWorldBoard } from './board-regions'
 import { listJoin } from './strings'
@@ -51,6 +51,14 @@ export const countryInVariant = (isoCode: ISOCountryCode, variant: GameVariant):
   if (region === variant) return true
   if (VARIANT_EXTRA_REGIONS[variant]?.includes(region)) return true
   return COUNTRY_EXTRA_VARIANTS[isoCode]?.includes(variant) ?? false
+}
+
+/** The one continental board a country's stored region puts it on, extras aside. */
+export const homeVariant = (isoCode: ISOCountryCode): BoardRegion | undefined => {
+  const region = COUNTRIES[isoCode]?.region
+  return boardRegions.find(
+    variant => region === variant || VARIANT_EXTRA_REGIONS[variant]?.includes(region)
+  )
 }
 
 /**

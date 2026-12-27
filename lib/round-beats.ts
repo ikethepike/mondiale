@@ -586,6 +586,7 @@ export const ROUND_BEATS: Record<RoundChallengeKind, RoundBeatSpec> = {
         ? vintageSeconds(challenge.stepWeights)
         : undefined,
   },
+  halve: { owner: 'classic', revealHoldMs: 0, browseCapMs: 45000 },
   empire: {
     owner: 'classic',
     revealHoldMs: 12000,

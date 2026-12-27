@@ -107,6 +107,7 @@ export const ROUND_WEIGHTS = {
   // A set-piece like terra-incognita: a long rewind that rewrites the map, so
   // it stays an event rather than a rotation slot.
   vintage: 0.05,
+  halve: 0.06,
 } as const satisfies Record<RoundChallengeKind, number>
 
 /**
@@ -175,6 +176,7 @@ export const MECHANIC_BY_KIND = {
   ranking: 'order',
   timeline: 'order',
   sketch: 'draw',
+  halve: 'draw',
   // File each bench with or against the government.
   government: 'match',
   // An origin onto the group of the crowd it belongs to.

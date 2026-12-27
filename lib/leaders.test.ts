@@ -105,8 +105,8 @@ describe('quizLeader', () => {
     }
   })
 
-  it('sits out a collective executive', () => {
-    for (const isoCode of ['CH', 'HT', 'SM'] as ISOCountryCode[]) {
+  it('sits out a collective or shared executive', () => {
+    for (const isoCode of ['CH', 'SM', 'NI'] as ISOCountryCode[]) {
       expect(politicalLeader(isoCode), isoCode).toBeTruthy()
       expect(quizLeader(isoCode), isoCode).toBeUndefined()
     }

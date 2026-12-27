@@ -133,11 +133,11 @@ describe('nextDirectorShot', () => {
 })
 
 describe('MOUNTABLE_KINDS', () => {
-  // The three honest impossibilities: audio needs a local play tap (the
-  // inert wrapper blocks it) and sketch's canvas is local-only. Everything
+  // The honest impossibilities: audio needs a local play tap (the
+  // inert wrapper blocks it) and the drawing rounds' strokes are local-only. Everything
   // else mounts — a regression here silently downgrades the booth to cards.
   it('excludes exactly the unmountable kinds', () => {
-    for (const kind of ['anthem-buzz', 'tongue-buzz', 'sketch']) {
+    for (const kind of ['anthem-buzz', 'tongue-buzz', 'sketch', 'halve']) {
       expect(MOUNTABLE_KINDS).not.toContain(kind)
     }
     expect(MOUNTABLE_KINDS.length).toBeGreaterThanOrEqual(25)
@@ -256,6 +256,13 @@ const ROUND_FIXTURES: RoundChallenge[] = [
   { _type: 'silhouette-challenge', country: 'TD', durationSeconds: 30, maximumPoints: 8 },
   { _type: 'hot-cold-challenge', country: 'TD', maximumGuesses: 5, maximumPoints: 8 },
   { _type: 'sketch-challenge', country: 'FR', maximumPoints: 8 },
+  {
+    _type: 'halve-challenge',
+    region: 'africa',
+    cuts: [['people'], ['money']],
+    durationSeconds: 60,
+    maximumPoints: 8,
+  },
   {
     _type: 'stat-detective-challenge',
     country: 'TD',

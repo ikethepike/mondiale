@@ -25,6 +25,7 @@ import ViewNoMansLand from '~/components/view/ViewNoMansLand.vue'
 import ViewPinLandmark from '~/components/view/ViewPinLandmark.vue'
 import ViewSilhouette from '~/components/view/ViewSilhouette.vue'
 import ViewSketch from '~/components/view/ViewSketch.vue'
+import ViewHalve from '~/components/view/ViewHalve.vue'
 import ViewStarChart from '~/components/view/ViewStarChart.vue'
 import ViewGovernment from '~/components/view/ViewGovernment.vue'
 import ViewTerraIncognita from '~/components/view/ViewTerraIncognita.vue'
@@ -94,6 +95,7 @@ const GROUP_VIEWS: Record<RoundChallengeKind, Component> = {
   'trend-race': ViewTrendRace,
   'pyramid-scheme': ViewPyramidScheme,
   vintage: ViewVintage,
+  halve: ViewHalve,
   timeline: ViewTimeline,
   empire: ViewEmpire,
   manhunt: ViewManhunt,

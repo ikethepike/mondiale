@@ -20,7 +20,7 @@
       :highlighted="highlighted"
       :highlight-country="reveal"
       :status="
-        currentFinalChallenge?._type === 'gatecrashers-challenge'
+        gameStore.map.washHeld || currentFinalChallenge?._type === 'gatecrashers-challenge'
           ? undefined
           : gameStore.previewStatus
       "

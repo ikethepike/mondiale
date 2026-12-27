@@ -177,15 +177,15 @@ const MIN_QUESTION: FinalChallengeItem = {
   _type: 'min-challenge',
   accessorId: 'people.population',
   country: 'VA',
-  hints: ['VA', 'TV', 'NR', 'PW', 'SM'],
+  lineup: ['VA', 'TV', 'NR', 'PW', 'SM'],
 }
 
 /** `WITHHELD_GATES` for the gauntlet's questions. */
 export const WITHHELD_FINALS = [
-  { name: 'min', keys: ['country', 'hints'], item: MIN_QUESTION },
+  { name: 'min', keys: ['country'], item: MIN_QUESTION },
   {
     name: 'max',
-    keys: ['country', 'hints'],
+    keys: ['country'],
     item: { ...MIN_QUESTION, _type: 'max-challenge', country: 'CN' },
   },
   {

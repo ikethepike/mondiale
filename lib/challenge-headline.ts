@@ -7,6 +7,7 @@ import { SWEEP_SETS, sweepUnclaimed } from '~~/lib/clean-sweep'
 import { countryName } from '~~/lib/country'
 import { motherTongueScope } from '~~/lib/language-rounds'
 import { isChallengeOfType } from '~~/lib/rounds'
+import { halveHeadline } from '~~/lib/halve'
 import { starChartStars } from '~~/lib/star-chart'
 import { terrainHeadline } from '~~/lib/terrain'
 import { formatEventYear, timelineEvent } from '~~/lib/timeline'
@@ -153,6 +154,8 @@ export const roundChallengeHeadline = (challenge: RoundChallenge | undefined): s
       return '_type' in challenge && challenge._type === 'unique-or-bust-challenge'
         ? `Letter ${challenge.letter} — only unshared answers paid`
         : ''
+    case 'halve':
+      return isChallengeOfType(challenge, 'halve-challenge') ? halveHeadline(challenge) : ''
     case 'vintage': {
       if (!isChallengeOfType(challenge, 'vintage-challenge')) return ''
       return `An old map of ${VINTAGE_REGION_NAMES[challenge.region]}`

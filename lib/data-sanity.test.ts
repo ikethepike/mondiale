@@ -20,6 +20,7 @@ import { worldBankMapping } from '~~/data/worldbank.gen'
 import { TREATY_META } from '~~/types/treaty.type'
 import { isBoilerplateCredit } from '~~/generators/lib/licence'
 import { officialLanguages, spokenLanguages } from '~~/lib/language-rounds'
+import { expandMagnitudes } from '~~/lib/strings'
 
 // 194 countries today; the UN would notice before we dip under 190.
 const COUNTRY_FLOOR = 190
@@ -57,14 +58,30 @@ const PARTY_LOGO_FLOOR = 640
 // rows — no party holds a Wikidata entity because, in several, no party is
 // legal. The ceiling rose from 6 with the polity swap because the roster now
 // covers 196 countries rather than 192: more of the world is described, so
-// more of the genuinely partyless world is visible.
-const BLANK_COUNTRY_CEILING = 10
+// more of the genuinely partyless world is visible. Libya and Micronesia, both
+// seating only independents, took it to 12.
+const BLANK_COUNTRY_CEILING = 12
 const PARTY_GROUPING_FLOOR = 420
 // Some chambers really are mostly independents (Kuwait bans parties outright),
 // so a few thin joins are honest; a jump means the name-matching broke.
 const SEAT_JOIN_MISS_CEILING = 8
 // 53 chambers parse from 54 seeded articles today. The floor is the seed list's
 describe('countries.gen', () => {
+  it('keeps every total area in step with its land and water', () => {
+    for (const [isoCode, { geography }] of Object.entries(COUNTRIES)) {
+      const { land, water, total } = geography.area
+      if (!land || !total?.amount) continue
+      const parts = land.amount + (water?.amount ?? 0)
+      expect(Math.abs(total.amount - parts) / parts, isoCode).toBeLessThan(0.03)
+    }
+  })
+
+  it('reads a figure the Factbook wrote in words', () => {
+    expect(expandMagnitudes('1.284 million sq km')).toBe('1284000 sq km')
+    expect(expandMagnitudes('4.795 billion metric tonnes')).toBe('4795000000 metric tonnes')
+    expect(expandMagnitudes('1259200 sq km')).toBe('1259200 sq km')
+  })
+
   const countries = Object.values(COUNTRIES)
 
   it('covers the sovereign roster', () => {
