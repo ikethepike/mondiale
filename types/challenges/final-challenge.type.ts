@@ -107,18 +107,20 @@ export type MinMaxAccessorKeys = Extract<
   | 'government.democracyIndex'
 >
 
+/** `lineup` is the podium below hard: the answer among its rivals, shuffled.
+ *  Without one the whole map answers. */
 export interface MaxChallenge {
   _type: 'max-challenge'
   accessorId: MinMaxAccessorKeys
   country: ISOCountryCode
-  hints: ISOCountryCode[]
+  lineup?: ISOCountryCode[]
 }
 
 export interface MinChallenge {
   _type: 'min-challenge'
   accessorId: MinMaxAccessorKeys
   country: ISOCountryCode
-  hints: ISOCountryCode[]
+  lineup?: ISOCountryCode[]
 }
 
 /** Tap everyone at a club's door who is not on its list; more than `slips`

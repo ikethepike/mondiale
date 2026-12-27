@@ -6,12 +6,15 @@ import {
   finalQuestionDeadline,
   finalQuestionNumber,
   finalStageRanOut,
+  finalVerdictLeadMs,
+  PODIUM_REVEAL_MS,
 } from '~~/lib/final-timing'
 import {
   FINAL_CARD_TOTAL_MS,
   FINAL_QUESTION_CAP_MS,
   GATECRASHERS_CAP_MS,
   INTERSTITIAL_TOTAL_MS,
+  FINAL_REVEAL_HOLD_MS,
 } from '~~/lib/round-beats'
 import type { FinalChallengeItem } from '~~/types/challenges/final-challenge.type'
 
@@ -74,5 +77,22 @@ describe('finalQuestionNumber', () => {
     expect(finalQuestionNumber({ turn: 9, totalCount: 10 })).toBe(10)
     expect(finalQuestionNumber({ turn: 10, totalCount: 10 })).toBe(10)
     expect(finalQuestionNumber({ turn: 13, totalCount: 10 })).toBe(10)
+  })
+})
+
+describe('finalVerdictLeadMs', () => {
+  const onMap: FinalChallengeItem = {
+    _type: 'max-challenge',
+    accessorId: 'people.population',
+    country: 'IN',
+  }
+  const onPodium: FinalChallengeItem = { ...onMap, lineup: ['IN', 'CN', 'US', 'ID', 'PK', 'NG'] }
+
+  it('holds the result only for an answered podium, inside the shortest hold', () => {
+    expect(finalVerdictLeadMs(onPodium, true)).toBe(PODIUM_REVEAL_MS)
+    expect(finalVerdictLeadMs(onPodium, false)).toBe(0)
+    expect(finalVerdictLeadMs(onMap, true)).toBe(0)
+    expect(finalVerdictLeadMs(undefined, true)).toBe(0)
+    expect(PODIUM_REVEAL_MS).toBeLessThan(FINAL_REVEAL_HOLD_MS)
   })
 })

@@ -142,8 +142,8 @@ type FinalDealer = (
 const FINAL_DEALERS: Record<FinalChallengeType, FinalDealer> = {
   'region-challenge': pool => getRegionChallenge(pool),
   'language-challenge': pool => getLanguageChallenge(pool),
-  'min-challenge': pool => getMinChallenge(pool),
-  'max-challenge': pool => getMaxChallenge(pool),
+  'min-challenge': (pool, difficulty) => getExtremeChallenge('min-challenge', pool, difficulty),
+  'max-challenge': (pool, difficulty) => getExtremeChallenge('max-challenge', pool, difficulty),
   'gatecrashers-challenge': (pool, difficulty) => pickGatecrashers(pool, difficulty),
   'treaty-challenge': pool => getTreatyChallenge(pool),
   'scales-challenge': pool => getScalesChallenge(pool),
@@ -302,34 +302,41 @@ const getSortedRanking = (pool: ISOCountryCode[]) => {
   return undefined
 }
 
-const getMaxChallenge = (pool: ISOCountryCode[]): MaxChallenge | undefined => {
-  const ranking = getSortedRanking(pool)
-  if (!ranking) return undefined
-  const { accessorId, sortedcountries } = ranking
-  const country = sortedcountries.shift()
-  if (!country) return undefined
+export const PODIUM_SIZE = 6
 
-  return {
-    _type: 'max-challenge',
-    accessorId,
-    country: country.isoCode,
-    hints: shuffleArray(sortedcountries.slice(0, 5).flatMap(country => country.isoCode)),
-  }
+/** Share of the ranking the podium's rivals are spread over: easy spaces them
+ *  out, normal takes the closest five, hard has no podium. */
+const PODIUM_REACH: { [difficulty in GameDifficulty]?: number } = { easy: 1 / 3, normal: 0 }
+
+const dealPodium = (
+  [extreme, ...rest]: ReturnType<typeof buildSortedRanking>,
+  difficulty: GameDifficulty
+): ISOCountryCode[] | undefined => {
+  const share = PODIUM_REACH[difficulty]
+  if (share === undefined) return undefined
+  // A country tied with the extreme is also a right answer.
+  const rivals = rest.filter(entry => entry.amount.amount !== extreme.amount.amount)
+  const places = PODIUM_SIZE - 1
+  if (rivals.length < places) return undefined
+  const reach = Math.max(places, Math.floor(rivals.length * share))
+  const picked = Array.from(
+    { length: places },
+    (_, place) => rivals[Math.floor(((place + 1) * reach) / places) - 1]
+  )
+  return shuffleArray([extreme, ...picked].map(entry => entry.isoCode))
 }
 
-const getMinChallenge = (pool: ISOCountryCode[]): MinChallenge | undefined => {
+const getExtremeChallenge = (
+  _type: (MinChallenge | MaxChallenge)['_type'],
+  pool: ISOCountryCode[],
+  difficulty: GameDifficulty
+): MinChallenge | MaxChallenge | undefined => {
   const ranking = getSortedRanking(pool)
   if (!ranking) return undefined
   const { accessorId, sortedcountries } = ranking
-  const country = sortedcountries.pop()
-  if (!country) return undefined
-
-  return {
-    _type: 'min-challenge',
-    accessorId,
-    country: country.isoCode,
-    hints: shuffleArray(sortedcountries.slice(-5).flatMap(country => country.isoCode)),
-  }
+  const extremeFirst = _type === 'max-challenge' ? sortedcountries : [...sortedcountries].reverse()
+  const lineup = dealPodium(extremeFirst, difficulty)
+  return { _type, accessorId, country: extremeFirst[0].isoCode, ...(lineup ? { lineup } : {}) }
 }
 
 const isBoundBy = (isoCode: ISOCountryCode, treaty: TreatyId) =>
@@ -1479,7 +1486,9 @@ export const finalChallengeBriefing = (
     case 'max-challenge':
       return {
         name: 'Highs and Lows',
-        rule: `Tap the one country that ranks ${challenge._type === 'max-challenge' ? 'highest' : 'lowest'}, then tap it again to lock it in.`,
+        rule: challenge.lineup
+          ? `One of these ${challenge.lineup.length} ranks ${challenge._type === 'max-challenge' ? 'highest' : 'lowest'} of all. Tap its flag, then watch where each one really stands.`
+          : `Tap the one country that ranks ${challenge._type === 'max-challenge' ? 'highest' : 'lowest'}, then tap it again to lock it in.`,
       }
     case 'language-challenge':
       return {

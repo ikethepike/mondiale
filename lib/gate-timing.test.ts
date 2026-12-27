@@ -7,6 +7,7 @@ import {
   OUTLINE_REVEAL_CLOCK_HOLD_MS,
   OUTLINE_REVEAL_SECONDS,
   ROSETTA_SECONDS,
+  HIGHER_LOWER_REVEAL_MS,
   TREND_DUEL_REVEAL_MS,
 } from '~~/lib/gate-timing'
 import { INTERSTITIAL_TOTAL_MS, REVEAL_BEAT_MS } from '~~/lib/round-beats'
@@ -52,6 +53,7 @@ describe('the verdict lead', () => {
     expect(gateVerdictLeadMs(logo('ruling'))).toBe(REVEAL_BEAT_MS)
     expect(gateVerdictLeadMs(logo('spectrum'))).toBe(REVEAL_BEAT_MS)
     expect(gateVerdictLeadMs({ variant: 'trend-duel' })).toBe(TREND_DUEL_REVEAL_MS)
+    expect(gateVerdictLeadMs({ variant: 'higher-lower' })).toBe(HIGHER_LOWER_REVEAL_MS)
   })
 
   it('never for an origin question, an ordinary gate or none at all', () => {

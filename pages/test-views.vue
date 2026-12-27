@@ -4967,31 +4967,49 @@ const scenarios: Scenario[] = [
   },
   {
     id: 'final-min-max',
-    label: 'Final: min/max (stat pick)',
+    label: 'Final: max (stat pick on the map, hard)',
     build: () =>
-      finalGame([
-        {
-          _type: 'max-challenge',
-          accessorId: 'people.population',
-          country: 'CN',
-          hints: ['CN', 'IN', 'US', 'ID', 'PK'],
-        },
-      ]),
+      finalGame([{ _type: 'max-challenge', accessorId: 'people.population', country: 'IN' }]),
   },
   {
     // The other end of the ranking: the scorecard slices from the tail and
     // counts its places up from the lowest.
     id: 'final-min',
-    label: 'Final: min (stat pick)',
+    label: 'Final: min (stat pick on the map, hard)',
     build: () =>
-      finalGame([
-        {
-          _type: 'min-challenge',
-          accessorId: 'economics.gdpPerCapita',
-          country: 'BI',
-          hints: ['BI', 'CF', 'SS', 'SO', 'MZ'],
-        },
-      ]),
+      finalGame([{ _type: 'min-challenge', accessorId: 'economics.gdpPerCapita', country: 'BI' }]),
+  },
+  {
+    id: 'final-podium-max',
+    label: 'Final: max podium (six flags)',
+    build: () =>
+      finalGame(
+        [
+          {
+            _type: 'max-challenge',
+            accessorId: 'people.population',
+            country: 'IN',
+            lineup: ['US', 'PK', 'IN', 'NG', 'CN', 'ID'],
+          },
+        ],
+        'normal'
+      ),
+  },
+  {
+    id: 'final-podium-min',
+    label: 'Final: min podium (bounded index)',
+    build: () =>
+      finalGame(
+        [
+          {
+            _type: 'min-challenge',
+            accessorId: 'government.happiness',
+            country: 'AF',
+            lineup: ['BW', 'SL', 'AF', 'ZW', 'CD', 'LB'],
+          },
+        ],
+        'easy'
+      ),
   },
   {
     id: 'final-language',

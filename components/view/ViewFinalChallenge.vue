@@ -139,6 +139,16 @@
       :disabled="answered || gameStore.watching"
       @pick="onMultiPick"
     />
+    <FinalPodium
+      v-if="podium && !opening && !resultShown"
+      :key="questionSubject"
+      :lineup="podium.lineup"
+      :accessor-id="podium.accessorId"
+      :picked="pickedCountry"
+      :running="!!status"
+      :disabled="answered || gameStore.watching"
+      @pick="submitExtreme"
+    />
     <!-- The easel stays up through the reveal — the true border draws itself
          in over the attempt before the next question sweeps both away -->
     <FinalBoundary
@@ -201,7 +211,7 @@
       :entries="endonymLabelEntries"
     />
     <ChallengeResult
-      v-if="status"
+      v-if="status && resultShown"
       ref="resultCard"
       :key="questionSubject"
       :status="status"
@@ -262,6 +272,7 @@ import FinalCityNocturne from '~/components/challenge/FinalCityNocturne.vue'
 import ChallengeTimerRadial from '~/components/challenge/ChallengeTimerRadial.vue'
 import FinalContinue from '~/components/challenge/FinalContinue.vue'
 import FinalGatecrashers from '~/components/challenge/FinalGatecrashers.vue'
+import FinalPodium from '~/components/challenge/FinalPodium.vue'
 import FinalScales from '~/components/challenge/FinalScales.vue'
 import FinalSunsetBlitz from '~/components/challenge/FinalSunsetBlitz.vue'
 import { finalPromptSources, finalRevealFor } from '~/components/view/final/reveals'
@@ -314,8 +325,11 @@ import {
   finalQuestionNumber,
   finalQuestionSeconds,
   finalStageSeconds,
+  finalVerdictLeadMs,
+  podiumOf,
 } from '~~/lib/final-timing'
 import { FINAL_CARD_TOTAL_MS } from '~~/lib/round-beats'
+import { useVerdictLead } from '~~/lib/use-verdict-lead'
 import { useDeadlineClock } from '~~/lib/use-deadline-clock'
 import { useSeatRecord } from '~~/lib/use-seat-record'
 import { useSeatClockStart } from '~~/lib/use-seat-clock'
@@ -395,11 +409,30 @@ const answer = computed(() =>
       : undefined
 )
 
+/** The single country the graded answer names, the runner's and the booth's alike. */
+const pickedCountry = computed(() =>
+  answer.value && 'isoCode' in answer.value ? answer.value.isoCode : undefined
+)
+
+const podium = computed(() => podiumOf(currentFinalChallenge.value))
+
+/** The question has played its own verdict out: the result, the map's reveal and
+ *  the spent heart may land. */
+const resultShown = useVerdictLead({
+  subject: () => questionSubject.value,
+  graded: () => !!status.value,
+  landedAt: () =>
+    verdict.value && sent.value?.subject !== questionSubject.value
+      ? seatCursor.value?.enteredAt
+      : undefined,
+  leadMs: () => finalVerdictLeadMs(currentFinalChallenge.value, !!pickedCountry.value),
+})
+
 /** Lit and framed, never `map.reveal`, where the card already carries the answer. Focus is
  *  re-aimed, never cleared — clearing queues a rest-view tween that stomps the reveal camera. */
 const drawReveal = () => {
   const challenge = currentFinalChallenge.value
-  if (!status.value || !challenge) return
+  if (!status.value || !resultShown.value || !challenge) return
   const { map } = gameStore
   switch (challenge._type) {
     case 'region-challenge':
@@ -411,6 +444,7 @@ const drawReveal = () => {
       // right, not the dealt extreme it happens to equal.
       const shown =
         status.value === 'correct' ? (pickedCountry.value ?? challenge.country) : challenge.country
+      map.highlighted.clear()
       map.focus = [shown]
       map.highlighted.add(shown)
       return
@@ -538,7 +572,14 @@ const currentChallengeCount = computed(() =>
 
 /** What the hearts show: the server spends the life in the verdict's own
  *  save, so the player and every watcher break it on the same frame. */
-const displayedLives = computed(() => (knockedOut.value ? 0 : livesRemaining.value))
+const displayedLives = ref(livesRemaining.value)
+watch(
+  () => [resultShown.value || !status.value, knockedOut.value ? 0 : livesRemaining.value] as const,
+  ([settled, lives]) => {
+    if (settled) displayedLives.value = lives
+  },
+  { immediate: true, flush: 'sync' }
+)
 
 /** Scales picks stay local until they are weighed: every one can be taken back. */
 const scalesPicks = ref<ISOCountryCode[]>([])
@@ -732,11 +773,6 @@ const promptSources = computed<Attribution[] | undefined>(() =>
   finalPromptSources(currentFinalChallenge.value)
 )
 
-/** The single country the graded answer names, the runner's and the booth's alike. */
-const pickedCountry = computed(() =>
-  answer.value && 'isoCode' in answer.value ? answer.value.isoCode : undefined
-)
-
 /**
  * The item's reveal card, resolved through the registry. Undefined when the
  * item has no bespoke card, or when its subject (a lazily-loaded exporter
@@ -818,6 +854,12 @@ const triggerMembershipChallenge = () => {
     // above the roster.
     gameStore.map.focus = [...challenge.lineup]
   }
+  if (podium.value) {
+    const { lineup } = podium.value
+    membershipCountries.value = lineup
+    for (const isoCode of lineup) gameStore.map.highlighted.add(isoCode)
+    gameStore.map.focus = [...lineup]
+  }
   if (challenge?._type === 'birth-order-challenge') {
     gameStore.map.focus = [...challenge.countries]
     paintPicks()
@@ -868,7 +910,7 @@ watch(picks, paintPicks)
 // By content, not identity: every snapshot rebuilds the verdict, and a redraw re-aims
 // the camera the player may have moved.
 watch(
-  () => JSON.stringify([status.value, answer.value]),
+  () => JSON.stringify([status.value, answer.value, resultShown.value]),
   () => {
     paintPicks()
     drawReveal()
@@ -970,6 +1012,13 @@ const submitMembership = (isoCode: ISOCountryCode) => {
   if (!membershipCountries.value.includes(isoCode)) return
   if (challenge?._type !== 'treaty-challenge') return
 
+  submitFinalAnswer({ _type: challenge._type, isoCode })
+}
+
+const submitExtreme = (isoCode: ISOCountryCode) => {
+  const challenge = currentFinalChallenge.value
+  if (answered.value) return
+  if (challenge?._type !== 'min-challenge' && challenge?._type !== 'max-challenge') return
   submitFinalAnswer({ _type: challenge._type, isoCode })
 }
 
@@ -1102,10 +1151,7 @@ const onMapClick = (event: Event) => {
       break
     case 'max-challenge':
     case 'min-challenge':
-      submitFinalAnswer({
-        _type: currentFinalChallenge.value._type,
-        isoCode: isoCode as ISOCountryCode, // We check this in the backend
-      })
+      submitExtreme(isoCode as ISOCountryCode) // We check this in the backend
       break
     case 'language-challenge':
       {

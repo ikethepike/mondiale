@@ -1,3 +1,5 @@
+import { clamp } from './number'
+
 export interface ChartPoint {
   x: number
   y: number
@@ -119,4 +121,21 @@ export const rankedBarWidths = (values: readonly (number | undefined)[]): number
     const fraction = ((value as number) - min) / span
     return MIN_BAR_PERCENT + fraction * (100 - MIN_BAR_PERCENT)
   })
+}
+
+/**
+ * Bar widths (percent) measured from the stat's own floor or from zero, so
+ * lengths keep the values' true ratio. `rankedBarWidths` stretches whatever
+ * gap it is given: with two bars it would draw every duel as the same rout.
+ */
+export const duelBarWidths = (
+  values: readonly number[],
+  scale?: { min: number; max: number }
+): number[] => {
+  const floor = scale?.min ?? Math.min(0, ...values)
+  const ceiling = scale?.max ?? Math.max(0, ...values)
+  const span = ceiling - floor
+  return values.map(value =>
+    span > 0 ? clamp(((value - floor) / span) * 100, MIN_BAR_PERCENT, 100) : MIN_BAR_PERCENT
+  )
 }

@@ -32,8 +32,8 @@ const RULERS_ANSWER_KEYS: (keyof NonNullable<IndividualChallenge['rulers']>)[] =
 const FINAL_ANSWER_KEYS: {
   [K in FinalChallengeItem['_type']]?: (keyof Extract<FinalChallengeItem, { _type: K }>)[]
 } = {
-  'min-challenge': ['country', 'hints'],
-  'max-challenge': ['country', 'hints'],
+  'min-challenge': ['country'],
+  'max-challenge': ['country'],
   'treaty-challenge': ['holdout', 'standing'],
 }
 
