@@ -258,6 +258,22 @@ export const halveSideNames = (line: HalveLine): [string, string] => {
 
 const SLIDE_STEPS = 18
 
+/** How far along the normal a line must sit to leave `share` of the total beyond it. */
+const offsetHolding = (
+  field: readonly SpreadPoint[],
+  reaches: Float64Array,
+  share: number
+): number => {
+  let low = Math.min(...reaches) - POINT_REACH
+  let high = Math.max(...reaches) + POINT_REACH
+  for (let step = 0; step < SLIDE_STEPS; step++) {
+    const middle = (low + high) / 2
+    if (shareBeyond(field, reaches, middle) > share) low = middle
+    else high = middle
+  }
+  return (low + high) / 2
+}
+
 /** `line` slid sideways, keeping its slant, until its first side holds `share`. */
 export const slideToShare = (
   field: readonly SpreadPoint[],
@@ -266,38 +282,42 @@ export const slideToShare = (
 ): HalveLine => {
   const normal = normalOf(line)
   const [nx, ny] = normal
-  const reaches = reachesAlong(field, normal)
-  let low = Math.min(...reaches) - POINT_REACH
-  let high = Math.max(...reaches) + POINT_REACH
-  for (let step = 0; step < SLIDE_STEPS; step++) {
-    const middle = (low + high) / 2
-    if (shareBeyond(field, reaches, middle) > share) low = middle
-    else high = middle
-  }
-  const shift = (low + high) / 2 - (line[0][0] * nx + line[0][1] * ny)
+  const shift =
+    offsetHolding(field, reachesAlong(field, normal), share) - (line[0][0] * nx + line[0][1] * ny)
   return line.map(([x, y]) => [x + nx * shift, y + ny * shift]) as HalveLine
 }
 
-/** Slants tried round the half turn, then again between the best one's neighbours. */
-const SLANT_STEPS = 45
+const TURN_STEPS = 12
 
-/** The line that halves both fields at once. */
+/**
+ * The line that halves both fields at once. Keep the first halved and turn the
+ * line half a turn: its sides swap, so the second's lean flips sign on the way.
+ */
 export const halveBothLine = (
   first: readonly SpreadPoint[],
   second: readonly SpreadPoint[]
 ): HalveLine => {
-  const best = (from: number, to: number) =>
-    Array.from({ length: SLANT_STEPS }, (_, step) => {
-      const angle = from + (step / SLANT_STEPS) * (to - from)
-      const line = slideToShare(first, [
-        [0, 0],
-        [Math.cos(angle) * 100, Math.sin(angle) * 100],
-      ])
-      return { angle, line, off: Math.abs(halveShare(second, line) - 0.5) }
-    }).reduce((closest, next) => (next.off < closest.off ? next : closest))
-  const pitch = Math.PI / SLANT_STEPS
-  const { angle } = best(0, Math.PI)
-  return best(angle - pitch, angle + pitch).line
+  const halving = (angle: number) => {
+    const normal: OutlinePoint = [Math.cos(angle), Math.sin(angle)]
+    const offset = offsetHolding(first, reachesAlong(first, normal), 0.5)
+    return { normal, offset, lean: shareBeyond(second, reachesAlong(second, normal), offset) - 0.5 }
+  }
+  let low = 0
+  let high = Math.PI
+  const startsHeavy = halving(low).lean > 0
+  for (let step = 0; step < TURN_STEPS; step++) {
+    const middle = (low + high) / 2
+    if (halving(middle).lean > 0 === startsHeavy) low = middle
+    else high = middle
+  }
+  const {
+    normal: [nx, ny],
+    offset,
+  } = halving((low + high) / 2)
+  return [
+    [nx * offset, ny * offset],
+    [nx * offset - ny * 100, ny * offset + nx * 100],
+  ]
 }
 
 /** The line the reveal draws beside the player's: theirs slid true, or the one that halves both. */
