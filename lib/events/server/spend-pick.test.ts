@@ -1,10 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { capitalGuessScore } from '~~/lib/challenges'
 import { GROUND_PLAN_LAYERS } from '~~/lib/ground-plan'
-import { GROUND_PLAN_SECONDS_PER_LAYER, groundPlanSeconds } from '~~/lib/round-beats'
+import {
+  GROUND_PLAN_SECONDS_PER_LAYER,
+  groundPlanSeconds,
+  TIMEOUT_SLACK_MS,
+} from '~~/lib/round-beats'
+import {
+  readTrendBackings,
+  TREND_RACE_SECONDS,
+  TREND_RACE_TUNING,
+  trendBackingPay,
+} from '~~/lib/trend-race'
 import type {
   GroundPlanChallenge,
   PyramidSchemeChallenge,
+  TrendRaceChallenge,
 } from '~~/types/challenges/group-modes.type'
 import type { ClientEventData } from '~~/types/events.types'
 import type { Game } from '~~/types/game.types'
@@ -36,6 +47,18 @@ const GROUND_PLAN: GroundPlanChallenge = {
   durationSeconds: groundPlanSeconds(GROUND_PLAN_LAYERS.length),
   options: ['Houston', 'Chicago', 'Denver', 'Seattle'],
   maximumGuesses: 2,
+  maximumPoints: 20,
+}
+
+const LONG_RUN: TrendRaceChallenge = {
+  _type: 'trend-race-challenge',
+  metric: 'childMortality',
+  direction: 'fallen',
+  options: ['KR', 'BD', 'PT', 'PL'],
+  standings: ['BD', 'KR', 'PT', 'PL'],
+  windowStartYear: 1964,
+  windowEndYear: 2024,
+  durationSeconds: TREND_RACE_SECONDS,
   maximumPoints: 20,
 }
 
@@ -161,5 +184,47 @@ describe('spent option picks live on the seat', () => {
     })
     expect(scoring.scored).toBe(0)
     expect(answer.submitted).toEqual(['NE'])
+  })
+
+  it('stamps a Long Run backing on the server clock and prices the last one', async () => {
+    const game = buildGame([onRound(), testSeat('b', 'round')], LONG_RUN)
+    const start = Date.now()
+    game.rounds[0]!.playStartsAt = start
+    const table = await open(game)
+    const runTo = (position: number) =>
+      vi.setSystemTime(
+        start +
+          (TREND_RACE_TUNING.paradeSeconds + position * TREND_RACE_TUNING.runSeconds) * 1000 +
+          TIMEOUT_SLACK_MS
+      )
+    await send(table, { event: 'spend-pick', pick: 'KR' })
+    await send(table, { event: 'spend-pick', pick: 'FR' })
+    runTo(0.5)
+    await send(table, { event: 'spend-pick', pick: 'KR' })
+    await send(table, { event: 'spend-pick', pick: 'BD' })
+    const backings = [
+      { isoCode: 'KR', at: 0 },
+      { isoCode: 'BD', at: 0.5 },
+    ]
+    expect(readTrendBackings((await seatA(table)).cursor.spent)).toEqual(backings)
+
+    runTo(1)
+    await send(table, { event: 'submit-group-challenge-answers', ranking: ['KR'] })
+    const round = (await table.read()).rounds[0]!
+    expect(round.groupAnswers.a?.backings).toEqual(backings)
+    expect(round.playerTurns.a?.points.scored).toBe(
+      trendBackingPay(LONG_RUN, { isoCode: 'BD', at: 0.5 })
+    )
+  })
+
+  it('prices an unrecorded Long Run answer at the moment it arrives', async () => {
+    const game = buildGame([onRound(), testSeat('b', 'round')], LONG_RUN)
+    game.rounds[0]!.playStartsAt = Date.now() - TREND_RACE_SECONDS * 1000 - TIMEOUT_SLACK_MS
+    const table = await open(game)
+    await send(table, { event: 'submit-group-challenge-answers', ranking: ['BD'] })
+    const round = (await table.read()).rounds[0]!
+    expect(round.playerTurns.a?.points.scored).toBe(
+      trendBackingPay(LONG_RUN, { isoCode: 'BD', at: 1 })
+    )
   })
 })

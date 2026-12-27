@@ -1,5 +1,6 @@
 import type { PLAYER_COLORS } from '~~/data/palette'
 import type { LatLng } from '~~/lib/geo'
+import type { TrendBacking } from '~~/lib/trend-race'
 import {
   isValidChallengeOverrides,
   type ChallengeOverrides,
@@ -135,6 +136,8 @@ export interface GroupChallengeAnswer {
   /** Unmask rounds: how many rungs were open when the accusation landed. The
    *  accused country stays off the snapshot — it would answer for the room. */
   unmaskRung?: number
+  /** The Long Run: every country the seat backed, in order; the last one paid. */
+  backings?: TrendBacking[]
   /** Two Truths rounds: the player's stamps, for the reveal's table tally. */
   sheet?: TwoTruthsSheet
 }

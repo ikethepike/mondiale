@@ -8,7 +8,7 @@ import type {
   TrendSeries,
 } from '~~/generators/lib/trend-series'
 import { MIN_TREND_POINTS, MIN_TREND_SPAN_YEARS } from '~~/generators/lib/trend-series'
-import { formatCompact, formatNumber } from '~~/lib/number'
+import { formatCompact, formatNumber, steadyDecimals } from '~~/lib/number'
 import type { ChallengeScale, ChallengeTopic } from '~~/types/challenge.type'
 import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challenge.type'
 
@@ -501,6 +501,22 @@ export const formatTrendValue = (
   // formatCompact already stamps the '$'; a bare scale name reads as noise.
   if (currency || SILENT_UNITS.has(unit)) return number
   return unit === '%' ? `${number}%` : `${number} ${unit}`
+}
+
+/** A signed move in the label voice: '+12.4 points', '−3.1 years', '+$1.2K'.
+ *  Decimals are fixed per magnitude so a figure that ticks live holds its width. */
+export const formatTrendChange = (change: number, metric: TrendMetricId): string => {
+  const { unit } = TREND_METRICS[metric]
+  const currency = PREFIX_UNITS.has(unit)
+  const sign = change < 0 ? '−' : '+'
+  const size = Math.abs(change)
+  const figure =
+    currency || size >= 1000
+      ? formatCompact(size, { currency })
+      : size.toFixed(steadyDecimals(size))
+  const amount = `${sign}${figure}`
+  if (currency || SILENT_UNITS.has(unit)) return amount
+  return unit === '%' ? `${amount} points` : `${amount} ${unit}`
 }
 
 export interface TrendReading {

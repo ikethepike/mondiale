@@ -12,6 +12,7 @@ import SweepRevealCard from '~/components/challenge/SweepRevealCard.vue'
 import TerraRevealCard from '~/components/challenge/TerraRevealCard.vue'
 import TrajectoryReveal from '~/components/challenge/TrajectoryReveal.vue'
 import TimelineScorecard from '~/components/challenge/TimelineScorecard.vue'
+import TrendRaceScorecard from '~/components/challenge/TrendRaceScorecard.vue'
 import UnmaskScorecard from '~/components/challenge/UnmaskScorecard.vue'
 import VintageScorecard from '~/components/challenge/VintageScorecard.vue'
 import SketchOverlay from '~/components/country/SketchOverlay.vue'
@@ -262,6 +263,15 @@ export const SCORECARD_REVEALS: Partial<Record<RoundChallengeKind, ScorecardReve
   ],
 
   'trend-race': [
+    {
+      component: TrendRaceScorecard,
+      eyebrow: 'Who Backed Whom',
+      mode: 'append',
+      props: ({ challenge, roundAnswers, round, players, viewerId }) =>
+        isChallengeOfType(challenge, 'trend-race-challenge') && challenge.windowEndYear && round
+          ? { challenge, roundAnswers, round, players, viewerId }
+          : undefined,
+    },
     {
       component: TrajectoryReveal,
       eyebrow: 'The Curves',

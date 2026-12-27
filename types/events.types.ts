@@ -367,7 +367,7 @@ export type ClientEventData =
       event: 'round-play'
     })
   | (SeatEcho & {
-      /** A browsable round reveal's explicit exit (Trend Race): end the
+      /** A browsable round reveal's explicit exit (The Long Run): end the
        *  verdict hold now instead of waiting out the browse cap. */
       event: 'round-reveal-done'
     })

@@ -141,7 +141,7 @@ export const scorecardExplainer = (context: ScorecardCopyContext): string => {
     case 'heritage-hunt':
       return 'Each photo pays for how close the pin landed, plus a bonus for landing closer than the rest of the table.'
     case 'trend-race':
-      return 'The country that moved most pays in full — each place further down the race pays less, and last pays nothing.'
+      return 'Backing the winner pays more the earlier you did it, and switching restarts the clock. The runner-up pays a little; nobody else does.'
     case 'border-chain':
       return 'Outlasting the table pays most of the pot; the rest goes on how many links you added.'
     case 'atlas':

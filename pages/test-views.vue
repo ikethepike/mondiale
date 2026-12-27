@@ -199,6 +199,7 @@ import type {
   ManhuntChallenge,
   ManhuntState,
   TongueBuzzChallenge,
+  TrendRaceChallenge,
 } from '~~/types/challenges/group-modes.type'
 import {
   drawnCard,
@@ -217,6 +218,14 @@ import {
 } from '~~/lib/challenges/final-challenge'
 import { pickSunsetWindow, sunsetWindowAround } from '~~/lib/sunset-window'
 import { SUNSET_TUNING, sunsetSeconds } from '~~/lib/sunset-pace'
+import {
+  recordTrendBacking,
+  TREND_RACE_SECONDS,
+  trendRaceChange,
+  trendRaceOrder,
+  trendRacePosition,
+} from '~~/lib/trend-race'
+import type { TrendMetricId } from '~~/lib/trends'
 import { starChartInitials, starChartSeconds } from '~~/lib/star-chart'
 import {
   terraAbsorber,
@@ -1100,6 +1109,14 @@ const simulateBuyHint = ({ hint }: Record<string, unknown>) => {
 const simulateSpendPick = ({ pick }: Record<string, unknown>) => {
   const cursor = gameStore.game?.players[ME]?.cursor
   if (!cursor || typeof pick !== 'string' || cursor.spent?.includes(pick)) return
+  const round = gameStore.game?.rounds.at(-1)
+  if (isChallengeOfType(round?.groupChallenge, 'trend-race-challenge')) {
+    cursor.spent = recordTrendBacking(cursor.spent ?? [], {
+      isoCode: pick as ISOCountryCode,
+      at: trendRacePosition(Date.now() - (round?.playStartsAt ?? Date.now())),
+    })
+    return
+  }
   cursor.spent = [...(cursor.spent ?? []), pick]
 }
 
@@ -1221,6 +1238,34 @@ const vintageScoresGame = (id: string): Game => {
 
 const groupRound = (groupChallenge: unknown): Round =>
   stampMockClassicClock({ groupChallenge, groupAnswers: {}, playerTurns: {} } as unknown as Round)
+
+/** A Long Run field, its finish read off the real series like the dealer's. */
+const longRunRound = (
+  metric: TrendMetricId,
+  options: ISOCountryCode[],
+  direction: TrendRaceChallenge['direction']
+): Round => {
+  const field = options.map(isoCode => ({ isoCode, series: TRENDS[isoCode]![metric]! }))
+  const window = {
+    windowStartYear: Math.max(...field.map(({ series }) => series[0]![0])),
+    windowEndYear: Math.min(...field.map(({ series }) => series.at(-1)![0])),
+  }
+  const finish = field.map(({ isoCode, series }) => ({
+    isoCode,
+    change: trendRaceChange(series, window, window.windowEndYear),
+  }))
+  const challenge: TrendRaceChallenge = {
+    _type: 'trend-race-challenge',
+    metric,
+    direction,
+    options,
+    standings: trendRaceOrder(finish, direction).map(({ isoCode }) => isoCode),
+    ...window,
+    durationSeconds: TREND_RACE_SECONDS,
+    maximumPoints: MAXIMUM_POINTS,
+  }
+  return groupRound(challenge)
+}
 
 /** A live Despot round, mid-chase, for the harness scenarios to bend. */
 const manhuntChallenge = (
@@ -1863,36 +1908,16 @@ const scenarios: Scenario[] = [
   },
   {
     id: 'trend-race',
-    label: 'Trend race (pick → reveal on click)',
+    label: 'The Long Run (back a runner, the race plays out)',
     build: () =>
-      mockGame('round', [
-        groupRound({
-          _type: 'trend-race-challenge',
-          metric: 'childMortality',
-          direction: 'fallen',
-          options: ['KR', 'PT', 'TR', 'BD', 'PL'],
-          standings: ['BD', 'KR', 'TR', 'PT', 'PL'],
-          windowStartYear: 1983,
-          durationSeconds: 30,
-          maximumPoints: MAXIMUM_POINTS,
-        }),
-      ]),
+      mockGame('round', [longRunRound('childMortality', ['KR', 'BD', 'CN', 'PT', 'PL'], 'fallen')]),
   },
   {
     id: 'trend-race-scaled',
-    label: 'Trend race (bounded index, inverted)',
+    label: 'The Long Run (bounded index, six runners)',
     build: () =>
       mockGame('round', [
-        groupRound({
-          _type: 'trend-race-challenge',
-          metric: 'politicalCorruption',
-          direction: 'risen',
-          options: ['HU', 'RS', 'TR', 'PL', 'GR'],
-          standings: ['TR', 'HU', 'RS', 'PL', 'GR'],
-          windowStartYear: 1990,
-          durationSeconds: 30,
-          maximumPoints: MAXIMUM_POINTS,
-        }),
+        longRunRound('politicalCorruption', ['HU', 'RS', 'TR', 'VE', 'PH', 'NI'], 'risen'),
       ]),
   },
   {

@@ -3,6 +3,7 @@ import { DIFFICULTY_SHARE } from '~~/lib/bots'
 import { pickTraversal } from '~~/lib/traversal'
 import { CLAIMS } from '~~/data/claims.gen'
 import { PLACES } from '~~/data/places.gen'
+import { TREND_RACE_SECONDS } from '~~/lib/trend-race'
 import type {
   GhostStateChallenge,
   GroundPlanChallenge,
@@ -123,8 +124,7 @@ const realizedFraction = async (
  * a bot claiming the whole pot slips through.
  *
  * `headroom` widens the ceiling for the kinds that pay a near miss — ghost
- * state tapers on distance from the place, trend race on how far down the
- * standings the pick sat — so a bot that misses its roll still banks something
+ * state tapers on distance from the place — so a bot that misses its roll still banks something
  * and the realized mean sits legitimately above the dial. The floor stays
  * tight; it is the ceiling that has to make room for partial credit.
  */
@@ -187,7 +187,8 @@ const TREND: TrendRaceChallenge = {
   options: ['CN', 'IN', 'US', 'ID', 'PK', 'BR'],
   standings: ['IN', 'CN', 'US', 'ID', 'PK', 'BR'],
   windowStartYear: 2000,
-  durationSeconds: 25,
+  windowEndYear: 2024,
+  durationSeconds: TREND_RACE_SECONDS,
   maximumPoints: 10,
 } as TrendRaceChallenge
 
@@ -296,9 +297,9 @@ describe('bot strength realizes the difficulty dial', () => {
     async difficulty => expectOnDial(await realizedFraction(PIN, difficulty), difficulty)
   )
 
-  // Both grade guess ZERO, so a decoy submitted first throws away a won round.
-  // Neither is strictly all-or-nothing (a near miss pays partial), so the
-  // UPPER bound matters as much as the lower.
+  // It grades guess ZERO, so a decoy submitted first throws away a won round.
+  // Not strictly all-or-nothing (a near miss pays partial), so the UPPER bound
+  // matters as much as the lower.
   it.each(['easy', 'normal', 'hard'] as const)(
     'ghost-state grades the answer, not a decoy, at %s',
     async difficulty =>
@@ -306,9 +307,8 @@ describe('bot strength realizes the difficulty dial', () => {
   )
 
   it.each(['easy', 'normal', 'hard'] as const)(
-    'trend-race grades the answer, not a decoy, at %s',
-    async difficulty =>
-      expectOnDial(await realizedFraction(TREND, difficulty), difficulty, PARTIAL_CREDIT_HEADROOM)
+    'long run backings land near the %s share',
+    async difficulty => expectOnDial(await realizedFraction(TREND, difficulty), difficulty)
   )
 
   // The regression that scored a flat zero at every difficulty: a share-sized
