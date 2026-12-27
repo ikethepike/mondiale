@@ -60,6 +60,7 @@ import type {
   PinLandmarkChallenge,
   PyramidSchemeChallenge,
   SilhouetteChallenge,
+  HalveChallenge,
   SketchChallenge,
   StarChartChallenge,
   GovernmentChallenge,
@@ -158,6 +159,7 @@ import {
   pickManhuntVaults,
 } from './manhunt'
 import { UNIQUE_BOARD, UNIQUE_TUNING, uniqueRegisters, uniqueViableLetters } from './unique-or-bust'
+import { halveSeconds, pickHalve } from './halve'
 import { pickStarChart, starChartInitials, starChartSeconds } from './star-chart'
 import {
   pickVanishDeck,
@@ -1164,6 +1166,16 @@ const getGroundPlanChallenge = (game: gameTypes.Game): GroundPlanChallenge | und
   }
 }
 
+const getHalveChallenge = (game: gameTypes.Game): HalveChallenge => {
+  const dealt = pickHalve(game)
+  return {
+    _type: 'halve-challenge',
+    ...dealt,
+    durationSeconds: halveSeconds(dealt.cuts.length),
+    maximumPoints: maximumRoundPoints(game),
+  }
+}
+
 /**
  * The Star Chart: the map goes dark and three capitals pulse at their true
  * coordinates — type which city each one is. Every rule of the deal (the
@@ -2105,6 +2117,7 @@ const ROUND_DEALERS: Record<RoundChallengeKind, RoundDealer> = {
   'trend-race': game => getTrendRaceChallenge({ game }),
   'pyramid-scheme': game => getPyramidSchemeChallenge(game),
   vintage: game => getVintageChallenge(game),
+  halve: game => getHalveChallenge(game),
 }
 
 /**

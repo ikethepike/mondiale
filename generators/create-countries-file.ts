@@ -20,6 +20,7 @@ import { FACTBOOK } from '~~/data/factbook.gen'
 import { fetchCiaCountry, type CiaCountry } from '~~/lib/generators/vendors/cia'
 import { simplifiedPalette } from '~~/lib/palette'
 import {
+  expandMagnitudes,
   extractNumbers,
   extractParentheticals,
   extractYears,
@@ -510,7 +511,7 @@ const getRefugees = (data: FactbookResponse, _isoCode: string): Amount<'people'>
 
 const getTextNode = <Unit>(data: TextNode | undefined, unit: Unit): Amount<Unit> | undefined => {
   if (!data || !data.text) return undefined
-  const numbers = extractNumbers(data.text.replaceAll(',', '') || '')
+  const numbers = extractNumbers(expandMagnitudes(data.text.replaceAll(',', '')))
   if (!numbers.length) return undefined
   let year: number | undefined = undefined
   const parentheticalValues = extractParentheticals(data.text)

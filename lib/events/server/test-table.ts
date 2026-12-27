@@ -213,6 +213,7 @@ export const warmDeferredModules = () =>
     import('~~/data/million-cities.gen'),
     import('~~/data/recognition.gen'),
     import('~~/data/rivers.gen'),
+    import('~~/data/spread.gen'),
     import('~~/data/water-facts.gen'),
     import('~~/data/water.gen'),
   ])

@@ -12,12 +12,14 @@ import {
   stampClassicClock,
 } from '~~/lib/round-beats'
 import { isChallengeOfType } from '~~/lib/rounds'
+import { halveIdealLine, loadHalveScene } from '~~/lib/halve'
 import { applySeatMove, ROUND_SETTLE_STEPS, seatSubject } from '~~/lib/seat-transitions'
 import { stampFor } from '~~/lib/two-truths'
 import { loadTwoTruthsAnswers } from '~~/lib/two-truths-answers'
 import { loadVintageAnswers } from '~~/lib/vintage-answers'
 import type { Game, Round } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
+import type { HalveLine } from '~~/types/halve.types'
 
 /**
  * The preview harness's stand-in for the classic group-round settle.
@@ -47,6 +49,11 @@ export const stampMockClassicClock = (round: Round, now = Date.now()): Round => 
   return round
 }
 
+const HARNESS_SLANT: HalveLine = [
+  [0, 0],
+  [40, 100],
+]
+
 /** How many of the answer set a rival finds, so the scorecard is not a wall of
  *  zeros. Seeded off the seat index — stable across a re-deal, never random. */
 const RIVAL_SHARES = [0.6, 0.3]
@@ -62,8 +69,11 @@ const rivalSubmission = (
   correct: readonly ISOCountryCode[],
   seat: number,
   runs?: [number, number][],
-  verdicts?: boolean[]
+  verdicts?: boolean[],
+  halving?: HalveLine[]
 ): GroupSubmission => {
+  // A line round: one rival rules both lines true, the next only the first.
+  if (halving) return { ranking: [], lines: seat % 2 ? halving.slice(0, 1) : halving }
   // A sheet round: one rival knows all but the last card, the next trusts everything.
   if (verdicts) {
     return {
@@ -131,6 +141,13 @@ export const settleGroupRound = async ({
     ? (await loadTwoTruthsAnswers())?.twoTruthsVerdicts(round.groupChallenge)
     : undefined
 
+  const halve = isChallengeOfType(round.groupChallenge, 'halve-challenge')
+    ? round.groupChallenge
+    : undefined
+  const halveScene = halve && (await loadHalveScene(halve.region))
+  const halving =
+    halveScene && halve.cuts.map(stats => halveIdealLine(halveScene, stats, HARNESS_SLANT)!)
+
   let rivalSeat = 0
   for (const playerId of seats) {
     if (playerId === meId) continue
@@ -144,7 +161,7 @@ export const settleGroupRound = async ({
         game,
         round,
         playerId,
-        submission: rivalSubmission(correct, rivalSeat++, vintageRuns, verdicts),
+        submission: rivalSubmission(correct, rivalSeat++, vintageRuns, verdicts, halving),
       })
     } catch {
       graded = await gradeGroupAnswer({

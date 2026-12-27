@@ -105,6 +105,8 @@ const BASE_POLICY: Record<RoundChallengeKind, GuessPolicy> = {
   'pyramid-scheme': 'presence',
   // One hidden span of years, shared by the room: a guess is a bearing on it.
   vintage: 'presence',
+  // A line already drawn is a good look at the answer.
+  halve: 'presence',
 
   // Turn-based: every move is already public, and the views narrate the turns.
   'border-chain': 'none',

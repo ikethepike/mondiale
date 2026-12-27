@@ -849,6 +849,7 @@ export type DataSetId =
   | 'million-cities'
   | 'rivers'
   | 'city-plans'
+  | 'spread'
   | 'capitals'
   | 'anthems'
   | 'anthem-lyrics'
@@ -989,6 +990,11 @@ export const DATASETS: Record<DataSetId, DataSet> = {
       { source: 'geonames-cities15000' },
       { source: 'mondiale-editorial', dataset: 'data/static/city-endonyms.ts' },
     ],
+  },
+  spread: {
+    label: 'Where people and land sit',
+    files: ['data/spread.gen.ts'],
+    origins: [{ source: 'geonames-cities15000' }, { source: 'naturalearth-10m' }],
   },
   'million-cities': {
     label: 'Cities over a million',

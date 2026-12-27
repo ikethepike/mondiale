@@ -118,7 +118,7 @@ const KINDS_BY_MECHANIC: Record<RoundMechanic, RoundChallengeKind[]> = {
   ],
   turns: ['border-chain', 'atlas', 'manhunt'],
   order: ['ranking', 'timeline'],
-  draw: ['sketch'],
+  draw: ['sketch', 'halve'],
   match: ['government', 'composition'],
 }
 

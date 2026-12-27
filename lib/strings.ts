@@ -90,6 +90,14 @@ export const extractNumbers = (string: string): number[] => {
   return matches.map(match => Number(match))
 }
 
+const MAGNITUDES: Record<string, number> = { million: 1e6, billion: 1e9, trillion: 1e12 }
+
+/** "1.284 million sq km" → "1284000 sq km"; commas must already be stripped. */
+export const expandMagnitudes = (text: string): string =>
+  text.replace(/(\d*\.?\d+) (million|billion|trillion)\b/gi, (_, figure: string, word: string) =>
+    String(Math.round(Number(figure) * MAGNITUDES[word.toLowerCase()]!))
+  )
+
 export const extractYears = (string: string): number[] => {
   const YEARS_REGEXP = /(?:(?:18|19|20|21)[0-9]{2})/g
   const matches = string.match(YEARS_REGEXP)

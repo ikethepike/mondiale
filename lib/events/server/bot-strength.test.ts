@@ -160,6 +160,14 @@ const SKETCH = {
   maximumPoints: 10,
 }
 
+const HALVE = {
+  _type: 'halve-challenge',
+  region: 'asia',
+  cuts: [['people'], ['money']],
+  durationSeconds: 60,
+  maximumPoints: 10,
+}
+
 /** A pin throw is priced by distance, not by a hit roll — the scatter radius
  *  IS the skill, and a radius drawn uniformly inward pays far over its dial. */
 const PIN = {
@@ -295,6 +303,12 @@ describe('bot strength realizes the difficulty dial', () => {
   it.each(['easy', 'normal', 'hard'] as const)(
     'pin throws scatter to their %s share',
     async difficulty => expectOnDial(await realizedFraction(PIN, difficulty), difficulty)
+  )
+
+  it.each(['easy', 'normal', 'hard'] as const)(
+    'halving lines miss by their %s share',
+    async difficulty => expectOnDial(await realizedFraction(HALVE, difficulty), difficulty),
+    20_000
   )
 
   // It grades guess ZERO, so a decoy submitted first throws away a won round.
