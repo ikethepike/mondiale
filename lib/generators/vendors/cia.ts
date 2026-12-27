@@ -56,6 +56,7 @@ const SLUG_OVERRIDES: { [isoCode: string]: string } = {
   KP: 'korea-north',
   KR: 'korea-south',
   MM: 'burma',
+  NR: 'nauru',
   SZ: 'eswatini',
   TL: 'timor-leste',
   VA: 'holy-see-vatican-city',

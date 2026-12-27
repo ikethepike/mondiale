@@ -190,6 +190,7 @@ export const INDIVIDUAL_GATE_CAP_MS = 90000
 export const GATE_CAP_WARNING_SECONDS = 30
 /** An unanswered final-gauntlet question burns its miss. */
 export const FINAL_QUESTION_CAP_MS = 90000
+export const GATECRASHERS_CAP_MS = 40000
 /** A gate's result beat: how long the seat basks in its verdict before the
  *  walk resumes — the `gate-verdict` step's `holdUntil`. */
 export const GATE_RESULT_HOLD_MS = 5000

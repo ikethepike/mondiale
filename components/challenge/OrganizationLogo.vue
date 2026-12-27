@@ -19,9 +19,8 @@ import opecLogo from '~/assets/logos/organizations/opec.svg'
 import { OrganizationVector } from '~~/types/organization.type'
 
 /**
- * Official emblem for a membership-challenge organization, public-domain
- * SVGs from Wikimedia Commons. The Belt and Road Initiative has no official
- * emblem, so it renders nothing.
+ * A club's official emblem, public-domain SVGs from Wikimedia Commons. A club
+ * without one here renders nothing.
  */
 const props = defineProps<{ organization: keyof typeof OrganizationVector }>()
 

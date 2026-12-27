@@ -34,7 +34,6 @@ const FINAL_ANSWER_KEYS: {
 } = {
   'min-challenge': ['country', 'hints'],
   'max-challenge': ['country', 'hints'],
-  'membership-challenge': ['exception'],
   'treaty-challenge': ['holdout', 'standing'],
 }
 

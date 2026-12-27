@@ -9,6 +9,7 @@ import {
   WALK_RESUME_LEAD_MS,
 } from '~~/lib/round-beats'
 import { seatSubject } from '~~/lib/seat-transitions'
+import type { FinalChallengeItem } from '~~/types/challenges/final-challenge.type'
 import type { Game } from '~~/types/game.types'
 import type { Player } from '~~/types/player.type'
 import type { SeatCursor, SeatStep } from '~~/types/seat.types'
@@ -119,6 +120,28 @@ export const legacyCursorFor = (game: Game, seat: Player, now: number): SeatCurs
   }
 }
 
+/** Stands in for a saved `membership-challenge`, the one-tap club question
+ *  Gatecrashers replaced: no view or grader knows that type any more. */
+const RETIRED_CLUB_QUESTION: FinalChallengeItem = {
+  _type: 'gatecrashers-challenge',
+  organization: 'eu',
+  lineup: ['NO', 'FR', 'PL', 'CH', 'SE', 'GB', 'ES', 'DE'],
+  slips: 1,
+}
+
+const replaceRetiredQuestions = (seat: Player): boolean => {
+  let changed = false
+  for (const { challenge } of seat.moves ?? []) {
+    if (challenge?._type !== 'final-challenge') continue
+    challenge.challenges = challenge.challenges.map(item => {
+      if ((item._type as string) !== 'membership-challenge') return item
+      changed = true
+      return RETIRED_CLUB_QUESTION
+    })
+  }
+  return changed
+}
+
 export const migrateLegacySeats = (game: Game, now = Date.now()): boolean => {
   const legacyGame = game as Game & LegacyGame
   let changed = false
@@ -129,6 +152,7 @@ export const migrateLegacySeats = (game: Game, now = Date.now()): boolean => {
     changed = true
   }
   for (const seat of Object.values(game.players)) {
+    if (replaceRetiredQuestions(seat)) changed = true
     if (seat.cursor) continue
     seat.cursor = legacyCursorFor(game, seat, now)
     for (const field of LEGACY_SEAT_FIELDS) Reflect.deleteProperty(seat, field)

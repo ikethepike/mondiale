@@ -1,6 +1,7 @@
 import {
   FINAL_QUESTION_CAP_MS,
   finalOpeningMs,
+  GATECRASHERS_CAP_MS,
   SERVER_CONTROLLED_CAPS,
   TIMEOUT_SLACK_MS,
 } from '~~/lib/round-beats'
@@ -76,13 +77,16 @@ export const finalStageRanOut = (
   return deadline !== undefined && at >= deadline - TIMEOUT_SLACK_MS
 }
 
+const answerCapMs = (item: FinalChallengeItem): number =>
+  item._type === 'gatecrashers-challenge' ? GATECRASHERS_CAP_MS : FINAL_QUESTION_CAP_MS
+
 /** Every gauntlet question's answer window in seconds. */
 export const finalQuestionSeconds = (
   item: FinalChallengeItem,
   difficulty: GameDifficulty
 ): number | undefined =>
   finalStageSeconds(item, difficulty) ??
-  (SERVER_CONTROLLED_CAPS ? FINAL_QUESTION_CAP_MS / 1000 : undefined)
+  (SERVER_CONTROLLED_CAPS ? answerCapMs(item) / 1000 : undefined)
 
 /** A question's deadline when it is released at `releasedAt` — its opening
  *  cards over — or undefined where nothing caps it. */

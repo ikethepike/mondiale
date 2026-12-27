@@ -6,7 +6,7 @@ import { COUNTRIES } from '~~/data/countries.gen'
 import { EVENTS } from '~~/data/events.gen'
 import { ISOCountryCodes } from '~~/data/iso-codes.gen'
 import { TREATIES } from '~~/data/treaties.gen'
-import { buildLineup, isMemberOf, MIN_LINEUP_BOUND } from '~~/lib/odd-one-out'
+import { buildLineup, MIN_LINEUP_BOUND } from '~~/lib/odd-one-out'
 import { TREATY_META, treatyMeta, type TreatyId } from '~~/types/treaty.type'
 import type { CommodityExporterRow } from '~~/generators/vendors/cepii/create-commodity-exporters'
 import type { EventEntry } from '~~/generators/create-events-file'
@@ -28,13 +28,13 @@ import type {
   CityNocturneChallenge,
   DiasporaChallenge,
   EndonymChallenge,
+  GatecrashersChallenge,
   FinalChallenge,
   FinalChallengeAnswer,
   FinalChallengeItem,
   LanguageChallenge,
   MadeChallenge,
   MaxChallenge,
-  MembershipChallenge,
   TreatyChallenge,
   MinChallenge,
   MinMaxAccessorKeys,
@@ -44,7 +44,7 @@ import type {
   SunsetBlitzChallenge,
   YearbookChallenge,
 } from '~~/types/challenges/final-challenge.type'
-import { GAUNTLET_LENGTH, oddOneOut } from '~~/types/challenges/final-challenge.type'
+import { GAUNTLET_LENGTH } from '~~/types/challenges/final-challenge.type'
 import type { Game, GameDifficulty } from '~~/types/game.types'
 import {
   type Amount,
@@ -54,9 +54,16 @@ import {
   worldRegions,
 } from '~~/types/geography.types'
 import type { CountryColorGrouping } from '~~/types/map.type'
-import { OrganizationVector } from '~~/types/organization.type'
+import { ORGANIZATION_FACTS } from '~~/types/organization.type'
 import type { SeatCursor } from '~~/types/seat.types'
 import { countsAsBirthPick, pickBirthOrder, replayBirthOrder } from '../birth-order'
+import {
+  canDealGatecrashers,
+  countsAtDoor,
+  gatecrashers,
+  pickGatecrashers,
+  replayDoor,
+} from '../gatecrashers'
 import { sample, sampleMany, shuffleArray, weightedPick } from '../arrays'
 import {
   countryEndonym,
@@ -120,7 +127,7 @@ export const eligibleFinalTypes = (game: Game, pool: ISOCountryCode[]): FinalCha
   ]
   if (isWorldBoard(game.regions)) types.push('region-challenge')
   if (game.difficulty !== 'easy') {
-    if (eligibleOrganizations(pool).length) types.push('membership-challenge')
+    if (canDealGatecrashers(pool)) types.push('gatecrashers-challenge')
     if (eligibleTreaties(pool).length) types.push('treaty-challenge')
     types.push('scales-challenge', 'sunset-blitz-challenge')
   }
@@ -137,7 +144,7 @@ const FINAL_DEALERS: Record<FinalChallengeType, FinalDealer> = {
   'language-challenge': pool => getLanguageChallenge(pool),
   'min-challenge': pool => getMinChallenge(pool),
   'max-challenge': pool => getMaxChallenge(pool),
-  'membership-challenge': pool => getMembershipChallenge(pool),
+  'gatecrashers-challenge': (pool, difficulty) => pickGatecrashers(pool, difficulty),
   'treaty-challenge': pool => getTreatyChallenge(pool),
   'scales-challenge': pool => getScalesChallenge(pool),
   'sunset-blitz-challenge': (pool, difficulty) => getSunsetBlitzChallenge(pool, difficulty),
@@ -322,37 +329,6 @@ const getMinChallenge = (pool: ISOCountryCode[]): MinChallenge | undefined => {
     accessorId,
     country: country.isoCode,
     hints: shuffleArray(sortedcountries.slice(-5).flatMap(country => country.isoCode)),
-  }
-}
-
-/**
- * An organization only makes a fair question when the board holds enough of
- * both sides: members to light up and non-members to hide the answer among.
- * (OPEC on the Europe board gave away Liechtenstein; the old region fallback
- * could even name a real member as the "non-member".)
- */
-const eligibleOrganizations = (pool: ISOCountryCode[]): (keyof typeof OrganizationVector)[] => {
-  return (Object.keys(OrganizationVector) as (keyof typeof OrganizationVector)[]).filter(org => {
-    const members = pool.filter(isoCode => isMemberOf(isoCode, org)).length
-    return members >= 4 && pool.length - members >= 4
-  })
-}
-
-const getMembershipChallenge = (pool: ISOCountryCode[]): MembershipChallenge | undefined => {
-  const organization = sample(eligibleOrganizations(pool))
-  if (!organization) return undefined
-
-  const exception = shuffleArray(pool.filter(isoCode => !isMemberOf(isoCode, organization))).shift()
-  if (!exception) return undefined
-
-  return {
-    _type: 'membership-challenge',
-    organization,
-    exception,
-    lineup: buildLineup(
-      exception,
-      pool.filter(isoCode => isMemberOf(isoCode, organization))
-    ),
   }
 }
 
@@ -1236,10 +1212,12 @@ export const acceptsFinalLight = (
   (item._type !== 'city-nocturne-challenge' || nocturneDealtCities(item).has(name))
 
 /** A question answered over several taps, each spent for good as it lands. */
-export type MultiPickChallenge = BirthOrderChallenge | EndonymChallenge | DiasporaChallenge
+export type MultiPickChallenge =
+  BirthOrderChallenge | GatecrashersChallenge | EndonymChallenge | DiasporaChallenge
 
 export const isMultiPick = (item: FinalChallengeItem | undefined): item is MultiPickChallenge =>
   item?._type === 'birth-order-challenge' ||
+  item?._type === 'gatecrashers-challenge' ||
   item?._type === 'endonym-challenge' ||
   item?._type === 'diaspora-challenge'
 
@@ -1252,7 +1230,6 @@ export const confirmsMapTap = (item: FinalChallengeItem): boolean => {
     case 'min-challenge':
     case 'language-challenge':
     case 'made-challenge':
-    case 'membership-challenge':
     case 'treaty-challenge':
       return true
     case 'change-challenge':
@@ -1295,6 +1272,10 @@ export const finalPicksDecided = (
     const { won, lost } = replayBirthOrder(item, picks)
     return won || lost
   }
+  if (item._type === 'gatecrashers-challenge') {
+    const { won, lost } = replayDoor(item, picks)
+    return won || lost
+  }
   const hits = finalPickHits(item, picks)
   return hits >= item.quota || hits + finalPickBeats(item) - picks.length < item.quota
 }
@@ -1310,6 +1291,8 @@ export const countsAsFinalPick = (
   switch (item._type) {
     case 'birth-order-challenge':
       return countsAsBirthPick(item, picks, isoCode)
+    case 'gatecrashers-challenge':
+      return countsAtDoor(item, picks, isoCode)
     case 'endonym-challenge':
       return !item.countries.some((dealt, beat) => dealt === isoCode && picks[beat] === isoCode)
     default:
@@ -1348,6 +1331,7 @@ export const recordedFinalAnswer = (
     case 'city-nocturne-challenge':
       return { _type: item._type, namedCities: [...(lit ?? [])] }
     case 'birth-order-challenge':
+    case 'gatecrashers-challenge':
     case 'endonym-challenge':
     case 'diaspora-challenge': {
       if (submitted && submitted._type !== item._type) return submitted
@@ -1402,12 +1386,9 @@ export const isCorrectFinalAnswer = ({
       if (!isValidISOCode(submittedAnswer.isoCode)) return false
       return acceptsSpeaker(submittedAnswer.isoCode, challenge.language)
     }
-    case 'membership-challenge':
     case 'treaty-challenge': {
       if (submittedAnswer._type !== challenge._type) return throwTypeMismatch()
-      return (
-        isValidISOCode(submittedAnswer.isoCode) && submittedAnswer.isoCode === oddOneOut(challenge)
-      )
+      return submittedAnswer.isoCode === challenge.holdout
     }
     // Positional: pick i answers beat i, so the right country tapped on the
     // wrong beat counts for nothing.
@@ -1419,6 +1400,10 @@ export const isCorrectFinalAnswer = ({
     case 'birth-order-challenge': {
       if (submittedAnswer._type !== 'birth-order-challenge') return throwTypeMismatch()
       return replayBirthOrder(challenge, submittedAnswer.isoCodes).won
+    }
+    case 'gatecrashers-challenge': {
+      if (submittedAnswer._type !== 'gatecrashers-challenge') return throwTypeMismatch()
+      return replayDoor(challenge, submittedAnswer.isoCodes).won
     }
     case 'made-challenge': {
       if (submittedAnswer._type !== 'made-challenge') return throwTypeMismatch()
@@ -1501,7 +1486,11 @@ export const finalChallengeBriefing = (
         name: 'Mother Tongue',
         rule: 'Any country where the language is widely spoken counts. Tap it, then tap again to lock it in.',
       }
-    case 'membership-challenge':
+    case 'gatecrashers-challenge':
+      return {
+        name: 'Gatecrashers',
+        rule: `${challenge.lineup.length} countries are at the door, and ${gatecrashers(challenge).length} are not on the list. Tap the ones that don’t belong. You can slip ${challenge.slips === 1 ? 'once' : `${challenge.slips} times`}.`,
+      }
     case 'treaty-challenge':
       return {
         name: 'Odd One Out',
@@ -1587,11 +1576,13 @@ export const getFinalChallengeDetails = ({
         question: `${_type === 'max-challenge' ? max : min} ${scope}`,
       }
     }
-    case 'membership-challenge': {
-      const organization = OrganizationVector[challenge.organization]
-
+    case 'gatecrashers-challenge': {
+      const club = ORGANIZATION_FACTS[challenge.organization].shortName
+      const count = gatecrashers(challenge).length
       return {
-        question: `Which of the following countries is not a part of the ${organization}?`,
+        question: challenge.within
+          ? `All ${challenge.lineup.length} are in ${ORGANIZATION_FACTS[challenge.within].shortName}. Which ${count} aren’t in ${club}?`
+          : `Which ${count} of these countries aren’t in ${club}?`,
       }
     }
     case 'treaty-challenge': {

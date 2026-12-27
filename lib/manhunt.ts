@@ -10,7 +10,7 @@ import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challen
 import { isAccessorEnabled } from '~~/types/challenges/challenge-groups.type'
 import type { GameDifficulty, GameRules, Round } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
-import { OrganizationVector } from '~~/types/organization.type'
+import { ORGANIZATION_FACTS } from '~~/types/organization.type'
 import { sample, shuffleArray } from './arrays'
 import { clamp01 } from './number'
 import { clampScore } from './scoring'
@@ -543,7 +543,7 @@ const truthsAbout = (
       kind: 'membership',
       topic: 'relations.alliance',
       subject: organization.id,
-      text: `The country is a member of the ${OrganizationVector[organization.id]}`,
+      text: `The country is a member of ${ORGANIZATION_FACTS[organization.id].shortName}`,
     })
   }
 
