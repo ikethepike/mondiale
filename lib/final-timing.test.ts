@@ -10,6 +10,7 @@ import {
 import {
   FINAL_CARD_TOTAL_MS,
   FINAL_QUESTION_CAP_MS,
+  GATECRASHERS_CAP_MS,
   INTERSTITIAL_TOTAL_MS,
 } from '~~/lib/round-beats'
 import type { FinalChallengeItem } from '~~/types/challenges/final-challenge.type'
@@ -19,6 +20,7 @@ const NOCTURNE = {
   _type: 'city-nocturne-challenge',
   durationSeconds: 40,
 } as unknown as FinalChallengeItem
+const GATECRASHERS = { _type: 'gatecrashers-challenge' } as unknown as FinalChallengeItem
 const REGION = { _type: 'region-challenge' } as unknown as FinalChallengeItem
 
 describe('the gauntlet stage clock', () => {
@@ -32,6 +34,9 @@ describe('the gauntlet stage clock', () => {
     expect(finalClockDeadline(NOCTURNE, 'normal', AT)).toBe(AT + FINAL_STAGE_LEAD_MS + 40_000)
     expect(finalClockDeadline(REGION, 'normal', AT)).toBe(
       AT + FINAL_STAGE_LEAD_MS + FINAL_QUESTION_CAP_MS
+    )
+    expect(finalClockDeadline(GATECRASHERS, 'normal', AT)).toBe(
+      AT + FINAL_STAGE_LEAD_MS + GATECRASHERS_CAP_MS
     )
   })
 

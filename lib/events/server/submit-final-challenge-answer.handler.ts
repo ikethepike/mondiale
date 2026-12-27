@@ -24,12 +24,11 @@ export const submitFinalChallengeAnswerHandler = defineGameHandler(
     const question = gauntlet.challenges[0]
     if (!question) return console.warn(`Final challenge submitted with no questions left`)
 
-    // An odd-one-out question offers a lineup, and only the lineup. Off it sit
-    // countries that ALSO genuinely don't belong — a capped African Union
-    // roster leaves 31 real members unlit — so scoring such a tap would burn a
-    // life for a defensible answer.
+    // A treaty question offers a lineup, and only the lineup. Off it sit
+    // countries that ALSO genuinely aren't bound, so scoring such a tap would
+    // burn a life for a defensible answer.
     if (
-      (question._type === 'membership-challenge' || question._type === 'treaty-challenge') &&
+      question._type === 'treaty-challenge' &&
       'isoCode' in eventData.submittedAnswer &&
       !question.lineup.includes(eventData.submittedAnswer.isoCode)
     ) {

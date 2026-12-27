@@ -95,10 +95,9 @@ import { uniqueEntriesForLetter, uniqueRegisters } from '~~/lib/unique-or-bust'
 import { PLACES } from '~~/data/places.gen'
 import { COUNTRIES } from '~~/data/countries.gen'
 import { roundChallengeKind } from '~~/types/challenges/traversal-challenge.type'
-import {
-  oddOneOut,
-  type FinalChallengeAnswer,
-  type FinalChallengeItem,
+import type {
+  FinalChallengeAnswer,
+  FinalChallengeItem,
 } from '~~/types/challenges/final-challenge.type'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'
 import type { Game, GameDifficulty, Round } from '~~/types/game.types'
@@ -1408,6 +1407,7 @@ export const finalAnswerFor = async (
     yearbookYear,
   } = await import('~~/lib/challenges/final-challenge')
   const { birthOrder } = await import('~~/lib/birth-order')
+  const { gatecrashers } = await import('~~/lib/gatecrashers')
   const wantCorrect = Math.random() < share
   const iso = (correctIso: ISOCountryCode | undefined, pool?: readonly ISOCountryCode[]) => {
     if (wantCorrect && correctIso) return correctIso
@@ -1439,10 +1439,9 @@ export const finalAnswerFor = async (
       const pick = iso(sample([...accepted]))
       return pick ? { _type: question._type, isoCode: pick } : undefined
     }
-    case 'membership-challenge':
     case 'treaty-challenge': {
       // The miss comes from the LINEUP — anything else is refused unheard.
-      const pick = iso(oddOneOut(question), question.lineup)
+      const pick = iso(question.holdout, question.lineup)
       return pick ? { _type: question._type, isoCode: pick } : undefined
     }
     case 'sunset-blitz-challenge': {
@@ -1466,6 +1465,15 @@ export const finalAnswerFor = async (
     case 'birth-order-challenge': {
       const order = birthOrder(question)
       return { _type: question._type, isoCodes: wantCorrect ? order : order.reverse() }
+    }
+    case 'gatecrashers-challenge': {
+      const crashers = gatecrashers(question)
+      return {
+        _type: question._type,
+        isoCodes: wantCorrect
+          ? crashers
+          : question.lineup.filter(isoCode => !crashers.includes(isoCode)),
+      }
     }
     case 'scales-challenge': {
       // Search the pool for a balancing set the same way a player eyeballs

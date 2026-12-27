@@ -16,14 +16,13 @@ import type {
   ChangeChallenge,
   DiasporaChallenge,
   EndonymChallenge,
+  GatecrashersChallenge,
   FinalChallengeItem,
-  MembershipChallenge,
   MinChallenge,
   SunsetBlitzChallenge,
   TreatyChallenge,
   YearbookChallenge,
 } from '~~/types/challenges/final-challenge.type'
-import { oddOneOut } from '~~/types/challenges/final-challenge.type'
 import { windowCountries } from '~~/lib/sunset-window'
 import { SUNSET_TUNING, sunsetQuota, sunsetSeconds } from '~~/lib/sunset-pace'
 import {
@@ -63,6 +62,7 @@ import {
   hasObviousDestination,
   getFinalChallengeDetails,
   getFinalChallenges,
+  recordedFinalAnswer,
   isBoundaryDrawnWithin,
   isCorrectFinalAnswer,
   isTransparentEndonym,
@@ -82,9 +82,6 @@ import {
 
 const gameFor = (variant: GameVariant, difficulty: GameDifficulty) =>
   ({ regions: regionsForVariant(variant), difficulty }) as Game
-
-const isMember = (isoCode: string, organization: string) =>
-  COUNTRIES[isoCode as keyof typeof COUNTRIES].membership.some(entry => entry.id === organization)
 
 const DEAL_ROUNDS = 200
 
@@ -126,7 +123,7 @@ describe('getFinalChallenges', () => {
       const easy = getFinalChallenges({ game: gameFor('world', 'easy') })
       for (const challenge of easy.challenges) {
         expect([
-          'membership-challenge',
+          'gatecrashers-challenge',
           'treaty-challenge',
           'scales-challenge',
           'sunset-blitz-challenge',
@@ -180,7 +177,7 @@ describe('dealFinalChallenge', () => {
       'language-challenge': true,
       'min-challenge': true,
       'max-challenge': true,
-      'membership-challenge': true,
+      'gatecrashers-challenge': true,
       'treaty-challenge': true,
       'scales-challenge': true,
       'sunset-blitz-challenge': true,
@@ -247,42 +244,37 @@ describe('region challenge', () => {
   })
 })
 
-describe('membership challenge', () => {
-  // The "Germany is not in the EU" regression: the dealt exception must be a
-  // genuine non-member, on every board
-  it('never names a member as the exception', () => {
-    for (const variant of ['world', 'europe'] as const) {
-      for (let round = 0; round < DEAL_ROUNDS; round++) {
-        const { challenges } = getFinalChallenges({ game: gameFor(variant, 'hard') })
-        for (const challenge of challenges) {
-          if (challenge._type !== 'membership-challenge') continue
-          expect(isMember(challenge.exception, challenge.organization)).toBe(false)
-        }
-      }
-    }
+describe('gatecrashers', () => {
+  const DOOR: GatecrashersChallenge = {
+    _type: 'gatecrashers-challenge',
+    organization: 'eu',
+    lineup: ['NO', 'FR', 'PL', 'CH', 'SE', 'GB', 'ES', 'DE'],
+    slips: 1,
+  }
+
+  it('grades the taps the seat spent, which a submit may extend but not replace', () => {
+    const submitted = { _type: DOOR._type, isoCodes: ['NO', 'CH', 'GB'] as ISOCountryCode[] }
+    expect(isCorrectFinalAnswer({ challenge: DOOR, submittedAnswer: submitted })).toBe(true)
+    const recorded = recordedFinalAnswer(DOOR, { spent: ['0:FR', '1:PL'] }, submitted)!
+    expect(isCorrectFinalAnswer({ challenge: DOOR, submittedAnswer: recorded })).toBe(false)
   })
 
-  // The Liechtenstein/OPEC giveaway: orgs without a real footprint on the
-  // board never deal
-  it('only offers organizations with members and non-members on the board', () => {
-    for (let round = 0; round < DEAL_ROUNDS; round++) {
-      const { challenges } = getFinalChallenges({ game: gameFor('europe', 'hard') })
-      for (const challenge of challenges) {
-        if (challenge._type !== 'membership-challenge') continue
-        expect(['opec', 'au', 'csto']).not.toContain(challenge.organization)
-      }
-    }
+  it('names the second club when hard crosses two', () => {
+    expect(getFinalChallengeDetails({ challenge: DOOR }).question).toBe(
+      'Which 3 of these countries aren’t in the EU?'
+    )
+    expect(getFinalChallengeDetails({ challenge: { ...DOOR, within: 'oecd' } }).question).toBe(
+      'All 8 are in the OECD. Which 3 aren’t in the EU?'
+    )
   })
 })
 
 describe('odd-one-out lineup rides the challenge', () => {
   const oddOneOutItems = (variant: GameVariant) => {
-    const items: (MembershipChallenge | TreatyChallenge)[] = []
+    const items: TreatyChallenge[] = []
     for (let round = 0; round < DEAL_ROUNDS; round++) {
       for (const challenge of getFinalChallenges({ game: gameFor(variant, 'hard') }).challenges) {
-        if (challenge._type === 'membership-challenge' || challenge._type === 'treaty-challenge') {
-          items.push(challenge)
-        }
+        if (challenge._type === 'treaty-challenge') items.push(challenge)
       }
     }
     return items
@@ -296,7 +288,7 @@ describe('odd-one-out lineup rides the challenge', () => {
     for (const challenge of items) {
       expect(challenge.lineup.length).toBeGreaterThan(1)
       expect(challenge.lineup.length).toBeLessThanOrEqual(MAX_LINEUP)
-      expect(challenge.lineup).toContain(oddOneOut(challenge))
+      expect(challenge.lineup).toContain(challenge.holdout)
       expect(new Set(challenge.lineup).size).toBe(challenge.lineup.length)
     }
   })
@@ -306,28 +298,21 @@ describe('odd-one-out lineup rides the challenge', () => {
   it('fills the lineup with countries that do belong', () => {
     for (const challenge of oddOneOutItems('world')) {
       for (const isoCode of challenge.lineup) {
-        if (isoCode === oddOneOut(challenge)) continue
-        if (challenge._type === 'membership-challenge') {
-          expect(isMember(isoCode, challenge.organization)).toBe(true)
-        } else {
-          expect(TREATIES[challenge.treaty]?.[isoCode]?.standing).toBe('party')
-        }
+        if (isoCode === challenge.holdout) continue
+        expect(TREATIES[challenge.treaty]?.[isoCode]?.standing).toBe('party')
       }
     }
   })
 
   // Why the view and the submit handler both gate on the lineup: a capped
-  // roster leaves countries that genuinely don't belong either — 31 African
-  // Union members go unlit — and tapping one is a defensible read of the
+  // roster leaves countries that genuinely aren't bound either, and tapping one is a defensible read of the
   // prompt. Neither surface may score it, so both reject before the verdict.
   it('leaves belonging countries off the lineup, which is why taps are gated', () => {
     const pool = playableCountries(gameFor('world', 'hard'))
     let stranded = 0
     for (const challenge of oddOneOutItems('world')) {
       const belongs = (isoCode: ISOCountryCode) =>
-        challenge._type === 'membership-challenge'
-          ? isMember(isoCode, challenge.organization)
-          : TREATIES[challenge.treaty]?.[isoCode]?.standing === 'party'
+        TREATIES[challenge.treaty]?.[isoCode]?.standing === 'party'
       if (pool.some(isoCode => belongs(isoCode) && !challenge.lineup.includes(isoCode))) stranded++
     }
     expect(stranded).toBeGreaterThan(0)
@@ -342,7 +327,7 @@ describe('odd-one-out lineup rides the challenge', () => {
           submittedAnswer: { _type: challenge._type, isoCode },
         })
       )
-      expect(correct).toEqual([oddOneOut(challenge)])
+      expect(correct).toEqual([challenge.holdout])
     }
   })
 })
@@ -1097,10 +1082,10 @@ describe('dealReplacementChallenge', () => {
     for (let round = 0; round < DEAL_ROUNDS; round++) {
       const replacement = dealReplacementChallenge({
         game: gameFor('world', 'hard'),
-        exclude: ['membership-challenge'],
+        exclude: ['gatecrashers-challenge'],
       })
       expect(replacement).toBeDefined()
-      expect(replacement?._type).not.toBe('membership-challenge')
+      expect(replacement?._type).not.toBe('gatecrashers-challenge')
     }
   })
 })

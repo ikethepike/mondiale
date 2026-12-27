@@ -180,6 +180,38 @@ describe('multi-pick gauntlet picks', () => {
   })
 })
 
+describe('gatecrashers over the wire', () => {
+  const door = async (picks: string[]) => {
+    const seat = onFinal(3)
+    const run = seat.moves[0]!.challenge as FinalChallenge
+    run.challenges[0] = {
+      _type: 'gatecrashers-challenge',
+      organization: 'eu',
+      lineup: ['NO', 'FR', 'PL', 'CH', 'SE', 'GB', 'ES', 'DE'],
+      slips: 1,
+    }
+    const table = await open([seat])
+    const { subject, seq } = (await seatA(table)).cursor
+    for (const [beat, isoCode] of picks.entries()) {
+      await table.send('a', { event: 'spend-pick', pick: `${beat}:${isoCode}`, subject, seq })
+    }
+    await vi.advanceTimersByTimeAsync(FINAL_QUESTION_CAP_MS + SEAT_DEADLINE_GRACE_MS + 10)
+    return (await seatA(table)).cursor.verdict
+  }
+
+  it('burns an unfinished door when the clock closes, keeping what was caught', async () => {
+    expect(await door(['NO', 'FR'])).toMatchObject({
+      correct: false,
+      timedOut: true,
+      submittedAnswer: { isoCodes: ['NO', 'FR'] },
+    })
+  })
+
+  it('still passes a cleared door whose submit never arrived', async () => {
+    expect(await door(['NO', 'FR', 'CH', 'GB'])).toMatchObject({ correct: true, timedOut: false })
+  })
+})
+
 describe('the final question cap', () => {
   it('burns a miss for an unanswered question, then deals the next once the verdict holds', async () => {
     const table = await open([onFinal(1), testSeat('b', 'round')])

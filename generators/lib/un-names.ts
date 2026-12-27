@@ -5,8 +5,8 @@ import { type ISOCountryCode, isValidISOCode } from '~~/types/geography.types'
  * UN location names → ISO 3166-1 alpha-2, shared by every generator reading a
  * UN table (the DESA migrant stock matrix, the Treaty Collection's status
  * pages). Most names match the game's own English names outright, so only the
- * UN's own naming conventions are listed here — formal long forms, endonyms
- * ("Naoero" for Nauru) and the parenthetical style.
+ * UN's own naming conventions are listed here — formal long forms, names
+ * since changed ("Nauru" for Naoero) and the parenthetical style.
  *
  * Everything else those tables ship — dependencies, overseas collectivities,
  * the SARs, the Cook Islands and Niue — is not a playable country and drops
@@ -26,7 +26,7 @@ const UN_NAME_ALIASES: { [unName: string]: ISOCountryCode } = {
   'micronesia (fed. states of)': 'FM',
   'micronesia (federated states of)': 'FM',
   myanmar: 'MM',
-  naoero: 'NR',
+  nauru: 'NR',
   'netherlands (kingdom of the)': 'NL',
   'republic of korea': 'KR',
   'republic of moldova': 'MD',

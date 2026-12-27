@@ -833,6 +833,7 @@ export const TREND_ORIGINS: Record<TrendMetricId, DataOrigin> = {
 
 export type DataSetId =
   | 'countries'
+  | 'clubs'
   | 'migration'
   | 'treaties'
   | 'flags'
@@ -895,7 +896,7 @@ export const DATASETS: Record<DataSetId, DataSet> = {
       // national colours (identity.colors) remain here.
       { source: 'flag-icons-svg', dataset: 'National colours from flag SVGs' },
       { source: 'countries-list-package', dataset: 'Currencies and ISO 639-1 language codes' },
-      { source: 'mondiale-editorial', dataset: 'Membership and marriage-rights corrections' },
+      { source: 'mondiale-editorial', dataset: 'data/static/club-rosters.ts' },
       { source: 'mondiale-editorial', dataset: 'data/static/spoken-language-shares.ts' },
     ],
   },
@@ -1199,6 +1200,14 @@ export const DATASETS: Record<DataSetId, DataSet> = {
     files: ['data/migration.gen.ts'],
     origins: [
       { source: 'un-migrant-stock-2024', dataset: 'Table 1 — stock by destination and origin' },
+    ],
+  },
+  clubs: {
+    label: 'Who belongs to which club',
+    files: ['data/static/club-rosters.ts', 'data/static/gatecrashers.ts'],
+    origins: [
+      { source: 'mondiale-editorial', dataset: 'data/static/club-rosters.ts' },
+      { source: 'wikidata-items', dataset: 'Schengen Area membership' },
     ],
   },
   treaties: {

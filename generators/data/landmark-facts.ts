@@ -661,7 +661,7 @@ export const LANDMARK_FACTS: Record<string, string> = {
   'mogadishu-cathedral':
     'Seat of the Diocese of Mogadiscio from 1928 to 1991. Built by Italian colonial authorities, and largely destroyed in 2008.',
   monrovia: 'The capital of Liberia, on the Atlantic at Cape Mesurado.',
-  juba: 'The capital of South Sudan, on the White Nile — the most recently declared national capital in the world.',
+  juba: 'The capital of South Sudan, on the White Nile — a national capital only since independence in 2011.',
   'nelson-s-dockyard':
     'The only continuously working Georgian dockyard anywhere, in English Harbour.',
 
