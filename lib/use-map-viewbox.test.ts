@@ -7,6 +7,7 @@ import {
   OVERLAY_BLEED,
   type MapViewBox,
   type ScreenRect,
+  withinBleed,
 } from './use-map-viewbox'
 
 describe('camera-bus constants', () => {
@@ -14,6 +15,20 @@ describe('camera-bus constants', () => {
     // Both are fractions of their own axis's dimension (drift x vs w, y vs h;
     // bleed likewise per axis), so one inequality covers both axes.
     expect(OVERLAY_BLEED).toBeGreaterThan(COMMIT_DRIFT)
+  })
+})
+
+describe('withinBleed', () => {
+  it('keeps every mark a pan can slide into view before the next commit', () => {
+    const drift = COMMIT_DRIFT * 100
+    expect(withinBleed({ left: -drift, top: 100 + drift })).toBe(true)
+    expect(withinBleed({ left: 100 + drift, top: -drift })).toBe(true)
+  })
+
+  it('drops marks beyond the painted bleed on either axis', () => {
+    const beyond = OVERLAY_BLEED * 100 + 1
+    expect(withinBleed({ left: -beyond, top: 50 })).toBe(false)
+    expect(withinBleed({ left: 50, top: 100 + beyond })).toBe(false)
   })
 })
 
