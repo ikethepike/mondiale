@@ -1,10 +1,12 @@
 import {
+  benchMembers,
   benchStandings,
   chambersWithGovernment,
   chamberName,
   chamberSeats,
   governingParty,
   partiesOf,
+  partyIdeology,
   partySpectrum,
   SPECTRUM_BANDS,
   type Bench,
@@ -12,9 +14,11 @@ import {
 } from './parties'
 import { playableCountries } from './game-rules'
 import { sample, sampleMany, shuffleArray } from './arrays'
+import { formatNumber } from './number'
 import { clampScore } from './scoring'
 import type { GameDifficulty, GameRules } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
+import type { PartyMember } from '~~/types/party.types'
 
 /**
  * The Government round's rules — one country asked three questions that build
@@ -141,7 +145,7 @@ const asOption = (bench: Bench): GovernmentOption => ({
   name: bench.name,
   ...(bench.party?.logo ? { logo: bench.party.logo } : {}),
   ...(bench.party?.colors?.[0] ? { color: `#${bench.party.colors[0]}` } : {}),
-  ...(bench.party?.ideologies?.[0] ? { ideology: bench.party.ideologies[0] } : {}),
+  ...(partyIdeology(bench.party) ? { ideology: partyIdeology(bench.party) } : {}),
   ...(bench.groupings?.[0] ? { grouping: bench.groupings[0] } : {}),
 })
 
@@ -307,9 +311,31 @@ export type BenchSide = 'government' | 'opposition'
 /** Seats needed to carry the house. */
 export const majorityOf = (totalSeats: number) => Math.floor(totalSeats / 2) + 1
 
+/**
+ * The seats a drawing of the house is a fraction OF. A dozen chambers list more
+ * members than they declare seats, and against the declared total their benches
+ * draw past the end; a majority is still counted on the declared total.
+ */
+export const houseScale = (
+  totalSeats: number,
+  benches: readonly { seats?: number | undefined }[]
+): number =>
+  Math.max(
+    totalSeats,
+    benches.reduce((sum, bench) => sum + (bench.seats ?? 0), 0)
+  )
+
+/** "Includes MK 58, EFF 39" — the parties a bench is made of, as detail. */
+export const membersLine = (members: readonly PartyMember[] | undefined): string | undefined =>
+  members?.length
+    ? `Includes ${members.map(({ name, seats }) => `${name} ${formatNumber(seats)}`).join(', ')}`
+    : undefined
+
 export interface CoalitionMember {
   name: string
   seats: number
+  /** The parties inside the bench, whose seats are already in `seats`. */
+  members?: PartyMember[]
   standing: 'government' | 'backing'
   spectrum?: Spectrum
   ideology?: string
@@ -324,6 +350,8 @@ export interface CoalitionSummary {
   /** The government's seats plus its backers'. */
   backedSeats: number
   majority: number
+  /** What a full bar or arc stands for — see `houseScale`. */
+  scale: number
   /** `majority` carries the house on its own seats, `backed` only with its backers, `minority` with neither. */
   kind: 'majority' | 'backed' | 'minority'
   /** Leftmost and rightmost band among the members the roster places. */
@@ -351,13 +379,15 @@ export const coalitionSummary = (
   const member = (bench: (typeof benches)[number]): CoalitionMember => {
     const party = roster.find(entry => entry.name === bench.name)
     const spectrum = party && partySpectrum(party)
-    const ideology = party?.ideologies?.[0]
+    const ideology = partyIdeology(party)
+    const inside = benchMembers(party)
     return {
       name: bench.name,
       seats: bench.seats,
       standing: bench.standing === 'backing' ? 'backing' : 'government',
       ...(spectrum ? { spectrum } : {}),
       ...(ideology ? { ideology } : {}),
+      ...(inside.length ? { members: inside } : {}),
     }
   }
   const largestFirst = (a: CoalitionMember, b: CoalitionMember) =>
@@ -384,6 +414,7 @@ export const coalitionSummary = (
     seats,
     backedSeats,
     majority,
+    scale: houseScale(totalSeats, benches),
     kind: seats >= majority ? 'majority' : backedSeats >= majority ? 'backed' : 'minority',
     ...(ranks.length
       ? { span: [SPECTRUM_BANDS[ranks[0]!]!, SPECTRUM_BANDS[ranks[ranks.length - 1]!]!] }

@@ -61,7 +61,12 @@
             >
               <img v-if="bench.logo" class="party-logo" :src="bench.logo" alt="" />
               <span v-else class="party-swatch" :style="{ background: bench.color }" />
-              <span class="party-name">{{ bench.name }}</span>
+              <span class="party-name">
+                {{ bench.name }}
+                <small v-if="insideOf(bench.name)" class="party-members">{{
+                  insideOf(bench.name)
+                }}</small>
+              </span>
               <span class="party-seats">{{ seatsOf(bench.name) }}</span>
             </li>
           </ul>
@@ -113,7 +118,14 @@ import SourceInfo from '~/components/feedback/SourceInfo.vue'
 import { hemicycleSeats, seatDots, seatRun } from '~~/lib/hemicycle'
 import { datasetAttribution } from '~~/lib/attribution'
 import { countryName } from '~~/lib/country'
-import { coalitionName, coalitionSummary, majorityOf, type GovernmentBeat } from '~~/lib/government'
+import {
+  coalitionName,
+  coalitionSummary,
+  majorityOf,
+  membersLine,
+  type GovernmentBeat,
+} from '~~/lib/government'
+import { benchMembers, partiesOf } from '~~/lib/parties'
 import { seatLabel } from '~~/lib/player'
 import { formatNumber } from '~~/lib/number'
 import type { GovernmentAnswers, GovernmentChallenge } from '~~/types/challenges/group-modes.type'
@@ -181,6 +193,9 @@ const seatsOf = (name: string) =>
   props.challenge.benches.find(bench => bench.name === name)?.seats ??
   0
 
+const insideOf = (name: string) =>
+  membersLine(benchMembers(partiesOf(props.challenge.country).find(party => party.name === name)))
+
 /** Benches grouped by where they stand, government first — the reading order. */
 const sides = computed(() => {
   const groups = (['government', 'backing', 'opposition'] as const).map(key => {
@@ -237,7 +252,7 @@ const paintedSeats = computed(() => {
 
 /** Where the majority line falls across the arc, as a percentage of its width. */
 const majorityMark = computed(() => {
-  const total = props.challenge.totalSeats
+  const total = coalition.value.scale
   return total ? Math.min(100, Math.max(0, (majority.value / total) * 100)) : 50
 })
 
@@ -509,6 +524,11 @@ const scoreboard = computed(() =>
   width: 0.8rem;
   aspect-ratio: 1;
   border-radius: 50%;
+}
+
+.party-members {
+  display: block;
+  opacity: 0.6;
 }
 
 .party-seats {

@@ -1,6 +1,6 @@
 import { COUNTRIES } from '~~/data/countries.gen'
 import { PARTIES } from '~~/data/parties.gen'
-import type { Party, CountryParties } from '~~/types/party.types'
+import type { Party, CountryParties, PartyMember } from '~~/types/party.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
 import { INDEPENDENT, politicalLeader } from './leaders'
 
@@ -193,7 +193,7 @@ export const matchInRoster = (
     return [...listed, ...(trailing ? [trailing] : [])].map(value => value.toLowerCase())
   }
 
-  return roster.find(entry => {
+  const direct = roster.find(entry => {
     // "ANO 2011" vs "…or ANO" — a year suffix is not a different party. Nor is
     // the family word: the chamber seats Indonesia's Gerindra as "Gerindra
     // Party" where the Factbook files it as "…or GERINDRA", and without this
@@ -228,6 +228,19 @@ export const matchInRoster = (
     }
     return false
   })
+  // A party seated only inside a bloc is found on the bloc's bench.
+  return (
+    direct ??
+    roster.find(entry =>
+      entry.members?.some(member => partyTokens(member.name, isoCode).join('') === wantedKey)
+    )
+  )
+}
+
+/** The parties inside a bench, unless one of them simply IS the bench. */
+export const benchMembers = (party: Party | undefined): PartyMember[] => {
+  const members = party?.members ?? []
+  return members.length === 1 && members[0]?.seats === party?.seats ? [] : members
 }
 
 export const governingParty = (isoCode: ISOCountryCode): Party | undefined => {
@@ -248,6 +261,9 @@ export const oppositionParties = (isoCode: ISOCountryCode): Party[] => {
   const governing = governingParty(isoCode)
   return partiesOf(isoCode).filter(party => party !== governing && isDealableParty(party))
 }
+
+/** False for a suspended or unresolved legislature, whose benches seat nobody today. */
+export const isSitting = (isoCode: ISOCountryCode): boolean => !chamberOf(isoCode)?.legislatureState
 
 /** Where a bench stands in relation to the government. */
 export type Standing = 'government' | 'backing' | 'opposition'
@@ -271,10 +287,13 @@ export interface Benches {
  * Backers are the third case and the reason this is not a boolean. Sweden's
  * government is M+KD+L; the Sweden Democrats hold no ministries but supply the
  * majority, so calling them either government or opposition is wrong.
+ *
+ * Undefined means the government is UNKNOWN: no bench is stated to govern, as
+ * where polity files every row as `non_attached`. It never means everyone opposes.
  */
 export const benchStandings = (isoCode: ISOCountryCode): Benches | undefined => {
+  if (!isSitting(isoCode)) return undefined
   const benches = benchesOf(isoCode)
-  if (!benches.length) return undefined
 
   // `standing` travels on the party, decided by polity against the chamber's
   // own seat total. What used to stand here matched cabinet party names against
@@ -376,6 +395,29 @@ export const countriesWithGoverningLogo = (): ISOCountryCode[] =>
   })
 
 /**
+ * Parties we can say are NOT in power — nobody where the government is unknown,
+ * because a party whose side the source never stated may well be governing.
+ *
+ * Excludes the leader's party, every bench governing or propping it up, and the
+ * parties INSIDE those benches, which the roster often lists again on their own.
+ */
+export const partiesOutOfPower = (isoCode: ISOCountryCode): Party[] => {
+  const standings = benchStandings(isoCode)
+  if (!standings) return []
+  const governing = governingParty(isoCode)
+  const inPower = [
+    ...(governing ? [governing] : []),
+    ...[...standings.government, ...standings.backing].flatMap(bench => bench.party ?? []),
+  ]
+  const members = inPower.flatMap(party => party.members ?? [])
+  return partiesOf(isoCode).filter(
+    party =>
+      !inPower.includes(party) &&
+      !members.some(({ qid, name }) => (qid ? qid === party.qid : name === party.name))
+  )
+}
+
+/**
  * Opposition parties that can stand in for a country's government without
  * giving the game away — Rulers' impostor pool.
  *
@@ -389,20 +431,7 @@ export const countriesWithGoverningLogo = (): ISOCountryCode[] =>
 export const impostorParties = (isoCode: ISOCountryCode): Party[] => {
   const governing = governingParty(isoCode)
   if (!governing?.logo) return []
-  // Everyone the CABINET puts in government, not just the leader's own party.
-  // `oppositionParties` excludes only the latter, so every coalition partner
-  // was eligible to be dealt as "the party that does not govern here" —
-  // Finland's Finns Party, Denmark's Moderates, seventeen candidates in all,
-  // each a question whose answer is false.
-  const standings = benchStandings(isoCode)
-  const inGovernment = new Set<Party>([
-    governing,
-    ...(standings?.government ?? []).flatMap(bench => (bench.party ? [bench.party] : [])),
-    ...(standings?.backing ?? []).flatMap(bench => (bench.party ? [bench.party] : [])),
-  ])
-  return partiesOf(isoCode).filter(
-    party => !inGovernment.has(party) && party.logo && party.logo !== governing.logo
-  )
+  return partiesOutOfPower(isoCode).filter(party => party.logo && party.logo !== governing.logo)
 }
 
 /**
@@ -446,6 +475,11 @@ export const SPECTRUM_LABELS: Record<Spectrum, string> = {
   right: 'Right',
 }
 
+/** The ideology a party is described by: the first that is not merely a position
+ *  on the axis, which `partySpectrum` already says in the game's own words. */
+export const partyIdeology = (party: Party | undefined): string | undefined =>
+  party?.ideologies?.find(ideology => !(ideology in SPECTRUM_BY_POSITION))
+
 /**
  * A party's politics in one line: where it sits, and what it calls itself.
  *
@@ -456,7 +490,7 @@ export const SPECTRUM_LABELS: Record<Spectrum, string> = {
  *
  * ONE ideology, not the list: the arrays run past twenty entries in Wikidata's
  * statement order rather than by salience, and a reveal card has one line.
- * Taking the first is the same call `lib/government.ts` makes for a bench, so
+ * `lib/government.ts` describes a bench through the same `partyIdeology`, so
  * the two can never disagree about what a party's ideology IS.
  *
  * Either half stands alone — parties state an ideology with no position far
@@ -465,7 +499,7 @@ export const SPECTRUM_LABELS: Record<Spectrum, string> = {
  */
 export const partyLeaning = (party: Party): string | undefined => {
   const band = partySpectrum(party)
-  const line = [band ? SPECTRUM_LABELS[band] : undefined, party.ideologies?.[0]]
+  const line = [band ? SPECTRUM_LABELS[band] : undefined, partyIdeology(party)]
     .filter(Boolean)
     .join(' · ')
   return line || undefined
@@ -841,5 +875,5 @@ export const playableChambers = (minimumBenches = 3): ISOCountryCode[] =>
   // because nobody had listed its election. That capped the pool at 66 while
   // 123 countries held a nameable government.
   (Object.keys(PARTIES) as ISOCountryCode[]).filter(
-    isoCode => benchesOf(isoCode).length >= minimumBenches
+    isoCode => isSitting(isoCode) && benchesOf(isoCode).length >= minimumBenches
   )

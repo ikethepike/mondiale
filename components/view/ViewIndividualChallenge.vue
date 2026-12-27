@@ -108,7 +108,7 @@ import {
 } from '~~/lib/parties'
 import { duelMissLine } from '~~/lib/gate-steps'
 import { TRENDS } from '~~/lib/trends-data'
-import { politicalLeader } from '~~/lib/leaders'
+import { leaderNames, politicalLeader } from '~~/lib/leaders'
 import { spokenLanguages } from '~~/lib/language-rounds'
 import { gateClockFor } from '~~/lib/gate-timing'
 import { GATE_CAP_WARNING_SECONDS } from '~~/lib/round-beats'
@@ -455,12 +455,12 @@ const gateLesson = computed(() => {
       const rulers = active.rulers
       if (!rulers) return undefined
       const governing = governingParty(active.country)
-      const leader = politicalLeader(active.country)?.name
+      const leader = politicalLeader(active.country)
       // Everything worth knowing about the party that DOES govern there: who
       // leads it, where it sits, and which European family it keeps.
       const band = governing ? partySpectrum(governing) : undefined
       const facts = [
-        leader ? `led by ${leader}` : undefined,
+        leader ? `led by ${leaderNames(leader)}` : undefined,
         band ? `${band} on the spectrum` : undefined,
         governing?.groupings?.[0],
       ].filter((fact): fact is string => !!fact)

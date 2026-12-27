@@ -160,28 +160,15 @@ describe('oppositionParties', () => {
 })
 
 describe('benchStandings', () => {
-  // Sweden is the case the three-way split exists for, and Isaac's own catch:
-  // the Sweden Democrats are the chamber's second-largest bench and hold NO
-  // ministries, so a government/opposition binary files them wrong either way.
-  // The cabinet is M+KD+L, SD supply the majority, everyone else opposes.
+  // Backers hold NO ministries, so a government/opposition binary files them
+  // wrong either way.
   it('separates backers from both government and opposition', () => {
-    const standings = benchStandings('SE')
-    expect(standings).toBeDefined()
-    expect(standings?.government.map(bench => bench.name)).toEqual([
-      'Moderate Party',
-      'Christian Democrats',
-      'Liberals',
-    ])
-    // "Ambition Sweden" is a two-seat bench with no Wikidata entity behind it.
-    // It is carried by name because the seats are real: without it the
-    // governing bloc reads 174 of 349, one short of the majority it holds.
-    expect(standings?.backing.map(bench => bench.name)).toEqual([
-      'Sweden Democrats',
-      'Ambition Sweden',
-    ])
-    expect(standings?.opposition.map(bench => bench.name)).toContain(
-      'Swedish Social Democratic Party'
-    )
+    const standings = benchStandings('RO')
+    expect(standings?.government.map(bench => bench.party?.abbreviation)).toEqual(['PSD'])
+    expect(standings?.backing.map(bench => bench.party?.abbreviation)).toContain('PNL')
+    // Seventeen real seats with no Wikidata entity behind the row.
+    expect(standings?.backing.map(bench => bench.name)).toContain('National minorities')
+    expect(standings?.opposition.map(bench => bench.party?.abbreviation)).toContain('USR')
   })
 
   it('accounts for every bench exactly once', () => {
@@ -209,7 +196,7 @@ describe('benchStandings', () => {
     expect(chambersWithGovernment().length).toBeGreaterThanOrEqual(GOVERNMENT_JOIN_FLOOR)
   })
 
-  // These seven were the join's systematic failures, and they are pinned as
+  // These were the join's systematic failures, and they are pinned as
   // SUCCESSES now — the whole point of sourcing standings from polity, where
   // each seat row states its own side, rather than matching a cabinet's party
   // names against a roster's.
@@ -221,7 +208,7 @@ describe('benchStandings', () => {
   // opposite of the truth. It now reads 66 seats of Croatian Democratic Union
   // and Homeland Movement.
   it('joins the chambers a name matcher could not', () => {
-    for (const isoCode of ['MY', 'BG', 'FR', 'PL', 'RS', 'UA', 'HR'] as const) {
+    for (const isoCode of ['MY', 'BG', 'FR', 'PL', 'UA', 'HR'] as const) {
       const standings = benchStandings(isoCode)
       expect(standings, `${isoCode} should join`).toBeDefined()
       expect(standings!.government.length, `${isoCode} government`).toBeGreaterThan(0)

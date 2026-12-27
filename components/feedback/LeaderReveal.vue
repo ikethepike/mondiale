@@ -1,6 +1,6 @@
 <template>
-  <div v-if="leader" class="leader-reveal">
-    <div class="lead">
+  <div v-if="leader || otherOffices.length" class="leader-reveal">
+    <div v-if="leader" class="lead">
       <span
         v-if="leader.image"
         class="portrait"
@@ -8,7 +8,7 @@
         aria-hidden="true"
       />
       <div class="ident">
-        <strong class="name">{{ leader.name }}</strong>
+        <strong class="name">{{ leaderNames(leader) }}</strong>
         <span v-if="title" class="title">{{ title }}</span>
         <!-- The party, with its mark where Commons had one. Its own row rather
              than a `.fact`: the fact row's opacity would wash a logo out, and
@@ -26,8 +26,8 @@
         </span>
       </div>
     </div>
-    <p v-if="otherRole" class="other-role">
-      {{ otherRole.role }}: <strong>{{ otherRole.leader.name }}</strong>
+    <p v-for="office in otherOffices" :key="office.role" class="other-role">
+      {{ office.role }}: <strong>{{ office.label }}</strong>
     </p>
     <span class="credit-row">
       <SourceInfo :attributions="sources" label="Sources" :item-credit="itemCredits" />
@@ -38,7 +38,15 @@
 <script lang="ts" setup>
 import SourceInfo from '~/components/feedback/SourceInfo.vue'
 import { datasetAttribution, dedupeAttributions, mediaCreditLine } from '~~/lib/attribution'
-import { leaderRoles, leaderTitle, partyLabel, politicalLeader } from '~~/lib/leaders'
+import {
+  leaderBirth,
+  leaderNames,
+  leaderRoles,
+  leaderTenure,
+  leaderTitle,
+  partyLabel,
+  politicalLeader,
+} from '~~/lib/leaders'
 import { governingParty, partyLeaning } from '~~/lib/parties'
 import type { ISOCountryCode } from '~~/types/geography.types'
 
@@ -79,24 +87,18 @@ const itemCredits = computed(() =>
 
 const title = computed(() => (leader.value ? leaderTitle(leader.value) : undefined))
 
-// "in office since 2019 · 6 yrs" — tenure of the surfaced leader.
 const tenure = computed(() => {
-  const since = leader.value?.sinceYear
-  if (!since) return undefined
-  const years = new Date().getFullYear() - since
-  return years >= 1
-    ? `in office since ${since} · ${years} yr${years === 1 ? '' : 's'}`
-    : `in office since ${since}`
+  const since = leader.value && leaderTenure(leader.value)
+  return since ? `in office ${since}` : undefined
 })
 
-const age = computed(() => {
-  const born = leader.value?.bornYear
-  return born ? `b. ${born}` : undefined
-})
+const age = computed(() => (leader.value ? leaderBirth(leader.value) : undefined))
 
-// The OTHER role (head of state vs government), when it's a different person.
-const otherRole = computed(() =>
-  leaderRoles(props.country).find(entry => entry.leader.name !== leader.value?.name)
+/** The other office's holder, and any office standing vacant or unrecorded. */
+const otherOffices = computed(() =>
+  leaderRoles(props.country).filter(
+    office => !office.leader || office.leader.name !== leader.value?.name
+  )
 )
 </script>
 <style lang="scss" scoped>
