@@ -42,6 +42,7 @@ import type { GATE_HINTS, GateHint } from './hints'
 import { useSeatRecord } from './use-seat-record'
 import { useSeatClockStart } from './use-seat-clock'
 import { useServerNow } from './use-server-now'
+import { useVerdictLead } from './use-verdict-lead'
 import { gateAnswerOnHand } from './wire-view'
 
 /** Gates whose own reveal is the answer: the duels and the trajectory ledger paint their board, atlas
@@ -164,29 +165,17 @@ export const provideGateChallenge = (): GateChallengeContext => {
     submittedISOCode.value ? getCountry(submittedISOCode.value) : undefined
   )
   const { now } = useServerNow()
-  /** When this gate was first graded, in server time — the verdict lead
-   *  counts from here: this tab's own answer, or the server's verdict step. */
-  const gradedAt = ref<number>()
-  watch(
-    () => !!status.value,
-    graded => {
-      if (!graded || gradedAt.value !== undefined) return
-      const cursor = seatCursor.value
-      gradedAt.value =
-        verdict.value && !answeredISOCode.value && cursor ? cursor.enteredAt : now.value
-    },
-    { immediate: true }
-  )
   const clockRanOut = ref(false)
   const timedOut = computed(() => verdict.value?.timedOut ?? clockRanOut.value)
-  const verdictLeadMs = computed(() => (timedOut.value ? 0 : gateVerdictLeadMs(challenge.value)))
+  const leadPassed = useVerdictLead({
+    subject: () => subject,
+    graded: () => !!status.value,
+    landedAt: () =>
+      verdict.value && !answeredISOCode.value ? seatCursor.value?.enteredAt : undefined,
+    leadMs: () => (timedOut.value ? 0 : gateVerdictLeadMs(challenge.value)),
+  })
   const verdictShown = computed(
-    () =>
-      !!status.value &&
-      !!challenge.value &&
-      gateAnswerOnHand(challenge.value) &&
-      gradedAt.value !== undefined &&
-      now.value >= gradedAt.value + verdictLeadMs.value
+    () => leadPassed.value && !!challenge.value && gateAnswerOnHand(challenge.value)
   )
   const deadline = computed(() =>
     seatCursor.value?.subject === subject ? seatCursor.value.deadline : undefined

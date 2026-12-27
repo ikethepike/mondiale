@@ -124,9 +124,9 @@ export const rankedBarWidths = (values: readonly (number | undefined)[]): number
 }
 
 /**
- * Bar widths (percent) for values compared head to head, measured from the
- * stat's own floor or from zero: with only two bars, `rankedBarWidths` would
- * draw every duel as the same rout.
+ * Bar widths (percent) measured from the stat's own floor or from zero, so
+ * lengths keep the values' true ratio. `rankedBarWidths` stretches whatever
+ * gap it is given: with two bars it would draw every duel as the same rout.
  */
 export const duelBarWidths = (
   values: readonly number[],

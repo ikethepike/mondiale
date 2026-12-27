@@ -1,12 +1,20 @@
 <template>
   <ol class="duel-race" :aria-hidden="!running">
-    <li v-for="lane in lanes" :key="lane.isoCode" class="lane" :class="{ running }">
-      <span class="runner" :style="lane.style">
-        <CountryFlag class="rider" :country="getCountry(lane.isoCode)" mode="background" />
-        <strong v-if="running" class="value" :class="{ inside: lane.inside }">
-          <span class="visually-hidden">{{ countryName(lane.isoCode) }}: </span>
-          {{ lane.value }}
-        </strong>
+    <li
+      v-for="lane in lanes"
+      :key="lane.isoCode"
+      class="entry"
+      :class="{ picked: lane.isoCode === picked }"
+    >
+      <span v-if="named" class="name">{{ countryName(lane.isoCode) }}</span>
+      <span class="lane" :class="{ running }">
+        <span class="runner" :style="lane.style">
+          <CountryFlag class="rider" :country="getCountry(lane.isoCode)" mode="background" />
+          <strong v-if="running" class="value" :class="{ inside: lane.inside }">
+            <span v-if="!named" class="visually-hidden">{{ countryName(lane.isoCode) }}: </span>
+            {{ lane.value }}
+          </strong>
+        </span>
       </span>
     </li>
   </ol>
@@ -22,12 +30,15 @@ import { getValueByAccessorID } from '~~/lib/values'
 import type { GroupChallengeAccessorId } from '~~/types/challenges/group-challenge.type'
 import type { ISOCountryCode } from '~~/types/geography.types'
 
-/** Two countries racing along one scale, each flag riding the tip of its own bar. */
+/** Countries racing along one scale, each flag riding the tip of its own bar. */
 const props = defineProps<{
   countries: ISOCountryCode[]
   accessorId: GroupChallengeAccessorId
   color: string
   running: boolean
+  /** Names beside the lanes, where no cards carry them. */
+  named?: boolean
+  picked?: ISOCountryCode
 }>()
 
 const lanes = computed(() => {
@@ -79,7 +90,39 @@ const lanes = computed(() => {
   }
 }
 
+.entry {
+  gap: 0.8rem;
+  display: flex;
+  align-items: center;
+}
+
+.name {
+  flex: none;
+  width: 10rem;
+  overflow: hidden;
+  font-size: 1.4rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  @media (max-width: $phone) {
+    width: 7.6rem;
+    font-size: 1.3rem;
+  }
+}
+
+.picked {
+  .name {
+    font-weight: 700;
+  }
+
+  .lane {
+    outline: 0.2rem solid ink();
+  }
+}
+
 .lane {
+  flex: 1;
+  display: block;
   height: var(--lane-height);
   border-radius: 0.4rem;
   background: ink(0.07);

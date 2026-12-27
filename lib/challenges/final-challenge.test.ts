@@ -65,6 +65,7 @@ import {
   recordedFinalAnswer,
   isBoundaryDrawnWithin,
   isCorrectFinalAnswer,
+  PODIUM_SIZE,
   isTransparentEndonym,
   leaksYear,
   MADE_COMMODITIES,
@@ -1107,7 +1108,6 @@ describe('isCorrectFinalAnswer', () => {
       _type: 'min-challenge',
       accessorId: 'humanRights.refugees',
       country: tied[0].isoCode,
-      hints: [],
     }
     for (const entry of tied) {
       expect(
@@ -1124,6 +1124,32 @@ describe('isCorrectFinalAnswer', () => {
       })
     ).toBe(false)
   })
+
+  it.each(['min-challenge', 'max-challenge'] as const)(
+    'deals %s a podium with one right flag below hard, and the map on hard',
+    type => {
+      for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+        const game = gameFor('world', difficulty)
+        const board = playableCountries(game)
+        for (let draw = 0; draw < 40; draw++) {
+          const question = dealFinalChallenge(type, game, board)
+          if (question?._type !== type) throw new Error(`No ${type} dealt`)
+          if (difficulty === 'hard') {
+            expect(question.lineup).toBeUndefined()
+            continue
+          }
+          expect(new Set(question.lineup).size).toBe(PODIUM_SIZE)
+          const right = question.lineup!.filter(isoCode =>
+            isCorrectFinalAnswer({
+              challenge: question,
+              submittedAnswer: { _type: type, isoCode },
+            })
+          )
+          expect(right).toEqual([question.country])
+        }
+      }
+    }
+  )
 
   it('accepts any speaker on language questions', () => {
     const challenge = { _type: 'language-challenge', language: 'French' } as const
