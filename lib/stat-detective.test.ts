@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COUNTRIES } from '~~/data/countries.gen'
+import { getChallengeDetails } from '~~/lib/challenges'
 import {
   buildStatCase,
   isStandout,
@@ -72,5 +73,14 @@ describe('worldStanding', () => {
     expect(line(1, 1)).toBe('Largest population among 194')
     expect(line(4, 1)).toBe('4th largest population among 194')
     expect(line(4, 2)).toBe('Joint 4th largest population among 194')
+  })
+
+  it('names its measure, never a bare unit', () => {
+    for (const id of GROUP_CHALLENGE_ACCESSOR_IDS) {
+      const markers = getChallengeDetails(id)?.markers
+      for (const marker of [markers?.most, markers?.least]) {
+        expect(marker, id).not.toMatch(/^\w+ (percent|litres|kilometers|rate|use|deaths|species)$/)
+      }
+    }
   })
 })
