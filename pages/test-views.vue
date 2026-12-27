@@ -1953,6 +1953,12 @@ const scenarios: Scenario[] = [
       ]),
   },
   {
+    id: 'trend-race-names',
+    label: 'The Long Run (four runners, long names)',
+    build: () =>
+      mockGame('round', [longRunRound('electricityAccess', ['BA', 'CD', 'CF', 'PG'], 'risen')]),
+  },
+  {
     id: 'timeline',
     label: 'Timeline (your turn, mid-line)',
     build: () =>

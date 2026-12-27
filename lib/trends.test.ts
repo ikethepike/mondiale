@@ -157,9 +157,11 @@ describe('formatTrendValue', () => {
 
 describe('formatTrendChange', () => {
   it('signs the move and never rounds a small one away', () => {
-    expect(formatTrendChange(-20.64, 'childMortality')).toBe('−20.6 points')
+    expect(formatTrendChange(-20.64, 'childMortality')).toBe('−20.6 % points')
     expect(formatTrendChange(0.44, 'politicalCorruption')).toBe('+0.44')
     expect(formatTrendChange(-0.004, 'redListIndex')).toBe('−0.004')
-    expect(formatTrendChange(0, 'childMortality')).toBe('0 points')
+    expect(formatTrendChange(-0.07, 'childMortality', -20.6)).toBe('−0.1 % points')
+    expect(formatTrendChange(-0.01, 'childMortality', -20.6)).toBe('0.0 % points')
+    expect(formatTrendChange(0, 'childMortality')).toBe('0 % points')
   })
 })

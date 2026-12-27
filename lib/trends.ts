@@ -503,20 +503,24 @@ export const formatTrendValue = (
   return unit === '%' ? `${number}%` : `${number} ${unit}`
 }
 
-/** A signed move in the label voice: '+12.4 points', '−3.1 years', '+$1.2K'.
- *  Decimals are fixed per magnitude so a figure that ticks live holds its width. */
-export const formatTrendChange = (change: number, metric: TrendMetricId): string => {
+/** A signed move in the label voice: '+12.4 % points', '−3.1 years', '+$1.2K'.
+ *  `reach` is the size the figure is heading for: a live one keeps its decimals throughout. */
+export const formatTrendChange = (
+  change: number,
+  metric: TrendMetricId,
+  reach = change
+): string => {
   const { unit } = TREND_METRICS[metric]
   const currency = PREFIX_UNITS.has(unit)
-  const sign = change < 0 ? '−' : change > 0 ? '+' : ''
   const size = Math.abs(change)
   const figure =
     currency || size >= 1000
       ? formatCompact(size, { currency })
-      : size.toFixed(steadyDecimals(size))
+      : size.toFixed(steadyDecimals(reach))
+  const sign = Number(figure) === 0 ? '' : change < 0 ? '−' : '+'
   const amount = `${sign}${figure}`
   if (currency || SILENT_UNITS.has(unit)) return amount
-  return unit === '%' ? `${amount} points` : `${amount} ${unit}`
+  return unit === '%' ? `${amount} % points` : `${amount} ${unit}`
 }
 
 export interface TrendReading {

@@ -116,7 +116,7 @@
           >
             <CountryTileFlag class="option-flag" :country="getCountry(runner.isoCode)" />
             <span class="name">{{ countryName(runner.isoCode) }}</span>
-            <span class="change">{{ formatTrendChange(runner.change, challenge.metric) }}</span>
+            <span class="change">{{ runner.change }}</span>
           </button>
         </div>
       </template>
@@ -145,6 +145,7 @@ import {
   trendAmountAt,
   trendRaceChange,
   trendRacePosition,
+  trendRaceReach,
   trendRaceYear,
   trendWinnerPay,
   type TrendBacking,
@@ -209,10 +210,15 @@ const runners = computed(() => {
   const active = challenge.value
   if (!active) return []
   const year = trendRaceYear(active, position.value)
-  return active.options.map(isoCode => {
+  const field = active.options.flatMap(isoCode => {
     const series = TRENDS[isoCode]?.[active.metric]
-    return { isoCode, change: series ? trendRaceChange(series, active, year) : 0 }
+    return series ? [{ isoCode, series }] : []
   })
+  const reach = trendRaceReach(field, active)
+  return field.map(({ isoCode, series }) => ({
+    isoCode,
+    change: formatTrendChange(trendRaceChange(series, active, year), active.metric, reach),
+  }))
 })
 
 const payFor = (at: number) => trendWinnerPay(challenge.value?.maximumPoints ?? 0, at)
@@ -346,7 +352,8 @@ const finishers = computed(() => {
   gap: 1rem;
   margin: 0 auto;
   width: min(100rem, 100%);
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 
 .option {
@@ -434,6 +441,7 @@ const finishers = computed(() => {
 
   .options {
     gap: 0.6rem;
+    grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
 
     &.even {
@@ -450,7 +458,18 @@ const finishers = computed(() => {
     }
   }
 
+  .stage.revealed .chart {
+    height: 34dvh;
+    padding-top: 0.6rem;
+  }
+
+  .finishers {
+    gap: 0.4rem;
+  }
+
   .finishers li {
+    row-gap: 0.2rem;
+    padding-block: 0.4rem;
     grid-template-columns: 2.6rem 1fr auto;
 
     .ends {
@@ -460,12 +479,89 @@ const finishers = computed(() => {
   }
 }
 
+@media #{$laptop-window}, #{$short-landscape} {
+  .stage.revealed {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+
+    .chart {
+      top: 0;
+      position: sticky;
+      padding-top: 0.6rem;
+      height: 42dvh;
+    }
+    .spread {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .finishers {
+    gap: 0.4rem;
+    padding-top: 0.6rem;
+
+    li {
+      grid-template-columns: 2.6rem 1fr auto auto;
+    }
+  }
+}
+
 @media (max-height: $short) {
+  .stage.revealed .chart {
+    height: 34dvh;
+  }
+
+  .stake {
+    --clock-size: 3.2rem;
+    --clock-seconds-size: 1.2rem;
+
+    margin-bottom: 0.6rem;
+    justify-content: center;
+
+    p {
+      font-size: 1.4rem;
+    }
+    .now {
+      display: inline;
+      margin-left: 0.6rem;
+    }
+  }
+
+  .options,
+  .options.even {
+    gap: 0.6rem;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+
   .option {
-    padding: 0.4rem;
+    gap: 0.2rem 0.4rem;
+    display: grid;
+    padding: 0.5rem;
+    font-size: 1.2rem;
+    align-content: center;
+    grid-template: 'flag change' auto 'name name' auto / 2.4rem 1fr;
 
     .option-flag {
-      height: 1.8rem;
+      height: 1.6rem;
+      grid-area: flag;
+    }
+    .name {
+      grid-area: name;
+    }
+    .change {
+      grid-area: change;
+    }
+  }
+
+  .finishers li {
+    row-gap: 0.2rem;
+    padding-block: 0.3rem;
+    grid-template-columns: 2.6rem 1fr auto;
+
+    .ends {
+      grid-column: 2 / -1;
+      text-align: left;
     }
   }
 }

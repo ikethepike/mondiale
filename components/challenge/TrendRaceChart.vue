@@ -1,5 +1,10 @@
 <template>
-  <figure class="trend-race-chart" role="img" :aria-label="summary">
+  <figure
+    class="trend-race-chart"
+    role="img"
+    :aria-label="summary"
+    :style="{ '--plot-height': `${plotHeight}px`, '--flag-scale': flagGap / FLAG_GAP_PX }"
+  >
     <span class="year" aria-hidden="true">{{ Math.floor(year) }}</span>
     <div ref="plot" class="plot" aria-hidden="true">
       <span v-for="tick in ticks" :key="tick.value" class="y-tick" :style="{ top: `${tick.y}%` }">{{
@@ -64,6 +69,7 @@ import {
   trendRaceChange,
   trendRaceOrder,
   trendRacePosition,
+  trendRaceReach,
   trendRaceTrail,
   trendRaceYear,
 } from '~~/lib/trend-race'
@@ -87,6 +93,7 @@ const props = defineProps<{
 const MINIMUM_SPAN_SHARE = 0.2
 const HEADROOM = 0.08
 const FLAG_GAP_PX = 24
+const SHORT_PLOT_PX = 120
 
 const livePosition = ref(0)
 const position = computed(() => (props.settled ? 1 : livePosition.value))
@@ -125,13 +132,9 @@ const field = computed(() =>
     return series ? [{ isoCode, series }] : []
   })
 )
-const finishSpan = computed(() =>
-  Math.max(
-    ...field.value.map(({ series }) =>
-      Math.abs(trendRaceChange(series, props.challenge, props.challenge.windowEndYear))
-    )
-  )
-)
+/** A squeezed track shrinks its flags rather than stacking them off the edge. */
+const flagGap = computed(() => Math.min(FLAG_GAP_PX, plotHeight.value / field.value.length))
+const finishSpan = computed(() => trendRaceReach(field.value, props.challenge))
 
 const trails = computed(() =>
   field.value.map(({ isoCode, series }) => ({
@@ -178,7 +181,7 @@ const drawn = computed(() =>
 )
 
 const tips = computed(() => {
-  const gap = (FLAG_GAP_PX / plotHeight.value) * 100
+  const gap = (flagGap.value / plotHeight.value) * 100
   const stacked = trails.value
     .map(({ isoCode, trail }) => ({
       isoCode,
@@ -201,13 +204,15 @@ const tips = computed(() => {
   return stacked
 })
 
-const ticks = computed(() =>
-  niceTicks(domain.value.min, domain.value.max, 4).map(value => ({
+const ticks = computed(() => {
+  const { min, max } = domain.value
+  return niceTicks(min, max, plotHeight.value < SHORT_PLOT_PX ? 2 : 4).map(value => ({
     value,
     y: toY(value),
-    label: value === 0 ? '0' : formatTrendChange(value, props.challenge.metric).split(' ')[0],
+    label:
+      value === 0 ? '0' : formatTrendChange(value, props.challenge.metric, max - min).split(' ')[0],
   }))
-)
+})
 
 const summary = computed(() => {
   const { metric, windowStartYear, windowEndYear, direction } = props.challenge
@@ -253,7 +258,7 @@ const summary = computed(() => {
   font-weight: bold;
   color: ink(0.09);
   pointer-events: none;
-  font-size: clamp(8rem, 22vmin, 20rem);
+  font-size: min(clamp(8rem, 22vmin, 20rem), calc(var(--plot-height) * 0.6));
   font-variant-numeric: tabular-nums;
 }
 
@@ -326,11 +331,15 @@ polyline {
   transform: translateY(-50%);
 
   .flag {
-    width: 3rem;
-    height: 2rem;
+    width: calc(3rem * var(--flag-scale));
+    height: calc(2rem * var(--flag-scale));
     box-shadow: 0 0 0 0.1rem ink(0.3);
   }
 
+  &.held,
+  &.winner {
+    z-index: 2;
+  }
   &.held .flag {
     box-shadow: 0 0 0 0.3rem var(--player-color, var(--dark-blue));
   }
@@ -357,8 +366,8 @@ figcaption {
   }
 
   .runner .flag {
-    width: 2.6rem;
-    height: 1.7rem;
+    width: calc(2.6rem * var(--flag-scale));
+    height: calc(1.7rem * var(--flag-scale));
   }
 }
 </style>

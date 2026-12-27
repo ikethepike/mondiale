@@ -80,6 +80,15 @@ export const trendRaceTrail = (
   return span.map(([pointYear, amount]) => [pointYear, amount - start])
 }
 
+/** The furthest any runner stands from the start line at the finish. */
+export const trendRaceReach = (
+  field: readonly { series: TrendSeries }[],
+  window: TrendRaceWindow
+): number =>
+  Math.max(
+    ...field.map(({ series }) => Math.abs(trendRaceChange(series, window, window.windowEndYear)))
+  )
+
 /** The field by ground covered in the raced direction, furthest first. */
 export const trendRaceOrder = <T extends { change: number }>(
   field: readonly T[],
