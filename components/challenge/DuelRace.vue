@@ -56,7 +56,7 @@ const lanes = computed(() => {
       inside: widths[index] > 50,
       style: {
         '--reach': `${widths[index]}%`,
-        // One speed for both, so the shorter bar stops first.
+        // One speed for all, so the shorter bars stop first.
         '--run': `${Math.round((widths[index] / longest) * DUEL_RACE_MS)}ms`,
         '--lane-color': props.color,
       },
