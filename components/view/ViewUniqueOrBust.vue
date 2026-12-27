@@ -223,10 +223,14 @@ const scopeLine = computed(() => {
 
 const registers = shallowRef<UniqueRegisters>()
 const smallerCities = shallowRef<ReadonlySet<string>>()
-void Promise.all([uniqueRegisters(), uniqueSmallerCities()]).then(([built, smaller]) => {
-  registers.value = built
-  smallerCities.value = smaller
-})
+const loadRegisters = () =>
+  Promise.all([uniqueRegisters(), uniqueSmallerCities()])
+    .then(([built, smaller]) => {
+      registers.value = built
+      smallerCities.value = smaller
+    })
+    .catch(() => undefined)
+void loadRegisters()
 
 /** The seat's own words, client-side only — the wire carries presence. */
 const ownPicks = ref<Partial<Record<UniqueCategoryId, UniqueEntry>>>({})
@@ -250,7 +254,7 @@ const rivalsLocked = (category: UniqueCategoryId) =>
 // A reload finds the blanks written but not the words: ask for them back.
 const roundIndex = (gameStore.game?.rounds.length ?? 0) - 1
 if (!gameStore.watching && myLocked.value.length) {
-  void update({ event: 'fetch-unique-sheet', round: roundIndex })
+  void update({ event: 'fetch-unique-sheet', round: roundIndex }).catch(() => false)
 }
 const heldSheet = computed(
   () => gameStore.game && gameStore.uniqueSheets[uniqueKey(gameStore.game.id, roundIndex)]
@@ -332,7 +336,12 @@ let landing: UniqueCategoryId | undefined
 
 const read = (answer: string): SuggestOption | undefined => {
   const category = activeCategory.value
-  if (!challenge.value || !registers.value || !category || finished.value) return undefined
+  if (!challenge.value || !category || finished.value) return undefined
+  if (!registers.value) {
+    note.value = 'Still loading the world — press enter again in a moment'
+    void loadRegisters()
+    return undefined
+  }
   const reading = readUniqueAnswer({
     registers: registers.value,
     challenge: challenge.value,
