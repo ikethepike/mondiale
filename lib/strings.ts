@@ -61,6 +61,27 @@ export const editDistance = (a: string, b: string, budget = Number.POSITIVE_INFI
   return oneAgo[b.length]
 }
 
+/** Edits a typed word may spend before it stops being a typo — short words get
+ *  none, so a prefix never fishes up an answer. */
+export const typoBudget = (length: number): number => (length >= 7 ? 2 : length >= 4 ? 1 : 0)
+
+/**
+ * How an already-normalized name sounds, roughly: two spellings of one sound
+ * ("filipines", "wagadugu") fold together where edit distance alone gives up.
+ * Compare folds with folds, never with a plain name.
+ */
+export const soundKey = (normalized: string): string =>
+  normalized
+    .replace(/[cs]h/g, 'x')
+    .replace(/ph/g, 'f')
+    .replace(/([bdgkrt])h/g, '$1')
+    .replace(/ou|oo/g, 'u')
+    .replace(/ee|ea|y/g, 'i')
+    .replace(/w/g, 'u')
+    .replace(/c(?=[ei])|z/g, 's')
+    .replace(/ck|c|q/g, 'k')
+    .replace(/(.)\1+/g, '$1')
+
 export const extractNumbers = (string: string): number[] => {
   const NUMERIC_REGEXP = /[-]{0,1}[\d]*[.]{0,1}[\d]+/g
   const matches = string.match(NUMERIC_REGEXP)
@@ -68,6 +89,14 @@ export const extractNumbers = (string: string): number[] => {
 
   return matches.map(match => Number(match))
 }
+
+const MAGNITUDES: Record<string, number> = { million: 1e6, billion: 1e9, trillion: 1e12 }
+
+/** "1.284 million sq km" → "1284000 sq km"; commas must already be stripped. */
+export const expandMagnitudes = (text: string): string =>
+  text.replace(/(\d*\.?\d+) (million|billion|trillion)\b/gi, (_, figure: string, word: string) =>
+    String(Math.round(Number(figure) * MAGNITUDES[word.toLowerCase()]!))
+  )
 
 export const extractYears = (string: string): number[] => {
   const YEARS_REGEXP = /(?:(?:18|19|20|21)[0-9]{2})/g

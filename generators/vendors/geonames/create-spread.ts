@@ -1,13 +1,13 @@
 import { writeFileSync } from 'fs'
 import { geoRobinson } from 'd3-geo-projection'
-import { COUNTRIES } from '../../../data/countries.gen'
 import { ISOCountryCodes } from '../../../data/iso-codes.gen'
 import { MAP_PATHS, MAP_PROJECTION } from '../../../data/map.gen'
+import { landArea } from '../../../lib/halve'
 import { parsePolygons, ringContains } from '../../../lib/outline'
 import type { ISOCountryCode } from '../../../types/geography.types'
 import type { CountrySpread, SpreadPoint } from '../../../types/spread.types'
 import { jsonParseLiteral } from '../../lib/emit'
-import { readGeonamesCities } from './dump'
+import { dumpRows } from './dump'
 
 /**
  * Where a country's people and its land sit on the map, for Halve the World:
@@ -34,7 +34,7 @@ const round = (value: number) => Math.round(value * 10) / 10
 
 const townPoints = async (): Promise<Map<string, SpreadPoint[]>> => {
   const cells = new Map<string, Map<string, { x: number; y: number; people: number }>>()
-  for (const city of await readGeonamesCities()) {
+  for (const city of await dumpRows()) {
     const [x, y] = project(city.lng, city.lat)
     const key = `${Math.floor(x / CELL)}|${Math.floor(y / CELL)}`
     const country = cells.get(city.countryCode) ?? new Map()
@@ -66,9 +66,7 @@ const landPoints = (isoCode: ISOCountryCode): SpreadPoint[] => {
     top: Math.min(...ring.map(([, y]) => y)),
     bottom: Math.max(...ring.map(([, y]) => y)),
   }))
-  const { land, total } = COUNTRIES[isoCode].geography.area
-  // The larger of the two: Chad's and Niger's totals lost their "million".
-  const area = Math.max(land?.amount ?? 0, total?.amount ?? 0)
+  const area = landArea(isoCode)
   const stepKm = Math.min(LAND_STEP_KM, Math.sqrt(area / MINIMUM_LAND_POINTS))
   const latStep = stepKm / KM_PER_DEGREE
   const points = new Map<string, SpreadPoint>()

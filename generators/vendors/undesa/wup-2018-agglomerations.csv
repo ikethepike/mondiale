@@ -1,0 +1,654 @@
+m49,country,name,lat,lng,thousands2025
+4,Afghanistan,Kabul,34.528887,69.17246,4877.024
+12,Algeria,El Djazaïr  (Algiers),36.7525,3.04197,3004.133
+24,Angola,Luanda,-8.83682,13.23432,10027.897
+24,Angola,Lubango,-14.91717,13.4925,1047.806
+32,Argentina,Buenos Aires,-34.605083,-58.400368,15752.275
+32,Argentina,Córdoba,-31.4135,-64.18105,1640.599
+32,Argentina,Mendoza,-32.89084,-68.82717,1257.182
+32,Argentina,Rosario,-32.94682,-60.63932,1631.093
+32,Argentina,San Miguel de Tucumán,-26.82414,-65.2226,1051.043
+51,Armenia,Yerevan,40.181998,44.514619,1100.237
+36,Australia,Adelaide,-34.92866,138.59863,1392.943
+36,Australia,Brisbane,-27.46794,153.02809,2568.173
+36,Australia,Melbourne,-37.814,144.96332,5391.886
+36,Australia,Perth,-31.947841,115.852514,2169.192
+36,Australia,Sydney,-33.86785,151.20732,5248.788
+40,Austria,Wien (Vienna),48.206443,16.370725,2005.497
+31,Azerbaijan,Baku,40.37767,49.89201,2496.495
+50,Bangladesh,Chittagong,22.33306,91.83639,5653.493
+50,Bangladesh,Dhaka,23.7104,90.40744,24652.864
+50,Bangladesh,Rajshahi,24.36667,88.6,1007.015
+50,Bangladesh,Sylhet,24.89667,91.87167,1032.982
+112,Belarus,Minsk,53.9,27.56667,2070.934
+56,Belgium,Antwerpen,51.21989,4.40346,1064.868
+56,Belgium,Bruxelles-Brussel,50.846735,4.349919,2141.515
+204,Benin,Abomey-Calavi,6.44852,2.35566,1375.217
+68,Bolivia (Plurinational State of),Cochabamba,-17.3895,-66.1568,1460.285
+68,Bolivia (Plurinational State of),La Paz,-16.5,-68.15,1997.368
+68,Bolivia (Plurinational State of),Santa Cruz,-17.79891,-63.169825,1891.227
+76,Brazil,Aracaju,-10.91111,-37.07167,1081.926
+76,Brazil,Baixada Santista,-23.957,-46.326609,1981.793
+76,Brazil,Belém,-1.456142,-48.478988,2453.798
+76,Brazil,Belo Horizonte,-19.92083,-43.93778,6351.683
+76,Brazil,Brasília,-15.77972,-47.92972,4990.929
+76,Brazil,Campinas,-22.910942,-47.065587,3491.584
+76,Brazil,Curitiba,-25.42778,-49.27306,3889.135
+76,Brazil,Florianópolis,-27.59667,-48.54917,1323.851
+76,Brazil,Fortaleza,-3.74117,-38.543575,4284.446
+76,Brazil,Goiânia,-16.67861,-49.25389,2927.077
+76,Brazil,Grande São Luís,-2.538539,-44.283186,1548.213
+76,Brazil,Grande Vitória,-20.305424,-40.307915,2220.565
+76,Brazil,João Pessoa,-7.115,-34.86306,1447.783
+76,Brazil,Joinville,-26.30444,-48.84556,1374.629
+76,Brazil,Maceió,-9.66583,-35.73528,1387.917
+76,Brazil,Manaus,-3.10194,-60.025,2434.64
+76,Brazil,Natal,-5.795,-35.20944,1575.052
+76,Brazil,Pôrto Alegre,-30.03306,-51.23,4268.956
+76,Brazil,Recife,-8.05389,-34.88111,4344.046
+76,Brazil,Rio de Janeiro,-22.90278,-43.2075,13923.245
+76,Brazil,Salvador,-12.97111,-38.51083,4029.909
+76,Brazil,São Paulo,-23.5475,-46.63611,22990.007
+76,Brazil,Teresina,-5.08917,-42.80194,1068.548
+100,Bulgaria,Sofia,42.69751,23.32415,1286.46
+854,Burkina Faso,Bobo-Dioulasso,11.17715,-4.2979,1243.53
+854,Burkina Faso,Ouagadougou,12.36423,-1.53834,3520.821
+108,Burundi,Bujumbura,-3.3822,29.3644,1350.147
+116,Cambodia,Phnum Pénh (Phnom Penh),11.56245,104.91601,2425.801
+120,Cameroon,Douala,4.04827,9.70428,4346.418
+120,Cameroon,Yaoundé,3.86667,11.51667,4854.255
+124,Canada,Calgary,51.044072,-114.059314,1687.902
+124,Canada,Edmonton,53.543409,-113.503721,1588.595
+124,Canada,Montréal,45.50884,-73.58781,4377.306
+124,Canada,Ottawa-Gatineau,45.416598,-75.697997,1465.784
+124,Canada,Toronto,43.70011,-79.4163,6491.286
+124,Canada,Vancouver,49.24966,-123.11934,2707.925
+140,Central African Republic,Bangui,4.36122,18.55496,1016.148
+148,Chad,N'Djaména,12.10672,15.0444,1722.784
+152,Chile,Santiago,-33.45694,-70.64827,6999.457
+152,Chile,Valparaíso,-33.03932,-71.62725,1024.432
+156,China,Anshan,41.12361,122.99,1738.434
+156,China,Anyang,36.094436,114.35034,1738.621
+156,China,Baoding,38.85111,115.49028,2190.065
+156,China,Baoji,34.365118,107.200449,1317.341
+156,China,Baotou,40.65222,109.82222,2425.695
+156,China,Bazhong,31.866216,106.732539,1268.085
+156,China,Beijing,39.9075,116.39723,22596.455
+156,China,Benxi,41.28861,123.765,1258.118
+156,China,Binzhou,37.381079,118.010852,1263.648
+156,China,Changchun,43.882494,125.293964,4891.022
+156,China,Changsha,28.227394,112.938269,5128.273
+156,China,Changshu,31.653905,120.746654,1123.542
+156,China,"Changzhou, Jiangsu",31.794314,119.958917,4180.039
+156,China,Chaozhou,23.66513,116.63786,1545.079
+156,China,Chengde,40.967162,117.932222,1052.317
+156,China,Chengdu,30.66667,104.06667,9998.869
+156,China,Chenzhou,25.8,113.03333,1150.533
+156,China,Chifeng,42.264602,118.915236,1305.092
+156,China,Chongqing,29.56278,106.55278,18171.198
+156,China,Cixi,30.176116,121.252392,1885.95
+156,China,Dalian,38.913811,121.602322,6347.379
+156,China,Daqing,46.58333,125.0,2085.466
+156,China,Datong,40.080522,113.293045,1951.435
+156,China,Dezhou,37.451765,116.300973,1133.628
+156,China,Dongguan,23.02116,113.741411,7772.861
+156,China,Dongying,37.453273,118.578519,1440.086
+156,China,Foshan,23.022778,113.119953,7817.155
+156,China,"Fushun, Liaoning",41.880737,123.946698,1332.272
+156,China,Fuyang,32.889497,115.815213,1170.24
+156,China,"Fuzhou, Fujian",26.075352,119.298946,4072.426
+156,China,"Fuzhou, Jiangxi",27.98119,116.355676,1159.937
+156,China,Ganzhou,25.85,114.93333,1550.557
+156,China,"Guangzhou, Guangdong",23.125457,113.257374,14878.691
+156,China,Guigang,23.09639,109.60917,1011.499
+156,China,Guilin,25.28194,110.28639,1238.947
+156,China,Guiping,23.39336,110.07437,1086.965
+156,China,Guiyang,26.58333,106.71667,3736.733
+156,China,Haerbin,45.756325,126.646688,7066.861
+156,China,Haikou,20.027423,110.330071,2095.422
+156,China,Handan,36.60056,114.46778,3159.034
+156,China,Hangzhou,30.29365,120.16142,8591.036
+156,China,Hefei,31.86389,117.28083,4830.171
+156,China,Hengshui,37.741068,115.678068,1008.752
+156,China,Hengyang,26.884064,112.62509,1739.054
+156,China,Hohhot,40.81056,111.65222,2500.941
+156,China,Huai'an,33.606953,119.014801,3152.047
+156,China,Huaibei,33.954851,116.792878,1291.437
+156,China,Huainan,32.62639,116.99694,1564.324
+156,China,Huizhou,23.08333,114.4,2890.884
+156,China,Huzhou,30.8703,120.0933,1114.368
+156,China,Jiangmen,22.58333,113.08333,1826.519
+156,China,Jiaxing,30.766487,120.748231,1511.449
+156,China,Jieyang,23.552629,116.372145,1354.927
+156,China,Jilin,43.85083,126.56028,1719.313
+156,China,"Ji'nan, Shandong",36.676721,116.997142,6065.849
+156,China,"Jingzhou, Hubei",30.327567,112.248367,1126.221
+156,China,Jinhua,29.080651,119.646369,1329.986
+156,China,"Jining, Shandong",35.414595,116.584704,1622.271
+156,China,Jinzhou,41.10778,121.14167,1260.665
+156,China,Jiujiang,29.704105,116.001302,1024.431
+156,China,"Jixi, Heilongjiang",45.295804,130.970134,1024.969
+156,China,Kaifeng,34.79111,114.34833,1467.461
+156,China,Kunming,25.03889,102.71833,4955.68
+156,China,Laiwu,36.207444,117.672021,1031.443
+156,China,Lanzhou,36.05639,103.79222,3430.875
+156,China,Leiyang,26.416884,112.850257,1043.578
+156,China,Leshan,29.576174,103.75896,1142.869
+156,China,Lianyungang,34.59687,119.175775,2080.81
+156,China,Liling,27.66667,113.5,1000.411
+156,China,Linfen,36.08889,111.51889,1002.711
+156,China,"Linyi, Shandong",35.054142,118.333365,2161.427
+156,China,Liuan,31.754268,116.498142,1471.243
+156,China,Liupanshui,26.592289,104.837711,1309.842
+156,China,Liuyang,28.15,113.63333,1476.368
+156,China,Liuzhou,24.301725,109.378368,2447.625
+156,China,Luohe,33.573149,114.024063,1278.767
+156,China,Luoyang,34.618562,112.456179,2725.559
+156,China,Ma'anshan,31.707085,118.503768,1165.593
+156,China,Maoming,21.662659,110.923448,1361.876
+156,China,"Mianyang, Sichuan",31.483888,104.737019,1400.849
+156,China,Mudanjiang,44.58333,129.6,1009.255
+156,China,Nanchang,28.68333,115.88333,4104.122
+156,China,Nanchong,30.79508,106.08474,1444.825
+156,China,"Nanjing, Jiangsu",32.048183,118.789812,10174.892
+156,China,Nanning,22.81667,108.31667,4383.595
+156,China,Nantong,31.990413,120.865451,2613.752
+156,China,"Nanyang, Henan",32.999941,112.52593,1274.634
+156,China,Ningbo,29.87819,121.54945,4770.295
+156,China,Panjin,41.121893,122.070073,1163.588
+156,China,"Pingdingshan, Henan",33.74166,113.304003,1312.854
+156,China,"Pingxiang, Jiangxi",27.634816,113.847689,1042.116
+156,China,Pizhou,34.31139,117.95028,1282.272
+156,China,Puning,23.296655,116.164678,1309.416
+156,China,Putian,25.43944,119.01028,2315.022
+156,China,Qingdao,36.09861,120.37194,6217.968
+156,China,Qinhuangdao,39.93167,119.58833,1762.824
+156,China,Qiqihaer,47.34083,123.96722,1689.399
+156,China,Quanzhou,24.896763,118.599688,1966.63
+156,China,Qujing,25.489377,103.797682,1092.201
+156,China,Rizhao,35.40336,119.511996,1458.887
+156,China,Ruian,27.780759,120.675519,1344.887
+156,China,Shanghai,31.22222,121.45806,30482.14
+156,China,Shangrao,28.460359,117.953064,1153.596
+156,China,Shantou,23.36814,116.71479,4737.587
+156,China,Shaoxing,30.011,120.5715,2951.331
+156,China,Shenyang,41.79222,123.43278,7974.272
+156,China,Shenzhen,22.541487,114.063427,13545.445
+156,China,Shijiazhuang,38.041845,114.510846,4534.99
+156,China,Shiyan,32.644469,110.783587,1418.036
+156,China,Suqian,33.968102,118.292384,1779.605
+156,China,"Suzhou, Anhui",33.635918,116.974726,1385.213
+156,China,"Suzhou, Jiangsu",31.302068,120.585259,8592.823
+156,China,"Taian, Shandong",36.190371,117.119081,1467.165
+156,China,"Taiyuan, Shanxi",37.861899,112.551572,4305.294
+156,China,"Taizhou, Jiangsu",32.494536,119.902861,1506.698
+156,China,"Taizhou, Zhejiang",28.637219,121.418459,2198.542
+156,China,"Tangshan, Hebei",39.628484,118.179931,4024.168
+156,China,Tengzhou,35.084539,117.162387,1394.749
+156,China,Tianjin,39.108842,117.18862,14704.08
+156,China,Tianmen,30.653449,113.160506,1000.715
+156,China,Ürümqi (Wulumqi),43.82532,87.603835,5132.172
+156,China,Weifang,36.71,119.10194,3064.287
+156,China,Weihai,37.50167,122.11361,1499.356
+156,China,Wenling,28.375791,121.378138,1184.9
+156,China,Wenzhou,27.99942,120.66682,4093.185
+156,China,Wuhan,30.58333,114.26667,8986.475
+156,China,"Wuhu, Anhui",31.333557,118.381175,2257.211
+156,China,"Wuxi, Jiangsu",31.536681,120.298556,3559.03
+156,China,Xiamen,24.47979,118.08187,4077.765
+156,China,"Xi'an, Shaanxi",34.289413,108.940242,9222.077
+156,China,"Xiangtan, Hunan",27.828265,112.926952,1273.558
+156,China,Xiangyang,32.008764,112.144038,1801.75
+156,China,Xining,36.61667,101.76667,1740.864
+156,China,Xintai,35.90056,117.75194,1073.057
+156,China,Xinxiang,35.298867,113.901477,1180.747
+156,China,Xinyu,27.80429,114.93335,1003.579
+156,China,Xiongan,38.9796,116.079,1288.56
+156,China,Xuchang,34.01667,113.81667,1117.097
+156,China,Xuzhou,34.263685,117.186605,2376.037
+156,China,"Yancheng, Jiangsu",33.356867,120.155148,2073.24
+156,China,Yangzhou,32.391492,119.423807,2216.8
+156,China,Yantai,37.465087,121.437152,2898.494
+156,China,Yichang,30.71444,111.28472,1800.423
+156,China,"Yichun, Jiangxi",27.806158,114.389221,1159.394
+156,China,Yinchuan,38.46806,106.27306,1795.679
+156,China,Yingkou,40.66482,122.22833,1385.374
+156,China,Yiwu,29.31506,120.07676,1563.817
+156,China,Yueqing,28.1194,120.9612,1229.957
+156,China,Yueyang,29.372239,113.115285,1079.979
+156,China,Zaozhuang,34.86472,117.55417,1168.486
+156,China,Zhangjiakou,40.81,114.87944,1598.458
+156,China,Zhangzhou,24.5133,117.6556,1002.449
+156,China,Zhanjiang,21.266159,110.359639,1425.481
+156,China,Zhaoqing,23.05116,112.45972,1150.483
+156,China,Zhengzhou,34.75778,113.64861,6156.135
+156,China,"Zhenjiang, Jiangsu",32.202713,119.44894,1299.126
+156,China,Zhongshan,22.517992,113.383938,3093.869
+156,China,Zhucheng,35.99472,119.3975,1045.069
+156,China,Zhuhai,22.2769,113.5678,1968.625
+156,China,Zhuzhou,27.83333,113.15,1299.476
+156,China,Zibo,36.79056,118.06333,2876.176
+156,China,Zunyi,27.711309,106.936512,1434.032
+344,"China, Hong Kong SAR",Hong Kong,22.279588,114.188697,7768.51
+158,"China, Taiwan Province of China",Gaoxiong,22.625962,120.31546,1565.859
+158,"China, Taiwan Province of China",Taibei,25.047009,121.54568,2779.198
+158,"China, Taiwan Province of China",Taizhong,24.141613,120.67274,1393.187
+158,"China, Taiwan Province of China",Taoyuan,24.9936,121.2969,2356.607
+158,"China, Taiwan Province of China",Xinbei,25.0121,121.4621,4563.85
+170,Colombia,Barranquilla,10.96389,-74.79639,2396.395
+170,Colombia,Bogotá,4.60971,-74.08175,11795.829
+170,Colombia,Bucaramanga,7.12539,-73.1198,1411.007
+170,Colombia,Cali,3.43722,-76.5225,2916.792
+170,Colombia,Cartagena,10.39972,-75.51444,1105.535
+170,Colombia,Medellín,6.25184,-75.56359,4172.812
+178,Congo,Brazzaville,-4.26583,15.28318,2813.478
+178,Congo,Pointe-Noire,-4.77609,11.86352,1423.63
+188,Costa Rica,San José,9.927817,-84.080685,1502.635
+384,Côte d'Ivoire,Abidjan,5.345339,-4.026789,6056.877
+192,Cuba,La Habana (Havana),23.119541,-82.378493,2156.35
+203,Czechia,Praha (Prague),50.08804,14.42076,1331.935
+408,Dem. People's Republic of Korea,P'yongyang,39.03385,125.75432,3209.302
+180,Democratic Republic of the Congo,Bukavu,-2.50833,28.86083,1369.427
+180,Democratic Republic of the Congo,Kananga,-5.89624,22.41659,1815.751
+180,Democratic Republic of the Congo,Kinshasa,-4.32758,15.31357,17778.474
+180,Democratic Republic of the Congo,Kisangani,0.51667,25.2,1546.69
+180,Democratic Republic of the Congo,Lubumbashi,-11.66089,27.47938,3061.34
+180,Democratic Republic of the Congo,Mbuji-Mayi,-6.15,23.6,3158.34
+180,Democratic Republic of the Congo,Tshikapa,-6.41621,20.79995,1185.918
+208,Denmark,København (Copenhagen),55.67594,12.56553,1400.736
+214,Dominican Republic,Santo Domingo,18.489591,-69.901805,3648.106
+218,Ecuador,Guayaquil,-2.16667,-79.9,3244.749
+218,Ecuador,Quito,-0.22985,-78.52495,2017.26
+818,Egypt,Al-Iskandariyah (Alexandria),31.192471,29.904596,5807.051
+818,Egypt,Al-Qahirah (Cairo),30.039173,31.239411,23074.225
+222,El Salvador,San Salvador,13.68935,-89.18718,1132.425
+232,Eritrea,Asmara,15.33333,38.93333,1152.176
+231,Ethiopia,Addis Ababa,9.02497,38.74689,5956.679
+246,Finland,Helsinki,60.169246,24.940216,1354.892
+250,France,Bordeaux,44.84044,-0.5805,1018.069
+250,France,Lille,50.63297,3.05858,1091.588
+250,France,Lyon,45.74846,4.84671,1787.226
+250,France,Marseille-Aix-en-Provence,43.528414,5.443298,1644.606
+250,France,Paris,48.85341,2.3488,11346.802
+250,France,Toulouse,43.60426,1.44367,1080.184
+268,Georgia,Tbilisi,41.69411,44.83368,1087.022
+276,Germany,Berlin,52.52437,13.41053,3580.188
+276,Germany,Hamburg,53.55,10.0,1787.707
+276,Germany,Köln (Cologne),50.93333,6.95,1153.231
+276,Germany,München (Munich),48.137076,11.573377,1590.891
+288,Ghana,Accra,5.55602,-0.1969,2788.384
+288,Ghana,Kumasi,6.68848,-1.62443,4036.227
+288,Ghana,Sekondi Takoradi,4.934,-1.7137,1159.783
+300,Greece,Athínai (Athens),37.95342,23.74897,3155.318
+320,Guatemala,Ciudad de Guatemala (Guatemala City),14.612652,-90.530746,3229.736
+324,Guinea,Conakry,9.571642,-13.647602,2251.591
+332,Haiti,Port-au-Prince,18.53917,-72.335,3133.076
+340,Honduras,San Pedro Sula,15.5,-88.03333,1034.198
+340,Honduras,Tegucigalpa,14.0818,-87.20681,1650.284
+348,Hungary,Budapest,47.49801,19.03991,1782.243
+356,India,Agra,27.18333,78.01667,2478.337
+356,India,Ahmadabad,23.03333,72.61667,9061.819
+356,India,Aligarh,27.88333,78.08333,1379.555
+356,India,Allahabad,25.45,81.85,1523.673
+356,India,Amritsar,31.630953,74.875536,1511.114
+356,India,Asansol,23.68333,86.98333,1565.3
+356,India,Aurangabad,19.876619,75.34331,1767.334
+356,India,Bangalore,12.97194,77.59369,14395.443
+356,India,Bareilly,28.35,79.41667,1413.251
+356,India,Bhopal,23.26667,77.4,2686.291
+356,India,Bhubaneswar,20.23333,85.83333,1320.908
+356,India,Chandigarh,30.7343,76.7933,1266.014
+356,India,Chennai (Madras),13.053091,80.24875,12336.047
+356,India,Coimbatore,10.9925,76.96139,3158.723
+356,India,Dehradun,30.31667,78.03333,1041.058
+356,India,Delhi,28.66667,77.21667,34665.569
+356,India,Dhanbad,23.8,86.45,1441.8
+356,India,Durg-Bhilainagar,21.188706,81.280592,1315.333
+356,India,Guwahati (Gauhati),26.173547,91.750291,1224.174
+356,India,Gwalior,26.22361,78.17917,1543.501
+356,India,Hubli-Dharwad,15.458722,75.010582,1231.015
+356,India,Hyderabad,17.37528,78.47444,11337.852
+356,India,Indore,22.71792,75.8333,3482.832
+356,India,Jabalpur,23.16697,79.95006,1582.203
+356,India,Jaipur,26.91667,75.81667,4411.107
+356,India,Jalandhar,31.325556,75.579167,1167.599
+356,India,Jamshedpur,22.8,86.18333,1767.757
+356,India,Jodhpur,26.239232,73.015787,1664.419
+356,India,Kannur,11.872888,75.371554,2465.138
+356,India,Kanpur,26.46667,80.35,3345.367
+356,India,Kochi (Cochin),9.930693,76.260069,3604.55
+356,India,Kolkata (Calcutta),22.533455,88.356045,15845.219
+356,India,Kollam,8.88056,76.59167,2252.169
+356,India,Kota,25.16645,75.856095,1599.354
+356,India,Kozhikode (Calicut),11.25669,75.778724,4387.409
+356,India,Lucknow,26.85,80.91667,4132.671
+356,India,Ludhiana,30.9,75.85,2028.679
+356,India,Madurai,9.93333,78.11667,1911.646
+356,India,Malappuram,11.06667,76.06667,4343.911
+356,India,Meerut,28.97155,77.71934,1874.886
+356,India,Moradabad,28.83333,78.78333,1369.879
+356,India,Mumbai (Bombay),19.073975,72.880838,22088.953
+356,India,Mysore,12.29791,76.63925,1345.718
+356,India,Nagpur,21.15,79.1,3170.178
+356,India,Nashik,19.98333,73.8,2351.139
+356,India,Patna,25.6,85.11667,2689.544
+356,India,Pune (Poona),18.516057,73.861578,7525.717
+356,India,Raipur,21.23333,81.63333,1923.436
+356,India,Rajkot,22.3,70.78333,2150.327
+356,India,Ranchi,23.35,85.33333,1621.724
+356,India,Saharanpur,29.96667,77.55,1242.489
+356,India,Salem,11.65,78.16667,1220.706
+356,India,Siliguri,26.71611,88.42361,1191.399
+356,India,Solapur,17.68333,75.91667,1108.185
+356,India,Srinagar,34.083658,74.797363,1777.611
+356,India,Surat,21.16667,72.83333,8581.733
+356,India,Thiruvananthapuram,8.50694,76.95694,3072.532
+356,India,Thrissur,10.51667,76.21667,3719.976
+356,India,Tiruchirappalli,10.805,78.68556,1269.897
+356,India,Tiruppur,11.11541,77.35456,1783.686
+356,India,Vadodara,22.3,73.2,2424.919
+356,India,Varanasi (Benares),25.316426,82.982198,1826.013
+356,India,Vijayawada,16.51667,80.61667,2350.703
+356,India,Visakhapatnam,17.681874,83.209685,2440.423
+356,India,Warangal,18.0,79.58333,1080.487
+360,Indonesia,Bandar Lampung,-5.4254,105.258,1210.199
+360,Indonesia,Bandung,-6.919393,107.608456,2758.097
+360,Indonesia,Batam,1.119078,104.031275,1858.907
+360,Indonesia,Bekasi,-6.23827,106.975573,3926.05
+360,Indonesia,Bogor,-6.606481,106.801891,1281.013
+360,Indonesia,Denpasar,-8.65,115.21667,1097.309
+360,Indonesia,Depok,-6.402484,106.794241,3218.29
+360,Indonesia,Jakarta,-6.211831,106.841646,11634.078
+360,Indonesia,Makassar (Ujung Pandang),-5.144396,119.423639,1737.394
+360,Indonesia,Medan,3.58333,98.66667,2521.594
+360,Indonesia,Padang,-0.94924,100.35427,1072.555
+360,Indonesia,Palembang,-2.91673,104.7458,1887.695
+360,Indonesia,Pekan Baru,0.53333,101.45,1364.641
+360,Indonesia,Samarinda,-0.494823,117.143615,1154.759
+360,Indonesia,Semarang,-6.9932,110.4203,2052.411
+360,Indonesia,Surabaya,-7.288838,112.741078,3137.624
+360,Indonesia,Tangerang,-6.202394,106.65271,2626.607
+360,Indonesia,Tasikmalaya,-7.350581,108.217163,1297.903
+364,Iran (Islamic Republic of),Ahvaz,31.3203,48.6693,1324.805
+364,Iran (Islamic Republic of),Esfahan,32.65722,51.67761,2327.987
+364,Iran (Islamic Republic of),Karaj,35.8355,51.0103,1614.657
+364,Iran (Islamic Republic of),Kermanshah,34.31417,47.065,1117.358
+364,Iran (Islamic Republic of),Mashhad,36.297,59.6062,3460.656
+364,Iran (Islamic Republic of),Qom,34.6401,50.8764,1392.282
+364,Iran (Islamic Republic of),Shiraz,29.6036,52.5388,1763.902
+364,Iran (Islamic Republic of),Tabriz,38.08,46.2919,1695.674
+364,Iran (Islamic Republic of),Tehran,35.69439,51.42151,9729.742
+368,Iraq,Al-Basrah (Basra),30.49721,47.81491,1524.649
+368,Iraq,Al-Mawsil (Mosul),36.335,43.118889,1904.135
+368,Iraq,Baghdad,33.34058,44.40088,8141.119
+368,Iraq,Kirkuk,35.468056,44.392222,1128.188
+368,Iraq,Najaf,31.997314,44.331352,1017.657
+372,Ireland,Dublin,53.33306,-6.24889,1299.109
+376,Israel,Hefa (Haifa),32.813261,34.991355,1199.982
+376,Israel,Tel Aviv-Yafo (Tel Aviv-Jaffa),32.08088,34.78057,4568.533
+380,Italy,Milano (Milan),45.55307,9.18344,3167.447
+380,Italy,Napoli (Naples),40.850178,14.259213,2182.173
+380,Italy,Roma (Rome),41.894743,12.481142,4347.104
+380,Italy,Torino (Turin),45.068672,7.677218,1809.851
+392,Japan,Chukyo M.M.A. (Nagoya),35.18147,136.90641,9534.788
+392,Japan,Hiroshima,34.392823,132.460534,2058.192
+392,Japan,Kinki M.M.A. (Osaka),34.675834,135.553823,18921.632
+392,Japan,Kitakyushu-Fukuoka M.M.A.,33.6064,130.4181,5465.918
+392,Japan,Sapporo,43.06417,141.34694,2653.577
+392,Japan,Sendai,38.256047,140.897639,2337.586
+392,Japan,Shizuoka-Hamamatsu M.M.A.,34.9769,138.3831,2930.172
+392,Japan,Tokyo,35.6895,139.69171,37036.204
+400,Jordan,Amman,31.95522,35.94503,2273.237
+398,Kazakhstan,Almaty,43.247189,76.910127,2042.036
+398,Kazakhstan,Astana,51.1801,71.44598,1352.565
+398,Kazakhstan,Shimkent,42.3,69.6,1203.889
+404,Kenya,Mombasa,-4.05466,39.66359,1553.465
+404,Kenya,Nairobi,-1.28333,36.81667,5766.989
+414,Kuwait,Al Kuwayt (Kuwait City),29.36972,47.9783,3404.995
+417,Kyrgyzstan,Bishkek,42.87,74.59,1151.223
+422,Lebanon,Bayrut (Beirut),33.9,35.48333,2379.326
+430,Liberia,Monrovia,6.30054,-10.7969,1794.648
+434,Libya,Misratah,32.37535,15.09254,1034.682
+434,Libya,Tarabulus (Tripoli),32.87519,13.18746,1203.391
+450,Madagascar,Antananarivo,-18.91368,47.53613,4228.984
+454,Malawi,Blantyre-Limbe,-15.78499,35.00854,1114.087
+454,Malawi,Lilongwe,-13.96692,33.78725,1393.006
+458,Malaysia,Johor Bahru,1.4655,103.7578,1127.517
+458,Malaysia,Kuala Lumpur,3.1412,101.68653,9000.28
+466,Mali,Bamako,12.65,-8.0,3180.343
+478,Mauritania,Nouakchott,18.08581,-15.9785,1612.94
+484,Mexico,Acapulco de Juárez,16.86336,-99.8901,1046.711
+484,Mexico,Aguascalientes,21.88333,-102.3,1196.77
+484,Mexico,Cancún,21.17429,-86.84656,1065.395
+484,Mexico,Chihuahua,28.63333,-106.08333,1153.542
+484,Mexico,Ciudad de México (Mexico City),19.427318,-99.141869,22752.414
+484,Mexico,Ciudad Juárez,31.73333,-106.48333,1625.985
+484,Mexico,Cuernavaca,18.91667,-99.25,1156.365
+484,Mexico,Guadalajara,20.66667,-103.33333,5578.582
+484,Mexico,La Laguna,25.55,-103.43333,1866.58
+484,Mexico,León de los Aldamas,21.123373,-101.680486,1950.389
+484,Mexico,Mérida,20.96667,-89.61667,1258.229
+484,Mexico,Mexicali,32.65194,-115.46833,1215.0
+484,Mexico,Monterrey,25.66667,-100.31667,5272.358
+484,Mexico,Morelia,19.70078,-101.18443,1016.23
+484,Mexico,Puebla,19.041532,-98.204962,3443.286
+484,Mexico,Querétaro,20.6,-100.38333,1459.286
+484,Mexico,Saltillo,25.41667,-101.0,1066.097
+484,Mexico,San Luis Potosí,22.15,-100.98333,1310.716
+484,Mexico,Tampico,22.21667,-97.85,1077.736
+484,Mexico,Tijuana,32.53333,-117.01667,2333.215
+484,Mexico,Toluca de Lerdo,19.283896,-99.657254,2719.517
+496,Mongolia,Ulaanbaatar,47.90771,106.88324,1724.894
+504,Morocco,Agadir,30.424847,-9.593695,1017.026
+504,Morocco,Dar-el-Beida (Casablanca),33.59278,-7.61916,4012.307
+504,Morocco,Fès,34.03715,-4.9998,1336.963
+504,Morocco,Marrakech,31.63148,-8.00828,1085.328
+504,Morocco,Rabat,34.01325,-6.83255,2020.974
+504,Morocco,Tanger,35.784722,-5.812778,1381.233
+508,Mozambique,Maputo,-25.96528,32.58917,1230.071
+508,Mozambique,Matola,-25.96222,32.45889,1984.662
+508,Mozambique,Nampula,-15.11646,39.2666,1057.293
+104,Myanmar,Mandalay,21.97473,96.08359,1594.302
+104,Myanmar,Yangon,16.80528,96.15611,5813.186
+524,Nepal,Kathmandu,27.70169,85.3206,1672.903
+528,Netherlands,Amsterdam,52.37403,4.88969,1189.205
+528,Netherlands,Rotterdam,51.9225,4.47917,1026.248
+554,New Zealand,Auckland,-36.86667,174.76667,1711.127
+558,Nicaragua,Managua,12.13282,-86.2504,1120.897
+562,Niger,Niamey,13.51366,2.1098,1561.491
+566,Nigeria,Aba,5.10658,7.36667,1274.785
+566,Nigeria,Abuja,9.05735,7.48976,4209.945
+566,Nigeria,Benin City,6.33504,5.62749,2044.654
+566,Nigeria,Ibadan,7.38778,3.89639,4144.126
+566,Nigeria,Ikorodu,6.608716,3.510823,1196.821
+566,Nigeria,Ilorin,8.5,4.55,1099.959
+566,Nigeria,Jos,9.91667,8.9,1035.089
+566,Nigeria,Kaduna,10.52224,7.43828,1259.939
+566,Nigeria,Kano,12.00012,8.51672,4645.315
+566,Nigeria,Lagos,6.45306,3.39583,17156.393
+566,Nigeria,Nnewi,6.01986,6.91478,1361.843
+566,Nigeria,Onitsha,6.14543,6.78845,1767.107
+566,Nigeria,Owerri,5.48333,7.03041,1063.679
+566,Nigeria,Port Harcourt,4.77742,7.0134,3793.775
+566,Nigeria,Uyo,5.05127,7.9335,1457.022
+566,Nigeria,Warri,5.51667,5.75,1076.125
+578,Norway,Oslo,59.91273,10.74609,1115.584
+512,Oman,Masqat (Muscat),23.61387,58.5922,1702.506
+586,Pakistan,Faisalabad,31.416667,73.083333,3892.83
+586,Pakistan,Gujranwala,32.15,74.183333,2543.542
+586,Pakistan,Hyderabad,25.366667,68.366667,2058.729
+586,Pakistan,Islamabad,33.70351,73.059373,1301.128
+586,Pakistan,Karachi,24.9056,67.0822,18076.794
+586,Pakistan,Lahore,31.549722,74.343611,14825.828
+586,Pakistan,Multan,30.183333,71.483333,2258.379
+586,Pakistan,Peshawar,34.00195,71.55944,2548.929
+586,Pakistan,Quetta,30.199,67.00971,1253.108
+586,Pakistan,Rawalpindi,33.6,73.066667,2486.558
+591,Panama,Ciudad de Panamá (Panama City),8.995816,-79.519572,2054.541
+600,Paraguay,Asunción,-25.30066,-57.63591,3627.225
+604,Peru,Lima,-12.04318,-77.02824,11517.333
+608,Philippines,Cebu City,10.31672,123.89071,1061.623
+608,Philippines,Davao City,7.073854,125.612487,2033.986
+608,Philippines,Manila,14.6042,120.9822,15230.559
+616,Poland,Warszawa (Warsaw),52.22977,21.01178,1800.233
+620,Portugal,Lisboa (Lisbon),38.71686,-9.139867,3028.268
+620,Portugal,Porto,41.14961,-8.61099,1334.195
+630,Puerto Rico,San Juan,18.46633,-66.10572,2433.68
+410,Republic of Korea,Busan,35.10278,129.04028,3484.43
+410,Republic of Korea,Changwon,35.22806,128.68111,1056.975
+410,Republic of Korea,Daegu,35.87028,128.59111,2181.081
+410,Republic of Korea,Daejon,36.32139,127.41972,1586.182
+410,Republic of Korea,Goyang,37.65639,126.835,1121.443
+410,Republic of Korea,Gwangju,35.146111,126.918611,1536.729
+410,Republic of Korea,Incheon,37.45361,126.73167,2873.705
+410,Republic of Korea,Seoul,37.56826,126.97783,10025.77
+410,Republic of Korea,Suweon,37.26349,127.021385,1388.798
+410,Republic of Korea,Yongin,37.235245,127.203292,1157.921
+642,Romania,Bucuresti (Bucharest),44.432787,26.104302,1758.699
+643,Russian Federation,Chelyabinsk,55.15444,61.42972,1246.214
+643,Russian Federation,Kazan,55.78874,49.12214,1299.579
+643,Russian Federation,Krasnodar,45.0488,38.9725,1017.534
+643,Russian Federation,Krasnoyarsk,56.00972,92.79167,1177.841
+643,Russian Federation,Moskva (Moscow),55.754996,37.621849,12737.356
+643,Russian Federation,Nizhniy Novgorod,56.32867,44.00205,1249.759
+643,Russian Federation,Novosibirsk,55.0415,82.9346,1706.655
+643,Russian Federation,Omsk,55.0,73.4,1180.816
+643,Russian Federation,Perm,58.01741,56.28552,1085.989
+643,Russian Federation,Rostov-na-Donu (Rostov-on-Don),47.217791,39.703185,1140.389
+643,Russian Federation,Samara,53.20006,50.15,1153.712
+643,Russian Federation,Sankt Peterburg (Saint Petersburg),59.929858,30.326228,5597.339
+643,Russian Federation,Ufa,54.78517,56.04562,1148.401
+643,Russian Federation,Voronezh,51.67204,39.1843,1086.001
+643,Russian Federation,Yekaterinburg,56.8575,60.6125,1536.999
+646,Rwanda,Kigali,-1.947364,30.057897,1329.829
+682,Saudi Arabia,Ad-Dammam,26.43442,50.10326,1375.597
+682,Saudi Arabia,Al-Madinah (Medina),24.463501,39.611106,1624.661
+682,Saudi Arabia,Ar-Riyadh (Riyadh),24.690466,46.709566,7952.861
+682,Saudi Arabia,Jiddah,21.51694,39.21917,5021.605
+682,Saudi Arabia,Makkah (Mecca),21.417368,39.815855,2218.58
+686,Senegal,Dakar,14.6937,-17.44406,3658.643
+688,Serbia,Beograd (Belgrade),44.817649,20.463309,1412.952
+694,Sierra Leone,Freetown,8.484,-13.22994,1387.356
+702,Singapore,Singapore,1.28967,103.85007,6157.267
+706,Somalia,Hargeysa,9.56,44.065,1227.615
+706,Somalia,Muqdisho (Mogadishu),2.041636,45.343492,2846.418
+710,South Africa,Cape Town,-33.92584,18.42322,5063.583
+710,South Africa,Durban (Ethekwini),-29.8579,31.0292,3301.094
+710,South Africa,Ekurhuleni,-26.25,28.33,4262.126
+710,South Africa,Johannesburg,-26.20227,28.04363,6444.575
+710,South Africa,Port Elizabeth (Nelson Mandela Bay),-33.91799,25.57007,1330.504
+710,South Africa,Pretoria,-25.74486,28.18783,2955.414
+724,Spain,Barcelona,41.38879,2.15899,5733.247
+724,Spain,Madrid,40.4165,-3.70256,6810.53
+729,Sudan,Al-Khartum (Khartoum),15.55177,32.53241,6754.18
+729,Sudan,Nyala,12.05,24.88333,1145.588
+752,Sweden,Stockholm,59.33258,18.0649,1737.765
+756,Switzerland,Zürich (Zurich),47.35785,8.50296,1455.098
+760,Syrian Arab Republic,Dimashq (Damascus),33.508586,36.308444,2799.964
+760,Syrian Arab Republic,Halab (Aleppo),36.213611,37.157141,2438.484
+760,Syrian Arab Republic,Hamah,35.13179,36.75783,1078.647
+760,Syrian Arab Republic,Hims (Homs),34.731809,36.718125,1563.601
+762,Tajikistan,Dushanbe,38.53575,68.77905,1039.903
+764,Thailand,Chiang Mai,18.79038,98.98468,1244.187
+764,Thailand,Chon Buri,13.361125,100.988319,1491.184
+764,Thailand,Krung Thep (Bangkok),13.721964,100.525248,11391.704
+764,Thailand,Nonthaburi,13.860208,100.521782,1026.388
+764,Thailand,Samut Prakan,13.59934,100.59675,1393.409
+764,Thailand,Songkhla,7.19882,100.5951,1030.552
+768,Togo,Lomé,6.13748,1.21227,2108.74
+788,Tunisia,Tunis,36.81897,10.16579,2545.034
+792,Turkey,Adana,37.00167,35.32889,1876.815
+792,Turkey,Ankara,39.91987,32.85427,5550.488
+792,Turkey,Antalya,36.90812,30.69556,1394.593
+792,Turkey,Bursa,40.19167,29.06111,2142.599
+792,Turkey,Diyarbakir,37.91583,40.21889,1128.355
+792,Turkey,Gaziantep,37.05944,37.3825,1858.706
+792,Turkey,Istanbul,41.0138,28.9497,16236.703
+792,Turkey,Izmir,38.41273,27.13838,3152.092
+792,Turkey,Kayseri,38.73222,35.48528,1037.248
+792,Turkey,Konya,37.87135,32.48464,1450.15
+792,Turkey,Mersin,36.8,34.633333,1099.039
+800,Uganda,Kampala,0.31628,32.58219,4265.162
+804,Ukraine,Kharkiv,49.98081,36.25272,1415.821
+804,Ukraine,Kyiv (Kiev),50.445368,30.518634,3018.156
+804,Ukraine,Odesa,46.47747,30.73262,1006.702
+784,United Arab Emirates,Abu Zaby (Abu Dhabi),24.464778,54.361781,1618.741
+784,United Arab Emirates,Ash-Shariqah (Sharjah),25.35731,55.4033,1909.928
+784,United Arab Emirates,Dubayy (Dubai),25.272061,55.311265,3094.643
+826,United Kingdom,Birmingham (West Midlands),52.4814,-1.8998,2704.617
+826,United Kingdom,Glasgow,55.86515,-4.25763,1718.941
+826,United Kingdom,London,51.50853,-0.12574,9840.742
+826,United Kingdom,Manchester,53.48095,-2.23743,2832.585
+826,United Kingdom,West Yorkshire,53.798431,-1.764855,1956.474
+834,United Republic of Tanzania,Dar es Salaam,-6.82349,39.26951,8561.525
+834,United Republic of Tanzania,Mwanza,-2.51667,32.9,1447.344
+840,United States of America,Atlanta,33.76,-84.4,6271.683
+840,United States of America,Austin,30.27,-97.74,2313.437
+840,United States of America,Baltimore,39.29038,-76.61219,2386.618
+840,United States of America,Boston,42.347919,-71.06453,4395.505
+840,United States of America,Charlotte,35.22709,-80.84313,2367.458
+840,United States of America,Chicago,41.85003,-87.65005,9042.164
+840,United States of America,Cincinnati,39.104722,-84.518783,1801.137
+840,United States of America,Cleveland,41.498587,-81.687402,1780.095
+840,United States of America,"Columbus, Ohio",39.962205,-83.000186,1745.892
+840,United States of America,Dallas-Fort Worth,32.72541,-97.32085,6732.052
+840,United States of America,Denver-Aurora,39.734283,-104.983138,2994.529
+840,United States of America,Detroit,42.387137,-83.102641,3542.947
+840,United States of America,El Paso,31.7775757,-106.4424559,1006.415
+840,United States of America,Hartford,41.7637111,-72.6850932,1031.555
+840,United States of America,Houston,29.7601927,-95.3693896,6889.803
+840,United States of America,Indianapolis,39.790942,-86.147685,1924.602
+840,United States of America,"Jacksonville, Florida",30.33218,-81.65565,1359.563
+840,United States of America,Kansas City,39.11417,-94.62746,1753.925
+840,United States of America,Las Vegas,36.169941,-115.13983,2999.626
+840,United States of America,Los Angeles-Long Beach-Santa Ana,34.031656,-118.241716,12677.559
+840,United States of America,Louisville,38.24194,-85.763064,1135.977
+840,United States of America,McAllen,26.216263,-98.236385,1116.354
+840,United States of America,Memphis,35.140814,-90.047458,1188.442
+840,United States of America,Miami,25.789097,-80.204044,6371.936
+840,United States of America,Milwaukee,43.0389,-87.90647,1473.431
+840,United States of America,Minneapolis-St. Paul,44.97307,-93.269895,3039.163
+840,United States of America,Nashville-Davidson,36.160996,-86.783045,1350.318
+840,United States of America,New Orleans,29.95465,-90.07507,1029.71
+840,United States of America,New York-Newark,40.717042,-74.003663,19154.024
+840,United States of America,Oklahoma City,35.4675,-97.516389,1037.243
+840,United States of America,Orlando,28.53834,-81.37924,2128.901
+840,United States of America,Philadelphia,39.95234,-75.16379,5861.465
+840,United States of America,Phoenix-Mesa,33.449454,-112.074743,4833.539
+840,United States of America,Pittsburgh,40.441823,-79.98823,1716.341
+840,United States of America,Portland,45.521525,-122.679933,2264.763
+840,United States of America,Providence,41.824037,-71.417702,1216.98
+840,United States of America,Raleigh,35.778897,-78.637471,1660.81
+840,United States of America,Richmond,37.543207,-77.438159,1162.348
+840,United States of America,Riverside-San Bernardino,33.95335,-117.39616,2664.34
+840,United States of America,Sacramento,38.58157,-121.4944,2268.831
+840,United States of America,Salt Lake City,40.7547,-111.892622,1225.789
+840,United States of America,San Antonio,29.424113,-98.493536,2524.879
+840,United States of America,San Diego,32.71533,-117.15726,3373.267
+840,United States of America,San Francisco-Oakland,37.759881,-122.437392,3362.707
+840,United States of America,San Jose,37.33939,-121.89496,1847.637
+840,United States of America,Seattle,47.626353,-122.333144,3580.936
+840,United States of America,St. Louis,38.628612,-90.197197,2256.381
+840,United States of America,Tampa-St. Petersburg,27.94752,-82.45843,3039.919
+840,United States of America,Temecula-Murrieta,33.53635,-117.16305,1018.63
+840,United States of America,Tucson,32.214476,-110.918192,1034.367
+840,United States of America,Virginia Beach,36.834498,-76.087179,1505.342
+840,United States of America,"Washington, D.C.",38.89511,-77.03637,5599.833
+858,Uruguay,Montevideo,-34.83346,-56.16735,1788.172
+860,Uzbekistan,Tashkent,41.26465,69.21627,2665.076
+862,Venezuela (Bolivarian Republic of),Barquisimeto,10.07389,-69.32278,1281.726
+862,Venezuela (Bolivarian Republic of),Caracas,10.48801,-66.87919,3015.111
+862,Venezuela (Bolivarian Republic of),Maracaibo,10.63167,-71.64056,2432.444
+862,Venezuela (Bolivarian Republic of),Maracay,10.24694,-67.59583,1270.322
+862,Venezuela (Bolivarian Republic of),Valencia,10.16202,-68.00765,2030.792
+704,Viet Nam,Bien Hoa,10.95,106.81667,1174.748
+704,Viet Nam,Can Tho,10.03333,105.78333,2007.498
+704,Viet Nam,Da Nang,16.051264,108.212426,1286.003
+704,Viet Nam,Hà Noi,21.0245,105.84117,5602.202
+704,Viet Nam,Hai Phòng,20.86481,106.68345,1503.911
+704,Viet Nam,Thành Pho Ho Chí Minh (Ho Chi Minh City),10.75,106.66667,9816.318
+887,Yemen,Adan (Aden),12.798803,45.035902,1154.413
+887,Yemen,Sana'a',15.353115,44.20782,3527.434
+887,Yemen,Ta'izz,13.57952,44.02091,1009.452
+894,Zambia,Lusaka,-15.413374,28.277148,3470.866
+716,Zimbabwe,Harare,-17.82935,31.05389,1633.019

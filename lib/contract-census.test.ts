@@ -279,7 +279,7 @@ describe('client timers', () => {
     'lib/board3d/use-board-camera.ts': { count: 1, category: 'local-input' },
     'layouts/default.vue': { count: 1, category: 'cosmetic' },
     'components/view/ViewVictory.vue': { count: 1, category: 'cosmetic' },
-    'components/view/ViewTrendRace.vue': { count: 1, category: 'cosmetic' },
+    'components/challenge/TrendRaceChart.vue': { count: 1, category: 'cosmetic' },
     'components/view/ViewTerraIncognita.vue': { count: 1, category: 'cosmetic' },
     'components/view/ViewPlayerConfiguration.vue': { count: 1, category: 'cosmetic' },
     'components/view/ViewManhunt.vue': { count: 3, category: 'local-input' },

@@ -374,6 +374,7 @@ const ROUND_FIXTURES: RoundChallenge[] = [
     options: ['SE', 'NO'],
     standings: ['SE', 'NO'],
     windowStartYear: 2000,
+    windowEndYear: 2024,
     durationSeconds: 30,
     maximumPoints: 8,
   },

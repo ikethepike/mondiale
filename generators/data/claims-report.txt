@@ -1,6 +1,6 @@
-Two Truths claim deck — 3565 claims
+Two Truths claim deck — 3579 claims
 
-borders     1918 claims · 618 true · 1300 false · 380 traps
+borders     1918 claims · 618 true · 1300 false · 390 traps
 capital       24 claims · 12 true · 12 false · 11 traps
 clock         20 claims · 6 true · 14 false · 6 traps
 club          91 claims · 59 true · 32 false · 24 traps
@@ -9,7 +9,7 @@ language     429 claims · 50 true · 379 false · 63 traps
 rank          72 claims · 28 true · 44 false · 32 traps
 river        186 claims · 100 true · 86 false · 33 traps
 trade        177 claims · 66 true · 111 false · 64 traps
-versus       598 claims · 299 true · 299 false · 313 traps
+versus       612 claims · 306 true · 306 false · 323 traps
 
 Truths that ring false (spiciest 40):
   0.20 [minor] Hindi is an official language of Fiji.
@@ -78,6 +78,7 @@ Lies that ring true (most tempting 40):
   0.90 [minor] Switzerland shares a land border with Luxembourg.
   0.90 [obscure] Côte d'Ivoire shares a land border with Sierra Leone.
   0.90 [minor] Côte d'Ivoire shares a land border with Togo.
+  0.90 [minor] Cameroon shares a land border with Niger.
   0.90 [major] China shares a land border with Thailand.
   0.90 [minor] Czechia shares a land border with Hungary.
   0.90 [major] Germany shares a land border with Italy.
@@ -93,9 +94,8 @@ Lies that ring true (most tempting 40):
   0.90 [minor] Greece shares a land border with Serbia.
   0.90 [major] Croatia shares a land border with Austria.
   0.90 [minor] Hungary shares a land border with Bosnia and Herzegovina.
-  0.90 [minor] Hungary shares a land border with Bulgaria.
 
 Sheets dealable per difficulty:
-  easy    47 subjects
-  normal  96 subjects
+  easy    51 subjects
+  normal  94 subjects
   hard    110 subjects

@@ -33,6 +33,7 @@
 import TrendSparkline from '~/components/challenge/TrendSparkline.vue'
 import CountryFlag from '~/components/country/CountryFlag.vue'
 import { countryName, getCountry } from '~~/lib/country'
+import { trendRaceSpan, type TrendRaceWindow } from '~~/lib/trend-race'
 import type { TrendMetricId } from '~~/lib/trends'
 import { TRENDS } from '~~/lib/trends-data'
 import type { ISOCountryCode } from '~~/types/geography.types'
@@ -52,18 +53,23 @@ const props = withDefaults(
     answer: ISOCountryCode
     picked?: ISOCountryCode
     pickLabel?: string
+    /** Only the years a race was run over; absent, each country's whole history. */
+    window?: TrendRaceWindow
   }>(),
-  { picked: undefined, pickLabel: 'your pick' }
+  { picked: undefined, window: undefined, pickLabel: 'your pick' }
 )
 
 const candidates = computed(() =>
-  props.options.map(isoCode => ({
-    isoCode,
-    series: TRENDS[isoCode]?.[props.metric],
-    isAnswer: isoCode === props.answer,
-    pickedMark: isoCode === props.picked,
-    missed: isoCode === props.picked && isoCode !== props.answer,
-  }))
+  props.options.map(isoCode => {
+    const series = TRENDS[isoCode]?.[props.metric]
+    return {
+      isoCode,
+      series: series && props.window ? trendRaceSpan(series, props.window) : series,
+      isAnswer: isoCode === props.answer,
+      pickedMark: isoCode === props.picked,
+      missed: isoCode === props.picked && isoCode !== props.answer,
+    }
+  })
 )
 </script>
 <style lang="scss" scoped>

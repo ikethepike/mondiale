@@ -57,6 +57,7 @@ import {
   BOT_TUTORIAL_MS,
   BOT_UNIQUE_BASE_MS,
   BOT_UNIQUE_JITTER_MS,
+  BOT_UNIQUE_REACH,
   BOT_UNIQUE_STAGGER_MS,
   BOT_UNTIMED_THINK_JITTER_MS,
   BOT_UNTIMED_THINK_MS,
@@ -1128,8 +1129,12 @@ const dispatchUniqueAnswer = (ctx: EngineContext, playerId: string, category: Un
     const challenge = currentUniqueOrBust(fresh)
     if (!challenge || challenge.state.briefing || challenge.state.finished) return
     if (challenge.state.locked[playerId]?.includes(category)) return
-    const registers = await uniqueRegisters(fresh)
-    const pool = uniqueEntriesForLetter(registers[category], challenge.letter)
+    const registers = await uniqueRegisters()
+    // Best-known first, cut before the rivers nobody at a table would name.
+    const pool = uniqueEntriesForLetter(registers[category], challenge.letter).slice(
+      0,
+      BOT_UNIQUE_REACH
+    )
     if (!pool.length) return
     // NEVER the answer-sheet side key: the sheet is hidden from rivals so
     // nobody can dodge a collision they cannot see, and a bot reading it
@@ -1714,11 +1719,19 @@ export const composeClassicSubmission = async (
       ).filter((isoCode): isoCode is ISOCountryCode => !!isoCode)
       return { ranking: hit ? [...wander, target] : wander }
     }
-    case 'ghost-state':
     case 'trend-race': {
+      // A miss backs a runner outside the places: the runner-up's cut would pay
+      // on top of the roll.
+      const { standings } = expectChallengeType(challenge, 'trend-race-challenge')
+      const landed = { ranking: [standings[0]] }
+      if (await lands(landed)) return landed
+      const miss = sample(standings.slice(2))
+      return { ranking: miss ? [miss] : [] }
+    }
+    case 'ghost-state': {
       const target = correct[0]
       if (!target) return { ranking: [] }
-      // Both scorers grade guess ZERO — a decoy in front of the answer throws
+      // The scorer grades guess ZERO — a decoy in front of the answer throws
       // away the round the hit just won.
       if (hit) return { ranking: [target] }
       const miss = wrongPick(game, correct)

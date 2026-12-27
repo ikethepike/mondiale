@@ -33,6 +33,7 @@ import { submitCompositionDropHandler } from './submit-composition-drop.handler'
 import { manhuntReadyHandler } from './manhunt-ready.handler'
 import { uniqueReadyHandler } from './unique-ready.handler'
 import { chainReadyHandler } from './chain-ready.handler'
+import { fetchUniqueSheetHandler } from './fetch-unique-sheet.handler'
 import { submitUniqueAnswerHandler } from './submit-unique-answer.handler'
 import { sweepReadyHandler } from './sweep-ready.handler'
 import { governmentReadyHandler } from './government-ready.handler'
@@ -134,6 +135,10 @@ export const SERVER_SIDE_EVENT_HANDLERS: {
   },
   'submit-unique-answer': {
     handler: submitUniqueAnswerHandler,
+  },
+  // Reads one seat's own words; answers the requesting socket only
+  'fetch-unique-sheet': {
+    handler: fetchUniqueSheetHandler,
   },
   'sweep-ready': {
     handler: sweepReadyHandler,
@@ -286,6 +291,7 @@ export const UNRECORDED_CLIENT_EVENTS: readonly ClientEvent[] = [
   'fetch-unmask-dossier',
   'fetch-two-truths-receipts',
   'fetch-composition-board',
+  'fetch-unique-sheet',
 ]
 
 /**

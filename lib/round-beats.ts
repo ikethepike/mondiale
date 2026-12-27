@@ -294,6 +294,8 @@ export const BOT_UNTIMED_THINK_JITTER_MS = 20000
 export const BOT_UNIQUE_BASE_MS = 4000
 export const BOT_UNIQUE_STAGGER_MS = 6000
 export const BOT_UNIQUE_JITTER_MS = 5000
+/** How deep into a letter's pool a bot reaches for a word. */
+export const BOT_UNIQUE_REACH = 40
 /** Clean Sweep's claim cadence: base + (1 − share) × spread per claim. */
 export const BOT_SWEEP_BASE_MS = 1200
 export const BOT_SWEEP_SPREAD_MS = 3500
@@ -567,8 +569,8 @@ export const ROUND_BEATS: Record<RoundChallengeKind, RoundBeatSpec> = {
   'ghost-state': { owner: 'classic', revealHoldMs: 4500 },
   'no-mans-land': { owner: 'classic', revealHoldMs: 0 },
   'pin-landmark': { owner: 'classic', revealHoldMs: 6000 },
-  // The trend-race outcome is browsable: Continue submits and flips inline;
-  // the cap only pads the settle budget for tabs that never click.
+  // Every seat answers on the finish line; the finished chart is then browsed
+  // and left by Continue, and the cap only covers tabs that never click.
   'trend-race': { owner: 'classic', revealHoldMs: 0, browseCapMs: 60000 },
   // The reveal is the lesson — the scars, the family, the numbers and every
   // option's own shape — so the player reads it at their own pace and leaves

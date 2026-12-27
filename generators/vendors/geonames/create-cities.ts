@@ -2,11 +2,10 @@ import { jsonParseLiteral } from '../../lib/emit'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { strFromU8, unzipSync } from 'fflate'
 import { ISOCountryCodes } from '../../../data/iso-codes.gen'
-import { editDistance } from '../../../lib/strings'
 import { CITY_ENDONYMS } from '../../../data/static/city-endonyms'
 import { MEGACITY_MINIMUM_POPULATION } from '../../../types/city.type'
 import type { CityLight } from '../../../types/city.type'
-import { CACHE_DIR, readGeonamesCities } from './dump'
+import { CACHE_DIR, MAX_ALT_NAMES, dumpRows, typeableVariants } from './dump'
 
 /**
  * Top populous cities per game country, from the GeoNames cities15000 dump
@@ -17,14 +16,7 @@ import { CACHE_DIR, readGeonamesCities } from './dump'
  */
 const OUTPUT_FILE = 'data/cities.gen.ts'
 const CITIES_PER_COUNTRY = 12
-const MAX_ALT_NAMES = 8
 
-/**
- * Keep variants a player could plausibly type. GeoNames' alternatenames mixes
- * local spellings ("München") with transliteration junk and airport codes;
- * closeness to the canonical name is the best available signal for the local
- * spellings, since the language of each variant isn't in this dump.
- */
 /**
  * Primary language per country whose script isn't Latin — the display name
  * ("Москва", "東京") comes from GeoNames' language-tagged per-country
@@ -126,47 +118,12 @@ const nativeNames = async (
   return new Map([...best].map(([id, value]) => [id, value.name]))
 }
 
-/** Mirror of the client's matcher normalization: case + diacritics folded. */
-const normalized = (value: string): string =>
-  value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-
-const typeableVariants = (alternatenames: string, canonical: string, ascii: string): string[] => {
-  // Dedupe on the normalized form — a variant that folds to an already-kept
-  // spelling adds nothing to matching
-  const seen = new Set([normalized(canonical), normalized(ascii)])
-  const candidates: { variant: string; score: number }[] = []
-  const reference = normalized(canonical)
-  for (const raw of alternatenames.split(',')) {
-    const variant = raw.trim()
-    if (!variant || variant.length > 30 || seen.has(normalized(variant))) continue
-    // Latin letters (with diacritics), spaces, hyphens and apostrophes only —
-    // and no all-caps airport/station codes
-    if (!/^[a-zA-ZÀ-ɏ' -]+$/.test(variant) || /^[A-Z]{2,4}$/.test(variant)) continue
-    seen.add(normalized(variant))
-    // Diacritic-bearing variants are usually the LOCAL spelling ("München",
-    // "Kraków") — the ones worth keeping — so they outrank plain
-    // transliteration noise at similar distance
-    const hasDiacritics = normalized(variant) !== variant.toLowerCase()
-    candidates.push({
-      variant,
-      score: editDistance(normalized(variant), reference) - (hasDiacritics ? 1.5 : 0),
-    })
-  }
-  const ranked = candidates
-    .sort((a, b) => a.score - b.score)
-    .slice(0, MAX_ALT_NAMES)
-    .map(candidate => candidate.variant)
-  return ascii && normalized(ascii) !== normalized(canonical)
-    ? [ascii, ...ranked].slice(0, MAX_ALT_NAMES)
-    : ranked
-}
-
 export const createCitiesFile = async () => {
   const gameCountries = new Set<string>(ISOCountryCodes)
   const byCountry = new Map<string, (CityLight & { geonameid: string })[]>()
 
-  for (const city of await readGeonamesCities()) {
-    const { geonameid, name, ascii, alternatenames, lat, lng, countryCode, population } = city
+  for (const row of await dumpRows()) {
+    const { geonameid, name, ascii, alternatenames, countryCode, population } = row
     if (!gameCountries.has(countryCode)) continue
 
     // Curated endonyms lead; ranked dump variants fill the rest
@@ -186,8 +143,8 @@ export const createCitiesFile = async () => {
       // not label material ("Beirlin")
       local: endonyms[0],
       alt,
-      lat,
-      lng,
+      lat: row.lat,
+      lng: row.lng,
       population,
     })
     byCountry.set(countryCode, cities)

@@ -34,9 +34,9 @@ import type { CountrySpread, SpreadPoint } from '~~/types/spread.types'
 const amountOf = (isoCode: ISOCountryCode, accessorId: GroupChallengeAccessorId): number =>
   getValueByAccessorID(isoCode, accessorId)?.amount ?? 0
 
-/** The larger of the two figures: some Factbook totals lost their "million". */
-const landArea = (isoCode: ISOCountryCode): number =>
-  Math.max(amountOf(isoCode, 'geography.area.land'), amountOf(isoCode, 'geography.area.total'))
+/** South Sudan's land and the Vatican's total are blank or zero, so each backstops the other. */
+export const landArea = (isoCode: ISOCountryCode): number =>
+  amountOf(isoCode, 'geography.area.land') || amountOf(isoCode, 'geography.area.total')
 
 interface HalveStatSpec {
   /** "Halve the …" */

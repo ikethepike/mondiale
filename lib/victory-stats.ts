@@ -114,7 +114,7 @@ export const KIND_LABELS: {
   'border-chain': { prose: 'border chain', title: 'Border Chain' },
   atlas: { prose: 'atlas', title: 'Atlas' },
   'heritage-hunt': { prose: 'heritage hunt', title: 'Heritage Hunt' },
-  'trend-race': { prose: 'trend race', title: 'Trend Race' },
+  'trend-race': { prose: 'long run', title: 'The Long Run' },
   timeline: { prose: 'timeline', title: 'Timeline' },
   empire: { prose: 'ghosts of empires', title: 'Ghosts of Empires' },
   manhunt: { prose: 'the despot', title: 'The Despot' },
