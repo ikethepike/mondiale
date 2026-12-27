@@ -33,24 +33,29 @@
       </dl>
 
       <!-- Leader -->
-      <section v-if="leader" class="leader">
+      <section v-if="leader || emptyOffices.length" class="leader">
         <SourceInfo
           class="leader-source"
           :attributions="leaderSources"
-          :item-credit="mediaCreditLine(leader, 'commons-media')"
+          :item-credit="leader ? mediaCreditLine(leader, 'commons-media') : undefined"
         />
         <span
-          v-if="leader.image"
+          v-if="leader?.image"
           class="leader-portrait"
           :style="{ backgroundImage: `url(${leader.image})` }"
           aria-hidden="true"
         />
         <div class="leader-ident">
-          <strong>{{ leader.name }}</strong>
-          <span v-if="leaderTitleText" class="leader-title">{{ leaderTitleText }}</span>
-          <span class="leader-facts">
-            <span v-if="leader.party">{{ leader.party }}</span>
-            <span v-if="leaderTenure">{{ leaderTenure }}</span>
+          <template v-if="leader">
+            <strong>{{ leaderNames(leader) }}</strong>
+            <span v-if="leaderTitleText" class="leader-title">{{ leaderTitleText }}</span>
+            <span class="leader-facts">
+              <span v-if="leader.party">{{ leader.party }}</span>
+              <span v-if="tenure">{{ tenure }}</span>
+            </span>
+          </template>
+          <span v-for="office in emptyOffices" :key="office.role" class="leader-title">
+            {{ office.role }}: {{ office.label }}
           </span>
         </div>
       </section>
@@ -96,7 +101,13 @@ import { ATLAS_SECTIONS, atlasFact, atlasSectionAttributions, type AtlasFact } f
 import { datasetAttribution, mediaCreditLine } from '~~/lib/attribution'
 import { countryName, primaryCoordinates } from '~~/lib/country'
 import { spokenLanguages } from '~~/lib/language-rounds'
-import { leaderTitle, politicalLeader } from '~~/lib/leaders'
+import {
+  leaderNames,
+  leaderRoles,
+  leaderTenure,
+  leaderTitle,
+  politicalLeader,
+} from '~~/lib/leaders'
 import { REGION_LABELS } from '~~/lib/variant'
 import { isValidISOCode, type Country, type ISOCountryCode } from '~~/types/geography.types'
 
@@ -110,12 +121,11 @@ const coordinates = computed(() => primaryCoordinates(props.country))
 const leader = computed(() => politicalLeader(props.country.isoCode))
 const leaderSources = datasetAttribution('leaders')
 const leaderTitleText = computed(() => (leader.value ? leaderTitle(leader.value) : undefined))
-const leaderTenure = computed(() => {
-  const since = leader.value?.sinceYear
-  if (!since) return undefined
-  const years = new Date().getFullYear() - since
-  return years >= 1 ? `since ${since} · ${years} yr${years === 1 ? '' : 's'}` : `since ${since}`
-})
+const tenure = computed(() => (leader.value ? leaderTenure(leader.value) : undefined))
+/** Offices standing vacant or unrecorded. */
+const emptyOffices = computed(() =>
+  leaderRoles(props.country.isoCode).filter(office => !office.leader)
+)
 
 // Each section keeps only the facts that have data; the heading's ⓘ lists
 // the distinct sources behind the facts that survived.

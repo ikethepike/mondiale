@@ -18,7 +18,7 @@
       <div class="ident">
         <strong class="name">{{ title }}</strong>
         <span v-if="leader" class="led-by">
-          Led by {{ leader.name }}<template v-if="office">, {{ office }}</template>
+          Led by {{ leaderNames(leader) }}<template v-if="office">, {{ office }}</template>
         </span>
       </div>
     </div>
@@ -65,6 +65,9 @@
         <span class="member-text">
           <span class="member-name">{{ member.name }}</span>
           <span v-if="leaningOf(member)" class="member-leaning">{{ leaningOf(member) }}</span>
+          <span v-if="member.members" class="member-leaning">{{
+            membersLine(member.members)
+          }}</span>
         </span>
         <span class="member-seats">
           {{ formatNumber(member.seats) }}
@@ -84,7 +87,12 @@
             alt=""
           />
           <span v-else class="party-swatch" :style="{ background: colorOf(member.name) }" />
-          <span class="member-name">{{ member.name }}</span>
+          <span class="member-text">
+            <span class="member-name">{{ member.name }}</span>
+            <span v-if="member.members" class="member-leaning">{{
+              membersLine(member.members)
+            }}</span>
+          </span>
           <span class="member-seats">{{ formatNumber(member.seats) }}</span>
         </li>
       </ul>
@@ -120,8 +128,13 @@
 <script setup lang="ts">
 import SourceInfo from '~/components/feedback/SourceInfo.vue'
 import { datasetAttribution, dedupeAttributions, mediaCreditLine } from '~~/lib/attribution'
-import { coalitionName, type CoalitionMember, type CoalitionSummary } from '~~/lib/government'
-import { leaderTitle, politicalLeader } from '~~/lib/leaders'
+import {
+  coalitionName,
+  membersLine,
+  type CoalitionMember,
+  type CoalitionSummary,
+} from '~~/lib/government'
+import { leaderNames, leaderTitle, politicalLeader } from '~~/lib/leaders'
 import { formatNumber } from '~~/lib/number'
 import { SPECTRUM_BANDS, SPECTRUM_LABELS, type Spectrum } from '~~/lib/parties'
 import { sentenceCase } from '~~/lib/strings'
@@ -161,7 +174,7 @@ const benchOf = (name: string) => props.challenge.benches.find(bench => bench.na
 const colorOf = (name: string) => benchOf(name)?.color ?? BOARD_COLORS.darkBlue
 
 const percentOf = (seats: number) =>
-  props.challenge.totalSeats ? Math.min(100, (seats / props.challenge.totalSeats) * 100) : 0
+  props.summary.scale ? Math.min(100, (seats / props.summary.scale) * 100) : 0
 
 const weightOf = (seats: number) =>
   `${Math.round((seats / Math.max(1, props.summary.seats)) * 100)}%`

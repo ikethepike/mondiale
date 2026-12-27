@@ -1,4 +1,5 @@
 import type { ISOCountryCode } from './geography.types'
+import type { PolityLegislature } from './polity.types'
 import type { MediaCredit } from '~~/lib/attribution'
 
 /**
@@ -10,6 +11,16 @@ import type { MediaCredit } from '~~/lib/attribution'
  * with the other domain types rather than inside one of its two producers —
  * app code importing from `generators/` is exactly what CLAUDE.md forbids.
  */
+
+export type SeatStanding =
+  'government' | 'backing' | 'opposition' | 'speaker' | 'non_attached' | 'vacant'
+
+/** A party inside a bench seated as one row. Its seats are already in the bench's. */
+export interface PartyMember {
+  name: string
+  seats: number
+  qid?: string
+}
 
 export interface Party extends MediaCredit {
   /** As the Factbook lists it, parentheticals and abbreviation stripped. */
@@ -64,7 +75,9 @@ export interface Party extends MediaCredit {
    *
    * Absent for a party that holds no seats in the chamber.
    */
-  standing?: 'government' | 'backing' | 'opposition' | 'speaker' | 'non_attached' | 'vacant'
+  standing?: SeatStanding
+  /** The parties this bench's `seats` belong to. Detail, never added to a total. */
+  members?: PartyMember[]
   /**
    * The NATIONAL bloc this party stood in — Sweden's Red-Greens, Poland's
    * United Right. What orders a hemicycle rather than a bare seat ranking.
@@ -89,7 +102,9 @@ export interface CountryParties {
   legislature?: string
   /** 'unicameral' | 'bicameral', as the Factbook states it. */
   structure?: string
-  /** The chamber's declared size — may exceed the listed seats. */
+  /** Set only while no legislature is sitting; the chamber is then the last one, or none. */
+  legislatureState?: PolityLegislature['state']
+  /** The chamber's declared size — either side of the listed seats, since sources disagree. */
   declaredSeats?: number
   /** Sum of the seats actually listed; the seatShare denominator. */
   listedSeats?: number

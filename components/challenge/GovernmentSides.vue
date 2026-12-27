@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { majorityOf, type BenchSide } from '~~/lib/government'
+import { houseScale, majorityOf, type BenchSide } from '~~/lib/government'
 import type { GovernmentChallenge } from '~~/types/challenges/group-modes.type'
 
 /** Beat 3's sorting board: a tray of unsorted benches, the With/Against columns and the coalition they add up to. */
@@ -165,8 +165,8 @@ const gridRows = computed(() => ({
   gridTemplateRows: `repeat(${Object.keys(placement.value).length + 2}, auto)`,
 }))
 
-const share = (seats: number) =>
-  `${props.challenge.totalSeats ? Math.min(100, (seats / props.challenge.totalSeats) * 100) : 0}%`
+const scale = computed(() => houseScale(props.challenge.totalSeats, props.challenge.benches))
+const share = (seats: number) => `${scale.value ? Math.min(100, (seats / scale.value) * 100) : 0}%`
 
 const markOf = (name: string) => {
   if (!props.truth) return undefined
