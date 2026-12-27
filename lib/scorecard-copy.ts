@@ -126,6 +126,8 @@ export const scorecardExplainer = (context: ScorecardCopyContext): string => {
       return 'A correct slot banks points — the fuller the line when you placed, the more it paid.'
     case 'vintage':
       return 'Any year that shows exactly this map pays in full — the further outside them, the less.'
+    case 'halve':
+      return 'The closer each line came to an even split, the bigger the score.'
     case 'empire':
       return 'Naming the ghost pays the smaller share — the earlier the buzz, the more of it. The rest is for tracing its lands: points scale with how closely your taps match its core.'
     case 'mother-tongue':

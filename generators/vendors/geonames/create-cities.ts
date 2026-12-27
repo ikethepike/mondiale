@@ -1,11 +1,12 @@
 import { jsonParseLiteral } from '../../lib/emit'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { strFromU8, unzipSync } from 'fflate'
 import { ISOCountryCodes } from '../../../data/iso-codes.gen'
 import { editDistance } from '../../../lib/strings'
 import { CITY_ENDONYMS } from '../../../data/static/city-endonyms'
 import { MEGACITY_MINIMUM_POPULATION } from '../../../types/city.type'
 import type { CityLight } from '../../../types/city.type'
+import { CACHE_DIR, readGeonamesCities } from './dump'
 
 /**
  * Top populous cities per game country, from the GeoNames cities15000 dump
@@ -14,28 +15,9 @@ import type { CityLight } from '../../../types/city.type'
  * through the fitted Robinson), alternate names make local spellings
  * ("München", "Warszawa") typeable.
  */
-const DUMP_URL = 'https://download.geonames.org/export/dump/cities15000.zip'
-const CACHE_DIR = 'generators/vendors/geonames/.cache'
-const CACHE_FILE = `${CACHE_DIR}/cities15000.zip`
 const OUTPUT_FILE = 'data/cities.gen.ts'
 const CITIES_PER_COUNTRY = 12
 const MAX_ALT_NAMES = 8
-
-const fetchDump = async (): Promise<Uint8Array> => {
-  if (existsSync(CACHE_FILE)) {
-    console.info(`Using cached GeoNames dump: ${CACHE_FILE}`)
-    return new Uint8Array(readFileSync(CACHE_FILE))
-  }
-  console.info(`Downloading ${DUMP_URL}`)
-  const response = await fetch(DUMP_URL)
-  if (!response.ok) {
-    throw new Error(`Failed to download GeoNames dump (${response.status}): ${DUMP_URL}`)
-  }
-  const bytes = new Uint8Array(await response.arrayBuffer())
-  mkdirSync(CACHE_DIR, { recursive: true })
-  writeFileSync(CACHE_FILE, bytes)
-  return bytes
-}
 
 /**
  * Keep variants a player could plausibly type. GeoNames' alternatenames mixes
@@ -180,32 +162,16 @@ const typeableVariants = (alternatenames: string, canonical: string, ascii: stri
 }
 
 export const createCitiesFile = async () => {
-  const archive = unzipSync(await fetchDump())
-  const entry = Object.keys(archive).find(name => name.endsWith('.txt'))
-  if (!entry) throw new Error('No .txt entry in GeoNames archive')
-
   const gameCountries = new Set<string>(ISOCountryCodes)
   const byCountry = new Map<string, (CityLight & { geonameid: string })[]>()
 
-  for (const line of strFromU8(archive[entry]!).split('\n')) {
-    if (!line) continue
-    const cells = line.split('\t')
-    // GeoNames dump columns: 0 geonameid, 1 name, 2 asciiname,
-    // 3 alternatenames, 4 lat, 5 lng, 6 feature class, 8 country code,
-    // 14 population
-    const [geonameid, name, ascii, alternatenames, lat, lng, featureClass, featureCode] = cells
-    const countryCode = cells[8]
-    const population = Number(cells[14])
-    if (featureClass !== 'P' || !name || !countryCode || !geonameid) continue
-    // Sections of cities (PPLX — Södermalm), abandoned/destroyed/historical
-    // places: not cities in their own right
-    if (['PPLX', 'PPLQ', 'PPLW', 'PPLH'].includes(featureCode ?? '')) continue
+  for (const city of await readGeonamesCities()) {
+    const { geonameid, name, ascii, alternatenames, lat, lng, countryCode, population } = city
     if (!gameCountries.has(countryCode)) continue
-    if (!Number.isFinite(population) || population <= 0) continue
 
     // Curated endonyms lead; ranked dump variants fill the rest
     const endonyms = CITY_ENDONYMS[countryCode]?.[name] ?? []
-    const ranked = typeableVariants(alternatenames ?? '', name, ascii ?? '')
+    const ranked = typeableVariants(alternatenames, name, ascii)
     const seen = new Set(endonyms.map(variant => variant.toLowerCase()))
     const alt = [...endonyms, ...ranked.filter(variant => !seen.has(variant.toLowerCase()))].slice(
       0,
@@ -220,8 +186,8 @@ export const createCitiesFile = async () => {
       // not label material ("Beirlin")
       local: endonyms[0],
       alt,
-      lat: Number(lat),
-      lng: Number(lng),
+      lat,
+      lng,
       population,
     })
     byCountry.set(countryCode, cities)

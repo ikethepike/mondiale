@@ -11,6 +11,7 @@ import type {
 } from './challenges/individual-challenge.type'
 import type { RoundChallenge } from './challenges/traversal-challenge.type'
 import type { ISOCountryCode } from './geography.types'
+import type { HalveLine } from './halve.types'
 import type { Player } from './player.type'
 import type { TwoTruthsSheet } from './two-truths.types'
 
@@ -132,6 +133,8 @@ export interface GroupChallengeAnswer {
   buzzAt?: number
   /** Vintage rounds: the year the player dated the map to. */
   year?: number
+  /** Halve the World: the lines drawn, for the reveal. */
+  lines?: HalveLine[]
   /** Unmask rounds: how many rungs were open when the accusation landed. The
    *  accused country stays off the snapshot — it would answer for the room. */
   unmaskRung?: number

@@ -157,6 +157,7 @@ export const CHALLENGE_GROUP_BY_KIND = {
   // Imperial and colonial borders are the subject, so it shares the empire
   // round's consent toggle.
   vintage: 'empires',
+  halve: 'society',
 } as const satisfies Record<RoundChallengeKind, ChallengeGroupId | 'core'>
 
 /**
@@ -209,6 +210,8 @@ export const ANSWER_SHAPE_BY_KIND = {
   'pyramid-scheme': 'set',
   // A year, not a country: the scorecard replaces the ledger.
   vintage: 'set',
+  // Lines, not countries: the scorecard replaces the ledger.
+  halve: 'set',
   // The order is the answer.
   traversal: 'sequence',
   'hot-cold': 'sequence',

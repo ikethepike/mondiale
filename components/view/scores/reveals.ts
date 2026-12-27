@@ -6,6 +6,7 @@ import FlagMeaningReveal from '~/components/challenge/FlagMeaningReveal.vue'
 import GovernmentReveal from '~/components/challenge/GovernmentReveal.vue'
 import PyramidReveal from '~/components/challenge/PyramidReveal.vue'
 import RankingReveal from '~/components/challenge/RankingReveal.vue'
+import HalveScorecard from '~/components/challenge/HalveScorecard.vue'
 import StarChartReveal from '~/components/challenge/StarChartReveal.vue'
 import StatDetectiveReveal from '~/components/challenge/StatDetectiveReveal.vue'
 import SweepRevealCard from '~/components/challenge/SweepRevealCard.vue'
@@ -178,6 +179,19 @@ export const SCORECARD_REVEALS: Partial<Record<RoundChallengeKind, ScorecardReve
       props: ({ challenge, roundAnswers, players, playerId, viewerId, round }) =>
         isChallengeOfType(challenge, 'vintage-challenge')
           ? { challenge, roundAnswers, players, playerId, viewerId, round }
+          : undefined,
+    },
+  ],
+
+  halve: [
+    {
+      component: HalveScorecard,
+      eyebrow: 'Where the Lines Fell',
+      padded: true,
+      mode: 'replace',
+      props: ({ challenge, roundAnswers, players, playerId, viewerId, round }) =>
+        round && isChallengeOfType(challenge, 'halve-challenge')
+          ? { challenge, roundAnswers, players, playerId, viewerId }
           : undefined,
     },
   ],

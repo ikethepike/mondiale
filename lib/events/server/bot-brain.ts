@@ -5,9 +5,11 @@ import { stampFor, TWO_TRUTHS_TUNING } from '~~/lib/two-truths'
 import type {
   CompositionPlacement,
   GovernmentAnswers,
+  HalveChallenge,
   UniqueCategoryId,
   VintageChallenge,
 } from '~~/types/challenges/group-modes.type'
+import type { HalveLine } from '~~/types/halve.types'
 import { randomBetween, randomInt, sample, sampleMany, shuffleArray } from '~~/lib/arrays'
 import { clamp } from '~~/lib/number'
 import {
@@ -30,6 +32,7 @@ import { isCorrectIndividualAnswer } from '~~/lib/challenges'
 import { isStepGraded, LOGO_RULING_STEPS, solveGateSteps } from '~~/lib/gate-steps'
 import { playableWorldCountries } from '~~/lib/game-rules'
 import { offsetKm, type LatLng } from '~~/lib/geo'
+import { HALVE_TUNING, halveIdealLine, loadHalveScene, slideToShare } from '~~/lib/halve'
 import { sketchSubmission, sketchTarget, type OutlinePoint } from '~~/lib/outline'
 import {
   AUTOPILOT_GRACE_MS,
@@ -1744,6 +1747,10 @@ export const composeClassicSubmission = async (
       const vintage = expectChallengeType(challenge, 'vintage-challenge')
       return { ranking: [], year: yearScatter(vintage, game.difficulty, share) }
     }
+    case 'halve': {
+      const halve = expectChallengeType(challenge, 'halve-challenge')
+      return { ranking: [], lines: await halveScatter(halve, game.difficulty, share) }
+    }
     case 'sketch': {
       // The grader scores the drawing itself: a hit traces the country's own
       // outline (the full pot), a miss scribbles a shape no country resembles.
@@ -1800,6 +1807,32 @@ const takeShare = (correct: readonly ISOCountryCode[], share: number): ISOCountr
   if (!correct.length) return []
   const take = Math.max(1, Math.round(correct.length * share))
   return correct.slice(0, take)
+}
+
+/** `pinScatter` for a line: slid off the true halving by the miss that pays the share. */
+const halveScatter = async (
+  challenge: HalveChallenge,
+  difficulty: GameDifficulty,
+  share: number
+): Promise<HalveLine[]> => {
+  const scene = await loadHalveScene(challenge.region)
+  const { perfect, zero } = HALVE_TUNING[difficulty]
+  const span = zero - perfect
+  return challenge.cuts.map(stats => {
+    const angle = randomBetween(0, Math.PI)
+    const slant: HalveLine = [
+      [0, 0],
+      [Math.cos(angle) * 100, Math.sin(angle) * 100],
+    ]
+    const jitter = span * PIN_SCATTER_BAND
+    const miss = perfect + (1 - share) * span
+    const off = Math.max(0, randomBetween(miss - jitter, miss + jitter))
+    return slideToShare(
+      scene.fields[stats[0]!],
+      stats.length > 1 ? halveIdealLine(scene, stats, slant)! : slant,
+      0.5 + sample([-1, 1])! * off
+    )
+  })
 }
 
 /** `pinScatter` on a timeline: thrown that many years outside the dealt

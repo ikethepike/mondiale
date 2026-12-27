@@ -11,6 +11,7 @@ import type {
 } from './challenges/group-modes.type'
 import type { GameConfiguration, Game, GameVariant } from './game.types'
 import type { ISOCountryCode } from './geography.types'
+import type { HalveLine } from './halve.types'
 import type { TwoTruthsReceipt, TwoTruthsSheet } from './two-truths.types'
 import { SEAT_STEPS, type SeatStep } from './seat.types'
 
@@ -103,6 +104,8 @@ export type ClientEventData =
       parliament?: { placed: string[] }
       /** Vintage rounds: the year the player dated the map to. */
       year?: number
+      /** Halve the World: the lines drawn, in the order the round asked for them. */
+      lines?: HalveLine[]
       /** Composition rounds, BOT seats only: the placements the bot brain
        *  composed. A person's drops are graded one by one as they land
        *  ('submit-composition-drop') and read back from the server's sheet. */

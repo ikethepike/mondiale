@@ -87,6 +87,7 @@ export type RoundChallengeKind =
   | 'terra-incognita'
   | 'pyramid-scheme'
   | 'vintage'
+  | 'halve'
 
 /** Single place that maps a round's challenge onto its gameplay kind. */
 export const roundChallengeKind = (challenge: RoundChallenge | undefined): RoundChallengeKind => {
@@ -162,6 +163,8 @@ export const roundChallengeKind = (challenge: RoundChallenge | undefined): Round
       return 'pyramid-scheme'
     case 'vintage-challenge':
       return 'vintage'
+    case 'halve-challenge':
+      return 'halve'
     case 'group-challenge':
       return 'ranking'
     default:

@@ -1,4 +1,6 @@
 import { countryName } from '~~/lib/country'
+import { halveHeadline } from '~~/lib/halve'
+import { isChallengeOfType } from '~~/lib/rounds'
 import {
   roundChallengeKind,
   type RoundChallenge,
@@ -137,9 +139,9 @@ export const nextDirectorShot = (
  * falls back to its SpectateStage card. Typed exhaustively over
  * RoundChallengeKind for the same reason as the dispatch's GROUP_VIEWS: a
  * new kind that forgets its entry here is a COMPILE error, not a booth that
- * silently degrades to a card. The three `false` entries are honest
+ * silently degrades to a card. The `false` entries are honest
  * impossibilities: the audio rounds need a local play tap (inert blocks it)
- * and sketch's canvas is local-only.
+ * and the drawing rounds' strokes are local-only.
  */
 const KIND_MOUNTABLE: Record<RoundChallengeKind, boolean> = {
   ranking: true,
@@ -153,6 +155,7 @@ const KIND_MOUNTABLE: Record<RoundChallengeKind, boolean> = {
   'tongue-buzz': false,
   'hot-cold': true,
   sketch: false,
+  halve: false,
   'stat-detective': true,
   unmask: true,
   'two-truths': true,
@@ -266,6 +269,10 @@ export const roundStory = (challenge: RoundChallenge | undefined): SpectateStory
         secret: `${challenge.language} — any of ${challenge.countries.length} countries counts: ${listNames(challenge.countries)}`,
         focus: challenge.countries,
       }
+    }
+    case 'halve': {
+      if (!isChallengeOfType(challenge, 'halve-challenge')) break
+      return { kicker: 'Halve the World', prompt: halveHeadline(challenge) }
     }
     case 'sketch': {
       if (!('country' in challenge)) break

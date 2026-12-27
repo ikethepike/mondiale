@@ -25,6 +25,7 @@ import {
   groundPlanRemainingFraction,
   namesGroundPlanCity,
 } from '~~/lib/ground-plan'
+import { scoreHalve, toHalveLines } from '~~/lib/halve'
 import { hintsBought, roundHintsOnSale } from '~~/lib/hints'
 import { isSketchSubmission, scoreSketchFor } from '~~/lib/outline'
 import {
@@ -485,6 +486,13 @@ export const gradeGroupAnswer = async ({
           : undefined
       answer = { submitted: [], correct: [], ...(year !== undefined ? { year } : {}) }
       scoring = answers.scoreVintage({ challenge, difficulty: game.difficulty, year })
+      break
+    }
+    case 'halve': {
+      const challenge = expectChallengeType(roundChallenge, 'halve-challenge')
+      const lines = absent ? [] : toHalveLines(challenge, submission.lines)
+      answer = { submitted: [], correct: [], ...(lines.length ? { lines } : {}) }
+      scoring = await scoreHalve(challenge, game.difficulty, lines)
       break
     }
     case 'pin-landmark': {

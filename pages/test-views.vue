@@ -217,6 +217,7 @@ import {
 } from '~~/lib/challenges/final-challenge'
 import { pickSunsetWindow, sunsetWindowAround } from '~~/lib/sunset-window'
 import { SUNSET_TUNING, sunsetSeconds } from '~~/lib/sunset-pace'
+import { halveSeconds } from '~~/lib/halve'
 import { starChartInitials, starChartSeconds } from '~~/lib/star-chart'
 import {
   terraAbsorber,
@@ -228,7 +229,8 @@ import { generateTiles } from '~~/lib/tiles'
 import { useGameStore } from '~~/store/game.store'
 import type { FinalChallengeItem } from '~~/types/challenges/final-challenge.type'
 import type { IndividualChallenge } from '~~/types/challenges/individual-challenge.type'
-import { gameDifficulties } from '~~/types/game.types'
+import { gameDifficulties, isValidGameVariant } from '~~/types/game.types'
+import type { HalveStat } from '~~/types/halve.types'
 import type { RoundChallenge } from '~~/types/challenges/traversal-challenge.type'
 import type { Game, GameDifficulty, GameRules, PlayerColor, Round } from '~~/types/game.types'
 import type { ISOCountryCode } from '~~/types/geography.types'
@@ -3030,6 +3032,37 @@ const scenarios: Scenario[] = [
       ]),
   },
   {
+    id: 'halve',
+    label: 'Halve the World',
+    variants: [
+      { id: 'europe', label: 'Europe — people, then money' },
+      { id: 'africa', label: 'Africa — people, then forest' },
+      { id: 'asia', label: 'Asia — people, then land' },
+      { id: 'north-america', label: 'North America — people, then money' },
+      { id: 'south-america', label: 'South America — people, then land' },
+      { id: 'world', label: 'The world — people, then money' },
+      { id: 'hard', label: 'Africa — one line for both (hard)' },
+    ],
+    build: variant => {
+      const hard = variant?.id === 'hard'
+      const region = isValidGameVariant(variant?.id) ? variant.id : hard ? 'africa' : 'europe'
+      const second = { africa: 'forest', asia: 'land', 'south-america': 'land' } as const
+      const other = region in second ? second[region as keyof typeof second] : 'money'
+      const cuts: HalveStat[][] = hard ? [['people', 'money']] : [['people'], [other]]
+      const game = mockGame('round', [
+        groupRound({
+          _type: 'halve-challenge',
+          region,
+          cuts,
+          durationSeconds: halveSeconds(cuts.length),
+          maximumPoints: MAXIMUM_POINTS,
+        }),
+      ])
+      if (hard) game.difficulty = 'hard'
+      return game
+    },
+  },
+  {
     id: 'border-chain',
     label: 'Border chain (your turn, strait hops)',
     // The beats this round now REACHES by playing, kept a keystroke away.
@@ -5094,6 +5127,7 @@ const SCENARIO_GROUPS: [group: string, prefixes: string[]][] = [
   ['Mother Tongue', ['mother-tongue', 'mother-tongue-regional', 'mother-tongue-regional-reveal']],
   ['Neighbour Blitz', ['neighbour-']],
   ['Map & Sketch', ['pin-landmark', 'no-mans-land', 'hot-cold', 'silhouette', 'sketch']],
+  ['Halve the World', ['halve']],
   ['Audio Buzz', ['anthem-', 'tongue-']],
   ['Border Chain', ['border-chain']],
   ['Atlas', ['atlas']],
